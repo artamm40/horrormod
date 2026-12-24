@@ -51,6 +51,7 @@ public class Trap {
 
     private static Session session;
     private static final Set<UUID> DOOMED = new HashSet<>();
+    private static final Set<UUID> CAUGHT = new HashSet<>();
 
     private static class Session {
         UUID player;
@@ -147,6 +148,10 @@ public class Trap {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (DOOMED.remove(player.getUUID())) {
             player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+            return;
+        }
+        if (CAUGHT.remove(player.getUUID())) {
+            lose(player);
             return;
         }
         Session s = session;
@@ -277,7 +282,7 @@ public class Trap {
                 && session.player.equals(player.getUUID()) && inTrap(player)) {
             event.setCanceled(true);
             player.setHealth(1.0F);
-            lose(player);
+            CAUGHT.add(player.getUUID()); // moved home on the next tick, not in the middle of the blow
         }
     }
 
@@ -293,6 +298,7 @@ public class Trap {
     public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         session = null;
         DOOMED.clear();
+        CAUGHT.clear();
     }
 
     @SubscribeEvent

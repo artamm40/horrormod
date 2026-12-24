@@ -74,6 +74,9 @@ public class MonsterBase extends Monster implements GeoEntity {
         scripted = true;
         temporary = true;
         setPersistenceRequired();
+        // no idle glances: while searching it must not turn its head to a hidden player by itself
+        goalSelector.removeAllGoals(g -> g instanceof LookAtPlayerGoal || g instanceof RandomLookAroundGoal
+                || g instanceof WaterAvoidingRandomStrollGoal);
     }
 
     public boolean hunting() {
