@@ -235,7 +235,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         if (!entityData.get(ANIM).equals("stalk")) play("stalk", 0);
         if (stalkTicks % 90 == 30) playSound(ModSounds.RATTLE.get(), 0.6F, 1.0F);
-        if (stalkTicks % 10 == 1) getNavigation().moveTo(victim, 0.8);
+        if (stalkTicks % 10 == 1) getNavigation().moveTo(victim, 0.55);
         getLookControl().setLookAt(victim);
     }
 
@@ -394,8 +394,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean isSeenBy(Player player) {
         Vec3 forward = Vec3.directionFromRotation(0, getYRot());
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
-        Vec3 head = position().add(right.scale(side.equals("right") ? 0.77 : -0.77))
-                .add(0, 1.89, 0);
+        Vec3 head = position().add(right.scale(side.equals("right") ? 0.85 : -0.85))
+                .add(0, 2.0, 0);
         Vec3 eye = player.getEyePosition();
         if (player.getLookAngle().dot(head.subtract(eye).normalize()) < 0.96) return false;
         return level().clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
