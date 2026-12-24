@@ -1,0 +1,212 @@
+package com.horrormod.command;
+
+import com.horrormod.HorrorMod;
+import com.horrormod.entity.MonsterBase;
+import com.horrormod.fear.Events;
+import com.horrormod.fear.Fear;
+import com.horrormod.fear.Signs;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.common.Tags;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Comparator;
+import java.util.List;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * /horror spawn hound           - spawn one with AI disabled (to look at it)
+ * /horror window                - a face in the window (stand indoors)
+ * /horror lure                  - a fawn cries somewhere
+ * /horror sign                  - scar a tree in front of you
+ * /horror stage [0-5]           - show or set how far the horror has gone
+ * /horror stalk                  - sneak up on you from behind
+ * /horror anim NAME             - play an animation on the nearest monster
+ * /horror ai                    - turn AI back on for the nearest monster
+ * /horror peek hound            - peek from behind a tree in front of you
+ */
+@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+public class HorrorCommands {
+    private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window"};
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(literal("horror").requires(s -> s.hasPermission(2))
+                .then(kinds("spawn", false))
+                .then(kinds("peek", true))
+                .then(literal("stalk").executes(c -> stalk(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Позади тебя нет свободного места")))
+                .then(literal("window").executes(c -> window(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужно быть в доме с окном, за которым есть свободное место")))
+                .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Не получилось")))
+                .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
+                        ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
+                .then(literal("stage")
+                        .executes(c -> {
+                            int stage = Fear.stage(c.getSource().getPlayerOrException());
+                            c.getSource().sendSuccess(() -> Component.literal("Стадия страха: " + stage), false);
+                            return 1;
+                        })
+                        .then(argument("n", IntegerArgumentType.integer(0, Fear.MAX)).executes(c -> {
+                            Fear.set(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n"));
+                            return 1;
+                        })))
+                .then(literal("anim").then(argument("name", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(ANIMS, b))
+                        .executes(c -> {
+                            MonsterBase m = nearest(c.getSource().getPlayerOrException());
+                            if (m == null) return fail(c.getSource(), "Рядом нет монстра");
+                            m.play(StringArgumentType.getString(c, "name"), 200);
+                            return 1;
+                        })))
+                .then(literal("ai").executes(c -> {
+                    MonsterBase m = nearest(c.getSource().getPlayerOrException());
+                    if (m == null) return fail(c.getSource(), "Рядом нет монстра");
+                    m.setNoAi(false);
+                    m.play("", 0);
+                    return 1;
+                })));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> kinds(String name, boolean peek) {
+        LiteralArgumentBuilder<CommandSourceStack> root = literal(name);
+        for (String kind : new String[]{"hound"}) {
+            root.then(literal(kind).executes(c -> {
+                ServerPlayer player = c.getSource().getPlayerOrException();
+                EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+                if (peek) {
+                    return peek(player, type) ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева (8-28 блоков)");
+                }
+                Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+                Vec3 pos = player.position().add(look.scale(5));
+                place(player, type, pos, look.scale(-1)).setNoAi(true);
+                return 1;
+            }));
+        }
+        return root;
+    }
+
+    private static int fail(CommandSourceStack source, String text) {
+        source.sendFailure(Component.literal(text));
+        return 0;
+    }
+
+    public static MonsterBase nearest(ServerPlayer player) {
+        List<MonsterBase> list = player.level().getEntitiesOfClass(MonsterBase.class, player.getBoundingBox().inflate(32));
+        return list.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+    }
+
+    private static MonsterBase place(ServerPlayer player, EntityType<MonsterBase> type, Vec3 pos, Vec3 facing) {
+        ServerLevel level = player.serverLevel();
+        MonsterBase m = type.create(level);
+        float yaw = (float) Math.toDegrees(Math.atan2(-facing.x, facing.z));
+        m.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        m.setYBodyRot(yaw);
+        m.setYHeadRot(yaw);
+        level.addFreshEntity(m);
+        return m;
+    }
+
+    /** Finds a tree trunk in front of the player and puts the monster behind it. */
+    public static boolean peek(ServerPlayer player, EntityType<MonsterBase> type) {
+        ServerLevel level = player.serverLevel();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        // distance from the trunk centre, matched to the length of the model
+        double behind = 1.75;
+        BlockPos origin = player.blockPosition();
+        Vec3 best = null;
+        Vec3 bestFacing = null;
+        double bestScore = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-28, -4, -28), origin.offset(28, 4, 28))) {
+            if (!level.getBlockState(p).is(BlockTags.LOGS) || level.getBlockState(p.below()).is(BlockTags.LOGS)) continue;
+            if (!level.getBlockState(p.above()).is(BlockTags.LOGS) || !level.getBlockState(p.above(2)).is(BlockTags.LOGS)) continue;
+            Vec3 trunk = Vec3.atBottomCenterOf(p);
+            Vec3 to = trunk.subtract(player.position()).multiply(1, 0, 1);
+            double dist = to.length();
+            if (dist < 8 || dist > 28) continue;
+            Vec3 dir = to.normalize();
+            if (dir.dot(look) < 0.8) continue;
+            Vec3 spot = trunk.add(dir.scale(behind));
+            BlockPos s = BlockPos.containing(spot);
+            if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
+            if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+            double score = dist * (2 - dir.dot(look));
+            if (score < bestScore) {
+                bestScore = score;
+                best = spot;
+                bestFacing = dir.scale(-1);
+            }
+        }
+        if (best == null) return false;
+        place(player, type, best, bestFacing).startPeek(player, level.random.nextBoolean() ? "right" : "left");
+        return true;
+    }
+
+    /** Puts the deer about 14 blocks behind the player and starts the sneak attack. */
+    public static boolean stalk(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
+        for (float turn : new float[]{0, 20, -20, 40, -40}) {
+            Vec3 dir = back.yRot((float) Math.toRadians(turn));
+            Vec3 flat = player.position().add(dir.scale(14));
+            for (int dy = 5; dy >= -6; dy--) {
+                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                Vec3 spot = Vec3.atBottomCenterOf(s);
+                if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
+                if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+                place(player, type, spot, dir.scale(-1)).startStalk(player);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A head at the window: the deer stands outside and looks in. */
+    public static boolean window(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos origin = player.blockPosition();
+        if (level.canSeeSky(origin.above())) return false; // only when the player is under a roof
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        for (BlockPos p : BlockPos.betweenClosed(origin.offset(-10, 0, -10), origin.offset(10, 2, 10))) {
+            BlockState glass = level.getBlockState(p);
+            if (!glass.is(Tags.Blocks.GLASS) && !glass.is(Tags.Blocks.GLASS_PANES)) continue;
+            for (Direction out : Direction.Plane.HORIZONTAL) {
+                Vec3 centre = Vec3.atCenterOf(p);
+                Vec3 dir = Vec3.atLowerCornerOf(out.getNormal());
+                if (dir.dot(centre.subtract(player.getEyePosition())) <= 0.5) continue; // the far side of the glass
+                if (!level.getBlockState(p.relative(out)).isAir() || !level.getBlockState(p.relative(out, 2)).isAir()
+                        || !level.canSeeSky(p.relative(out, 2))) continue;
+                BlockPos ground = p.relative(out, 2).below();
+                if (level.getBlockState(ground).isAir()) ground = ground.below();
+                if (!level.getBlockState(ground).isSolidRender(level, ground)) continue;
+                Vec3 spot = new Vec3(centre.x + dir.x * 2.1, ground.getY() + 1, centre.z + dir.z * 2.1);
+                if (level.clip(new ClipContext(player.getEyePosition(), centre.add(dir), ClipContext.Block.VISUAL,
+                        ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+                place(player, type, spot, dir.scale(-1)).startWindow(player, centre);
+                return true;
+            }
+        }
+        return false;
+    }
+}

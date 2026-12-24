@@ -1,0 +1,84 @@
+package com.horrormod;
+
+import com.horrormod.block.CarcassBlock;
+import com.horrormod.block.ScarredLogBlock;
+import com.horrormod.effect.MorokEffect;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.horrormod.entity.MonsterBase;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+import software.bernie.geckolib.GeckoLib;
+
+@Mod(HorrorMod.ID)
+public class HorrorMod {
+    public static final String ID = "horrormod";
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+
+    public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, ID);
+
+    public static final RegistryObject<MobEffect> MOROK = EFFECTS.register("morok", MorokEffect::new);
+
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
+
+    public static final RegistryObject<Block> SCARRED_LOG = BLOCKS.register("scarred_log",
+            () -> new ScarredLogBlock(BlockBehaviour.Properties.of().strength(2.0F).sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> CARCASS = BLOCKS.register("carcass",
+            () -> new CarcassBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.WOOL)
+                    .noCollission().noOcclusion()));
+    public static final RegistryObject<Item> SCARRED_LOG_ITEM = ITEMS.register("scarred_log",
+            () -> new BlockItem(SCARRED_LOG.get(), new Item.Properties()));
+    public static final RegistryObject<Item> CARCASS_ITEM = ITEMS.register("carcass",
+            () -> new BlockItem(CARCASS.get(), new Item.Properties()));
+
+    public static final RegistryObject<EntityType<MonsterBase>> HOUND = monster("hound", 0.9F, 1.7F);
+
+    public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
+            () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));
+
+    private static RegistryObject<EntityType<MonsterBase>> monster(String name, float width, float height) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<MonsterBase>of(MonsterBase::new, MobCategory.MONSTER)
+                .sized(width, height).clientTrackingRange(10).build(ID + ":" + name));
+    }
+
+    public HorrorMod() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        GeckoLib.initialize();
+        BLOCKS.register(bus);
+        ENTITIES.register(bus);
+        ITEMS.register(bus);
+        EFFECTS.register(bus);
+        ModSounds.SOUNDS.register(bus);
+        bus.addListener(this::attributes);
+        bus.addListener(this::creativeTab);
+    }
+
+    private void attributes(EntityAttributeCreationEvent event) {
+        event.put(HOUND.get(), MonsterBase.attributes(60, 8).build());
+    }
+
+    private void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(HOUND_EGG);
+            event.accept(SCARRED_LOG_ITEM);
+            event.accept(CARCASS_ITEM);
+        }
+    }
+}
