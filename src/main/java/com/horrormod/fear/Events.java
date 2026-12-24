@@ -12,7 +12,12 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Random;
+import java.util.function.BooleanSupplier;
 import java.util.Map;
 import java.util.UUID;
 
@@ -90,22 +95,21 @@ public class Events {
 
         // the newest step is picked half of the time, otherwise any unlocked one
         int step = player.getRandom().nextBoolean() ? stage : 2 + player.getRandom().nextInt(stage - 1);
-        // steps 4 and the silence work even by torchlight; the rest wait for the dark
-        if (step == 5 && Protection.isLit(player)) return;
-        int pick = player.getRandom().nextInt(4);
-        boolean done = switch (step) {
-            case 2 -> Signs.place(player, false);
-            case 3 -> pick == 0 ? Scares.silence(player)
-                    : !Protection.isLit(player) && (pick == 1 ? lure(player)
-                    : HorrorCommands.peek(player, HorrorMod.HOUND.get()));
-            case 4 -> switch (pick) {
-                case 0 -> Scares.roof(player) || HorrorCommands.window(player);
-                case 1 -> Scares.lights(player) || Circle.start(player);
-                case 2 -> HorrorCommands.window(player) || Scares.roof(player);
-                default -> Circle.start(player);
-            };
-            default -> player.getRandom().nextBoolean() ? Circle.start(player) : HorrorCommands.stalk(player);
+        boolean dark = !Protection.isLit(player);
+        List<BooleanSupplier> options = switch (step) {
+            case 2 -> List.<BooleanSupplier>of(() -> Signs.place(player, false));
+            case 3 -> List.<BooleanSupplier>of(() -> dark && lure(player),
+                    () -> dark && HorrorCommands.peek(player, HorrorMod.HOUND.get()),
+                    () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player));
+            case 4 -> List.<BooleanSupplier>of(() -> HorrorCommands.window(player), () -> Scares.roof(player),
+                    () -> Scares.lights(player), () -> Circle.start(player), () -> Scares.knock(player),
+                    () -> Scares.slam(player), () -> Scares.dark(player));
+            default -> List.<BooleanSupplier>of(() -> HorrorCommands.stalk(player), () -> Scares.face(player),
+                    () -> HorrorCommands.pack(player), () -> Circle.start(player));
         };
+        List<BooleanSupplier> scenes = new ArrayList<>(options);
+        Collections.shuffle(scenes, new Random(player.getRandom().nextLong()));
+        boolean done = scenes.stream().anyMatch(BooleanSupplier::getAsBoolean); // the first one that can happen
         if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + 2400); // two minutes of calm
     }
 }

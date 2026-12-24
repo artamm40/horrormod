@@ -42,6 +42,7 @@ import static net.minecraft.commands.Commands.literal;
  * /horror silence                - every sound dies
  * /horror roof                   - steps on the roof (be indoors)
  * /horror lights                 - the torches go out one by one
+ * /horror knock | slam | eyes | dark | panic | face | pack - further scenes
  * /horror circle                 - calls close in from all sides, then it charges
  * /horror anim NAME             - play an animation on the nearest monster
  * /horror ai                    - turn AI back on for the nearest monster
@@ -71,6 +72,20 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Нужно быть под крышей, и чтобы не шёл другой ивент")))
                 .then(literal("lights").executes(c -> com.horrormod.fear.Scares.lights(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Рядом нет горящих факелов, поставленных после обновления")))
+                .then(literal("knock").executes(c -> com.horrormod.fear.Scares.knock(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужно быть под крышей рядом с закрытой дверью, и чтобы не шёл другой ивент")))
+                .then(literal("slam").executes(c -> com.horrormod.fear.Scares.slam(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Рядом нет дверей, или идёт другой ивент")))
+                .then(literal("eyes").executes(c -> com.horrormod.fear.Scares.eyes(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("dark").executes(c -> com.horrormod.fear.Scares.dark(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("panic").executes(c -> com.horrormod.fear.Scares.panic(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("face").executes(c -> com.horrormod.fear.Scares.face(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("pack").executes(c -> pack(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Вокруг нет свободного места")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -200,10 +215,13 @@ public class HorrorCommands {
 
     /** It bursts out from behind or from a side and runs straight at the player. */
     public static boolean charge(ServerPlayer player) {
+        return charge(player, player.getRandom().nextBoolean() ? 90 : -90);
+    }
+
+    public static boolean charge(ServerPlayer player, float first) {
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
-        float first = player.getRandom().nextBoolean() ? 90 : -90;
         for (float turn : new float[]{first, -first, 45, -45, 0, 135, -135, 180}) {
             Vec3 dir = back.yRot((float) Math.toRadians(turn));
             Vec3 flat = player.position().add(dir.scale(16));
@@ -215,6 +233,36 @@ public class HorrorCommands {
                 place(player, type, spot, dir.scale(-1)).startHunt(player);
                 return true;
             }
+        }
+        return false;
+    }
+
+    /** Two of them, from both sides at once. */
+    public static boolean pack(ServerPlayer player) {
+        boolean one = charge(player, 90);
+        boolean two = charge(player, -90);
+        return one || two;
+    }
+
+    /** One that starts hunting from a given spot, if there is room for it. */
+    public static boolean hunter(ServerPlayer player, Vec3 spot) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) return false;
+        place(player, type, spot, player.position().subtract(spot).multiply(1, 0, 1).normalize()).startHunt(player);
+        return true;
+    }
+
+    /** Right in front of the player's face. */
+    public static boolean face(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        for (double d = 3; d >= 1.5; d -= 0.5) {
+            Vec3 spot = player.position().add(look.scale(d));
+            if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+            place(player, type, spot, look.scale(-1)).startAmbush(player);
+            return true;
         }
         return false;
     }
