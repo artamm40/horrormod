@@ -58,7 +58,7 @@ public class HorrorCommands {
                 .then(literal("window").executes(c -> window(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нужно быть в доме с окном, за которым есть свободное место")))
                 .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Не получилось")))
+                        ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")

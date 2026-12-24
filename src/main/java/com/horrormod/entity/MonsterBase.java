@@ -44,6 +44,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int animTicks;
     private boolean hadTarget;
+    private int litTicks;
+    private int howlWait;
 
     // peeking from behind a tree
     private boolean peeking;
@@ -70,18 +72,18 @@ public class MonsterBase extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.ATTACK_DAMAGE, damage)
-                .add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 32);
+                .add(Attributes.MOVEMENT_SPEED, 0.31)
+                .add(Attributes.FOLLOW_RANGE, 64);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.35, false));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.4, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, false, false,
                 p -> p == getLastHurtByMob() || !Protection.isLit(p)));
     }
 
@@ -204,7 +206,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         if (!entityData.get(ANIM).equals("stalk")) play("stalk", 0);
         if (stalkTicks % 90 == 30) playSound(ModSounds.RATTLE.get(), 0.6F, 1.0F);
-        if (stalkTicks % 10 == 1) getNavigation().moveTo(victim, 0.6);
+        if (stalkTicks % 10 == 1) getNavigation().moveTo(victim, 0.8);
         getLookControl().setLookAt(victim);
     }
 
@@ -227,7 +229,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (p != witness && p != victim && distanceTo(p) > 48) continue;
             p.addEffect(new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
             level.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1.2, p.getZ(),
-                    220, 1.3, 1.3, 1.3, 0.01);
+                    35, 1.2, 1.0, 1.2, 0.01); // few: particles near the camera are costly
         }
         level.playSound(null, witness.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2.0F, 0.8F);
         retreat(witness.position());
@@ -261,15 +263,20 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Howls when it first notices a player; sniffs the ground now and then while standing. */
     private void tickBehaviour() {
         LivingEntity prey = getTarget();
-        if (prey != null && tickCount % 10 == 0 && prey != getLastHurtByMob() && Protection.isLit(prey)) {
+        // a short step into the light is not enough: it gives up after three seconds of it
+        litTicks = prey != null && prey != getLastHurtByMob() && Protection.isLit(prey) ? litTicks + 1 : 0;
+        if (prey != null && litTicks >= 60) {
+            litTicks = 0;
             setTarget(null);
             playSound(ModSounds.FLEE.get(), 1.5F, 1.0F);
             Vec3 away = DefaultRandomPos.getPosAway(this, 16, 7, prey.position());
             if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.5);
         }
         boolean hasTarget = getTarget() != null;
-        if (hasTarget && !hadTarget) {
-            play("howl", 60);
+        if (howlWait > 0) howlWait--;
+        if (hasTarget && !hadTarget && howlWait == 0) {
+            howlWait = 600; // roars once, not every time it finds the prey again
+            play("howl", 24);
             playSound(ModSounds.ROAR.get(), 2.5F, 1.0F);
         }
         hadTarget = hasTarget;
@@ -314,6 +321,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (player.getLookAngle().dot(head.subtract(eye).normalize()) < 0.96) return false;
         return level().clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
                 .getType() == HitResult.Type.MISS;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return getTarget() == null && super.removeWhenFarAway(distance); // never vanishes mid-hunt
     }
 
     @Override

@@ -31,12 +31,20 @@ public class Events {
     private static final Map<UUID, Lure> LURES = new HashMap<>();
     private static final Map<UUID, Integer> QUIET_UNTIL = new HashMap<>();
 
+    public static boolean lureNear(ServerPlayer player) {
+        for (Lure other : LURES.values()) {
+            if (other.pos.closerThan(player.blockPosition(), 96)) return true;
+        }
+        return false;
+    }
+
     /** A fawn starts crying out in the trees. */
     public static boolean lure(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        if (lureNear(player)) return false; // never two fawns crying over each other
         double angle = player.getRandom().nextDouble() * Math.PI * 2;
-        int x = (int) Math.floor(player.getX() + Math.cos(angle) * 22);
-        int z = (int) Math.floor(player.getZ() + Math.sin(angle) * 22);
+        int x = (int) Math.floor(player.getX() + Math.cos(angle) * 42);
+        int z = (int) Math.floor(player.getZ() + Math.sin(angle) * 42);
         if (!level.hasChunk(x >> 4, z >> 4)) return false;
         Lure lure = new Lure();
         lure.pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + 1, z);
@@ -52,7 +60,7 @@ public class Events {
         ServerLevel level = player.serverLevel();
         lure.ticks++;
         if (lure.found < 0) {
-            if (lure.ticks % 140 == 1) sound(level, lure.pos, ModSounds.LURE.get(), 2.0F);
+            if (lure.ticks % 220 == 1) sound(level, lure.pos, ModSounds.LURE.get(), 3.5F); // heard up to 56 blocks
             double dx = player.getX() - lure.pos.getX(), dz = player.getZ() - lure.pos.getZ();
             if (dx * dx + dz * dz < 36) {          // there is nobody here, only one last squeak
                 sound(level, lure.pos, ModSounds.SQUEAK.get(), 1.0F);
