@@ -101,6 +101,14 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Рядом нет стекла, или идёт другой ивент")))
                 .then(literal("watch").executes(c -> watch(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Перед тобой нет открытого места (22-30 блоков), или Вендиго занят")))
+                .then(literal("trap")
+                        .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextBoolean()))
+                        .then(literal("hide").executes(c -> trap(c, true)))
+                        .then(literal("light").executes(c -> trap(c, false)))
+                        .then(literal("exit").executes(c -> {
+                            com.horrormod.trap.Trap.finish(c.getSource().getPlayerOrException(), null);
+                            return 1;
+                        })))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -147,6 +155,12 @@ public class HorrorCommands {
             }));
         }
         return root;
+    }
+
+    private static int trap(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, boolean hide)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return com.horrormod.trap.Trap.start(c.getSource().getPlayerOrException(), hide)
+                ? 1 : fail(c.getSource(), "Сейчас нельзя: игра уже идёт, Вендиго занят или мир не перезагружен");
     }
 
     private static int fail(CommandSourceStack source, String text) {

@@ -80,6 +80,7 @@ public class HorrorMod {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         GeckoLib.initialize();
         BLOCKS.register(bus);
+        com.horrormod.net.Net.register();
         ENTITIES.register(bus);
         ITEMS.register(bus);
         EFFECTS.register(bus);

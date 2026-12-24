@@ -83,6 +83,7 @@ public class Events {
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (player.isSpectator() || !player.isAlive()) return;
+        if (com.horrormod.trap.Trap.inTrap(player)) return;
         Lure lure = LURES.get(player.getUUID());
         if (lure != null) tickLure(player, lure);
 
@@ -92,6 +93,13 @@ public class Events {
         if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player) || Scares.active(player)) return;
         if (player.tickCount < QUIET_UNTIL.getOrDefault(player.getUUID(), 0)) return;
         if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(10) != 0) return;
+
+        // now and then, instead of anything else, it takes the player away
+        if (player.getRandom().nextInt(8) == 0 && !player.isCreative() && !player.isSleeping()
+                && com.horrormod.trap.Trap.start(player, player.getRandom().nextBoolean())) {
+            QUIET_UNTIL.put(player.getUUID(), player.tickCount + 12000);
+            return;
+        }
 
         // the newest step is picked half of the time, otherwise any unlocked one
         int step = player.getRandom().nextBoolean() ? stage : 2 + player.getRandom().nextInt(stage - 1);

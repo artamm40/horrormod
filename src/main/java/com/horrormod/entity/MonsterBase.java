@@ -68,6 +68,27 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean temporary; // brought by an event: disappears when the hunt is over
 
     private boolean watching;
+    private boolean scripted; // a game in the trap dimension tells it what to do
+
+    public void startScript() {
+        scripted = true;
+        temporary = true;
+        setPersistenceRequired();
+    }
+
+    public boolean hunting() {
+        return prey != null;
+    }
+
+    public void chase(ServerPlayer player) {
+        hunt(player);
+    }
+
+    public void loseTrail() {
+        prey = null;
+        setTarget(null);
+        getNavigation().stop();
+    }
 
     /** Every wendigo in every dimension. There is meant to be one. */
     public static List<MonsterBase> all(MinecraftServer server) {
@@ -80,7 +101,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
-        return prey != null || stalking || peeking || atWindow || watching;
+        return prey != null || stalking || peeking || atWindow || watching || scripted;
     }
 
     /** Stands far off and stares. Come closer and it comes for you. */
@@ -491,7 +512,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** Hunts; sniffs the ground now and then while standing. */
     private void tickBehaviour() {
-        tickHunt();
+        if (!scripted) tickHunt();
         if (prey != null && tickCount % 20 == 0) { // it snuffs the torches it gets close to
             ServerLevel level = (ServerLevel) level();
             BlockPos torch = Torches.find(level, blockPosition(), 6, 3, false);

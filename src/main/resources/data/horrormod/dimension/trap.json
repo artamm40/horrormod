@@ -1,0 +1,1 @@
+{"type": "horrormod:trap", "generator": {"type": "minecraft:flat", "settings": {"biome": "minecraft:taiga", "features": true, "lakes": false, "structure_overrides": [], "layers": [{"height": 1, "block": "minecraft:bedrock"}, {"height": 59, "block": "minecraft:stone"}, {"height": 3, "block": "minecraft:dirt"}, {"height": 1, "block": "minecraft:grass_block"}]}}}

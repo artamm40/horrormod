@@ -100,5 +100,11 @@
   "sounds": [
    "horrormod:deer/screamer1"
   ]
+ },
+ "deer.tick": {
+  "subtitle": "subtitles.horrormod.tick",
+  "sounds": [
+   "horrormod:deer/tick1"
+  ]
  }
 }
