@@ -39,6 +39,9 @@ import static net.minecraft.commands.Commands.literal;
  * /horror sign                  - scar a tree in front of you
  * /horror stage [0-5]           - show or set how far the horror has gone
  * /horror stalk                  - sneak up on you from behind
+ * /horror silence                - every sound dies
+ * /horror roof                   - steps on the roof (be indoors)
+ * /horror lights                 - the torches go out one by one
  * /horror circle                 - calls close in from all sides, then it charges
  * /horror anim NAME             - play an animation on the nearest monster
  * /horror ai                    - turn AI back on for the nearest monster
@@ -62,6 +65,12 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
                 .then(literal("circle").executes(c -> com.horrormod.fear.Circle.start(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нужно стоять в темноте: ночь и без факела в руке")))
+                .then(literal("silence").executes(c -> com.horrormod.fear.Scares.silence(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                .then(literal("roof").executes(c -> com.horrormod.fear.Scares.roof(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужно быть под крышей, и чтобы не шёл другой ивент")))
+                .then(literal("lights").executes(c -> com.horrormod.fear.Scares.lights(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Рядом нет горящих факелов, поставленных после обновления")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -167,12 +176,16 @@ public class HorrorCommands {
 
     /** Puts the deer about 14 blocks behind the player and starts the sneak attack. */
     public static boolean stalk(ServerPlayer player) {
+        return stalk(player, 14);
+    }
+
+    public static boolean stalk(ServerPlayer player, int distance) {
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
         for (float turn : new float[]{0, 20, -20, 40, -40}) {
             Vec3 dir = back.yRot((float) Math.toRadians(turn));
-            Vec3 flat = player.position().add(dir.scale(14));
+            Vec3 flat = player.position().add(dir.scale(distance));
             for (int dy = 5; dy >= -6; dy--) {
                 BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
                 Vec3 spot = Vec3.atBottomCenterOf(s);
@@ -204,6 +217,20 @@ public class HorrorCommands {
             }
         }
         return false;
+    }
+
+    /** Drops from above just in front of somebody who has stepped outside. */
+    public static void pounce(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        for (int up = 5; up >= 2; up--) {
+            Vec3 spot = player.position().add(look.scale(3)).add(0, up, 0);
+            if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+            place(player, type, spot, look.scale(-1)).startHunt(player);
+            return;
+        }
+        charge(player);
     }
 
     /** A head at the window: the deer stands outside and looks in. */

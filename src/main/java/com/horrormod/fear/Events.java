@@ -84,18 +84,26 @@ public class Events {
         if (player.tickCount % 200 != 0) return;
         Fear.update(player);
         int stage = Fear.stage(player);
-        if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player)) return;
+        if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player) || Scares.active(player)) return;
         if (player.tickCount < QUIET_UNTIL.getOrDefault(player.getUUID(), 0)) return;
         if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(10) != 0) return;
 
         // the newest step is picked half of the time, otherwise any unlocked one
         int step = player.getRandom().nextBoolean() ? stage : 2 + player.getRandom().nextInt(stage - 1);
-        if (step > 2 && step != 4 && Protection.isLit(player)) return;
+        // steps 4 and the silence work even by torchlight; the rest wait for the dark
+        if (step == 5 && Protection.isLit(player)) return;
+        int pick = player.getRandom().nextInt(4);
         boolean done = switch (step) {
             case 2 -> Signs.place(player, false);
-            case 3 -> player.getRandom().nextBoolean() ? lure(player)
-                    : HorrorCommands.peek(player, HorrorMod.HOUND.get());
-            case 4 -> HorrorCommands.window(player) || Circle.start(player);
+            case 3 -> pick == 0 ? Scares.silence(player)
+                    : !Protection.isLit(player) && (pick == 1 ? lure(player)
+                    : HorrorCommands.peek(player, HorrorMod.HOUND.get()));
+            case 4 -> switch (pick) {
+                case 0 -> Scares.roof(player) || HorrorCommands.window(player);
+                case 1 -> Scares.lights(player) || Circle.start(player);
+                case 2 -> HorrorCommands.window(player) || Scares.roof(player);
+                default -> Circle.start(player);
+            };
             default -> player.getRandom().nextBoolean() ? Circle.start(player) : HorrorCommands.stalk(player);
         };
         if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + 2400); // two minutes of calm

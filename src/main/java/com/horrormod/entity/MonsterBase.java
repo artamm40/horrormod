@@ -2,6 +2,8 @@ package com.horrormod.entity;
 
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
+import com.horrormod.block.Torches;
+import net.minecraft.core.BlockPos;
 import com.horrormod.fear.Protection;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -154,7 +156,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         peekTicks++;
         if (peekTicks == 20) playSound(ModSounds.RATTLE.get(), 1.2F, 0.9F);
         if (peekTicks == 80 || peekTicks == 88 || peekTicks == 96) {
-            level().playSound(null, net.minecraft.core.BlockPos.containing(pane), SoundEvents.GLASS_HIT,
+            level().playSound(null, BlockPos.containing(pane), SoundEvents.GLASS_HIT,
                     getSoundSource(), 1.4F, 0.6F);
         }
         Vec3 eye = victim.getEyePosition();
@@ -347,6 +349,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Hunts; sniffs the ground now and then while standing. */
     private void tickBehaviour() {
         tickHunt();
+        if (prey != null && tickCount % 20 == 0) { // it snuffs the torches it gets close to
+            ServerLevel level = (ServerLevel) level();
+            BlockPos torch = Torches.find(level, blockPosition(), 6, 3, false);
+            if (torch != null) Torches.snuff(level, torch);
+        }
         if (fleeTicks > 0) return;
         boolean hasTarget = getTarget() != null;
         String anim = entityData.get(ANIM);

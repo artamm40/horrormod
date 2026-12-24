@@ -1,6 +1,10 @@
 package com.horrormod;
 
+import com.horrormod.block.BurningTorchBlock;
+import com.horrormod.block.BurningWallTorchBlock;
 import com.horrormod.block.CarcassBlock;
+import com.horrormod.block.Torches;
+import com.horrormod.effect.SilenceEffect;
 import com.horrormod.block.ScarredLogBlock;
 import com.horrormod.effect.MorokEffect;
 import net.minecraft.world.item.BlockItem;
@@ -36,6 +40,8 @@ public class HorrorMod {
 
     public static final RegistryObject<MobEffect> MOROK = EFFECTS.register("morok", MorokEffect::new);
 
+    public static final RegistryObject<MobEffect> SILENCE = EFFECTS.register("silence", SilenceEffect::new);
+
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
 
     public static final RegistryObject<Block> SCARRED_LOG = BLOCKS.register("scarred_log",
@@ -43,6 +49,16 @@ public class HorrorMod {
     public static final RegistryObject<Block> CARCASS = BLOCKS.register("carcass",
             () -> new CarcassBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.WOOL)
                     .noCollission().noOcclusion()));
+    public static final RegistryObject<Block> TORCH = BLOCKS.register("burning_torch",
+            () -> new BurningTorchBlock(torchProperties()));
+    public static final RegistryObject<Block> WALL_TORCH = BLOCKS.register("burning_wall_torch",
+            () -> new BurningWallTorchBlock(torchProperties()));
+
+    private static BlockBehaviour.Properties torchProperties() {
+        return BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOD)
+                .lightLevel(Torches::light);
+    }
+
     public static final RegistryObject<Item> SCARRED_LOG_ITEM = ITEMS.register("scarred_log",
             () -> new BlockItem(SCARRED_LOG.get(), new Item.Properties()));
     public static final RegistryObject<Item> CARCASS_ITEM = ITEMS.register("carcass",
