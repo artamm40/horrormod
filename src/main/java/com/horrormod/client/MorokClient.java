@@ -5,33 +5,26 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 
 /**
- * Blurred, darkened screen. The finished picture is shrunk three times and stretched back, which is
- * very cheap and happens after any shader pack has done its work. The HUD stays sharp.
+ * Blurred, darkened screen. The finished picture is shrunk step by step and stretched back with plain
+ * framebuffer copies: no shader and no blending, so nothing can make the blur invisible. It happens
+ * after any shader pack has done its work. The HUD stays sharp.
  */
 public class MorokClient {
     private static final ResourceLocation VIGNETTE = new ResourceLocation(HorrorMod.ID, "textures/gui/morok_vignette.png");
-    private static final TextureTarget[] SMALL = new TextureTarget[3]; // 1/2, 1/4, 1/8
+    private static final TextureTarget[] SMALL = new TextureTarget[4]; // 1/2, 1/4, 1/8, 1/16
 
     /** 0..1, fading out during the last second. */
     private static float strength() {
@@ -49,12 +42,8 @@ public class MorokClient {
                 float k = strength();
                 if (k <= 0) return;
                 graphics.flush();
-                shrink();
-                RenderSystem.colorMask(true, true, true, false);
+                blur(Mth.ceil(k * SMALL.length)); // sharpens step by step as the effect ends
                 RenderSystem.enableBlend();
-                stretch(graphics, SMALL[1], width, height, 0.0F, k);             // blur
-                stretch(graphics, SMALL[2], width, height, 0.04F, 0.45F * k);    // double vision
-                RenderSystem.colorMask(true, true, true, true);
                 RenderSystem.defaultBlendFunc();
                 graphics.setColor(1.0F, 1.0F, 1.0F, k);
                 graphics.blit(VIGNETTE, 0, 0, width, height, 0.0F, 0.0F, 256, 256, 256, 256);
@@ -64,41 +53,32 @@ public class MorokClient {
         }
     }
 
-    private static void shrink() {
+    private static void blur(int levels) {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         RenderTarget from = main;
-        for (int i = 0; i < SMALL.length; i++) {
+        for (int i = 0; i < levels; i++) {
             int w = Math.max(1, main.width >> (i + 1)), h = Math.max(1, main.height >> (i + 1));
             if (SMALL[i] == null || SMALL[i].width != w || SMALL[i].height != h) {
                 if (SMALL[i] != null) SMALL[i].destroyBuffers();
                 SMALL[i] = new TextureTarget(w, h, false, Minecraft.ON_OSX);
                 SMALL[i].setFilterMode(GL11.GL_LINEAR);
             }
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, SMALL[i].frameBufferId);
-            GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, w, h,
-                    GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
+            copy(from, SMALL[i]);
             from = SMALL[i];
         }
+        for (int i = levels - 2; i >= 0; i--) { // back up one step at a time, so no blocks show
+            copy(from, SMALL[i]);
+            from = SMALL[i];
+        }
+        copy(from, main);
         main.bindWrite(true);
     }
 
-    /** Draws a small copy over the whole screen with a fixed opacity, ignoring its alpha channel. */
-    private static void stretch(GuiGraphics graphics, RenderTarget source, int width, int height, float zoom, float alpha) {
-        GL14.glBlendColor(0, 0, 0, alpha);
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.CONSTANT_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_CONSTANT_ALPHA);
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, source.getColorTextureId());
-        float dx = width * zoom / 2, dy = height * zoom / 2;
-        Matrix4f m = graphics.pose().last().pose();
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.vertex(m, -dx, height + dy, 0).uv(0, 0).endVertex();
-        buffer.vertex(m, width + dx, height + dy, 0).uv(1, 0).endVertex();
-        buffer.vertex(m, width + dx, -dy, 0).uv(1, 1).endVertex();
-        buffer.vertex(m, -dx, -dy, 0).uv(0, 1).endVertex();
-        BufferUploader.drawWithShader(buffer.end());
+    private static void copy(RenderTarget from, RenderTarget to) {
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height,
+                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
     }
 
     /** Black fog on top of that. Shader packs may ignore it; the overlay still darkens the screen. */

@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -21,7 +22,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -43,9 +43,14 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int animTicks;
-    private boolean hadTarget;
+
+    // hunting: once it has seen somebody it does not let go easily
+    private static final int SIGHT = 48;
+    private ServerPlayer prey;
     private int litTicks;
-    private int howlWait;
+    private int farTicks;
+    private int calmTicks;
+    private boolean temporary; // brought by an event: disappears when the hunt is over
 
     // peeking from behind a tree
     private boolean peeking;
@@ -61,11 +66,13 @@ public class MonsterBase extends Monster implements GeoEntity {
     // sneaking up from behind
     private boolean stalking;
     private int stalkTicks;
+    private int windup;
     private int fleeTicks;
     private Vec3 fleeFrom;
 
     public MonsterBase(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        setMaxUpStep(1.0F); // a ledge must not stop the chase
     }
 
     public static AttributeSupplier.Builder attributes(double health, double damage) {
@@ -79,12 +86,10 @@ public class MonsterBase extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.4, true));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.28, true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 12));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, false, false,
-                p -> p == getLastHurtByMob() || !Protection.isLit(p)));
     }
 
     @Override
@@ -161,46 +166,68 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
     }
 
-    /** Creep up behind the player; vanish in the haze if anybody notices. */
+    /** Creep up behind the player; if anybody notices, the haze falls and the chase begins. */
     public void startStalk(ServerPlayer player) {
+        temporary = true;
         stalking = true;
         stalkTicks = 0;
-        fleeTicks = 0;
+        windup = 0;
         victim = player;
         // switch off the normal brain: only this behaviour steers now (navigation still works)
         goalSelector.disableControlFlag(Goal.Flag.MOVE);
         goalSelector.disableControlFlag(Goal.Flag.LOOK);
-        targetSelector.disableControlFlag(Goal.Flag.TARGET);
         setTarget(null);
+    }
+
+    /** Comes running straight at the player. */
+    public void startHunt(ServerPlayer player) {
+        temporary = true;
+        hunt(player);
+    }
+
+    private void endStalk() {
+        stalking = false;
+        goalSelector.enableControlFlag(Goal.Flag.MOVE);
+        goalSelector.enableControlFlag(Goal.Flag.LOOK);
+        play("", 0);
+    }
+
+    private void hunt(ServerPlayer player) {
+        prey = player;
+        litTicks = 0;
+        farTicks = 0;
+        setTarget(player);
+        playSound(ModSounds.ROAR.get(), 2.5F, 1.0F);
     }
 
     private void tickStalk() {
         stalkTicks++;
-        if (fleeTicks > 0) {
-            if (getNavigation().isDone()) runAway();
-            if (--fleeTicks == 0) discard();
-            return;
-        }
         if (victim == null || !victim.isAlive() || victim.level() != level() || stalkTicks > 1200) {
             discard();
             return;
         }
+        if (windup > 0) { // noticed: a short head start for the player
+            getNavigation().stop();
+            getLookControl().setLookAt(victim);
+            if (--windup == 0) {
+                endStalk();
+                hunt(victim);
+            }
+            return;
+        }
         ServerPlayer witness = findWitness();
-        if (witness != null || hurtTime > 0) {
-            vanish(witness != null ? witness : victim);
+        if (witness != null) {
+            noticed(witness);
             return;
         }
         if ((stalkTicks % 10 == 0 || distanceTo(victim) < 2.8) && distanceTo(victim) < 14 && Protection.isLit(victim)) {
+            endStalk();
             retreat(victim.position()); // it will not step into the light
             return;
         }
         if (distanceTo(victim) < 2.8) { // got there unnoticed: bite, then fight normally
-            stalking = false;
-            goalSelector.enableControlFlag(Goal.Flag.MOVE);
-            goalSelector.enableControlFlag(Goal.Flag.LOOK);
-            targetSelector.enableControlFlag(Goal.Flag.TARGET);
-            hadTarget = true;
-            setTarget(victim);
+            endStalk();
+            hunt(victim);
             doHurtTarget(victim);
             return;
         }
@@ -221,8 +248,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         return null;
     }
 
-    /** Noticed: Morok for 5 seconds on the witness, the victim and every other player nearby; then run. */
-    private void vanish(ServerPlayer witness) {
+    /** Noticed: Morok for 5 seconds on everyone nearby, it rises with a roar and then gives chase. */
+    private void noticed(ServerPlayer witness) {
         ServerLevel level = (ServerLevel) level();
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
@@ -232,7 +259,9 @@ public class MonsterBase extends Monster implements GeoEntity {
                     35, 1.2, 1.0, 1.2, 0.01); // few: particles near the camera are costly
         }
         level.playSound(null, witness.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2.0F, 0.8F);
-        retreat(witness.position());
+        windup = 45;
+        play("howl", 40);
+        playSound(ModSounds.ROAR.get(), 2.5F, 0.9F);
     }
 
     private void retreat(Vec3 from) {
@@ -256,40 +285,83 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
         if (peeking) tickPeek();
         else if (atWindow) tickWindow();
-        else if (stalking && !isDeadOrDying()) tickStalk();
-        else if (!isNoAi() && !isDeadOrDying()) tickBehaviour();
+        else if (isDeadOrDying()) return;
+        else if (fleeTicks > 0) tickFlee();
+        else if (stalking) tickStalk();
+        else if (!isNoAi()) tickBehaviour();
     }
 
-    /** Howls when it first notices a player; sniffs the ground now and then while standing. */
-    private void tickBehaviour() {
-        LivingEntity prey = getTarget();
-        // a short step into the light is not enough: it gives up after three seconds of it
-        litTicks = prey != null && prey != getLastHurtByMob() && Protection.isLit(prey) ? litTicks + 1 : 0;
-        if (prey != null && litTicks >= 60) {
-            litTicks = 0;
-            setTarget(null);
+    private void tickFlee() {
+        if (getNavigation().isDone()) runAway();
+        if (--fleeTicks == 0) discard();
+    }
+
+    private boolean huntable(Player p) {
+        return p.isAlive() && p.level() == level() && !p.isCreative() && !p.isSpectator();
+    }
+
+    /** The nearest player it can see standing in the dark. */
+    private ServerPlayer findPrey() {
+        ServerPlayer best = null;
+        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+            if (!huntable(p) || distanceTo(p) > SIGHT || Protection.isLit(p) || !hasLineOfSight(p)) continue;
+            if (best == null || distanceToSqr(p) < distanceToSqr(best)) best = p;
+        }
+        return best;
+    }
+
+    /** Attacks on sight; gives up only when left far behind or after ten seconds of real light. */
+    private void tickHunt() {
+        if (prey != null && !huntable(prey)) {
+            giveUp();
+            return;
+        }
+        if (prey == null) {
+            if (calmTicks > 0) calmTicks--;
+            else if (tickCount % 4 == 0) {
+                ServerPlayer seen = findPrey();
+                if (seen != null) hunt(seen);
+            }
+            return;
+        }
+        farTicks = distanceTo(prey) > SIGHT ? farTicks + 1 : 0;
+        litTicks = Protection.inLight(prey) ? litTicks + 1 : 0; // a torch in the hand no longer helps here
+        if (farTicks >= 100 || litTicks >= 200) giveUp();
+        else if (getTarget() != prey) setTarget(prey);
+    }
+
+    private void giveUp() {
+        Vec3 from = prey.position();
+        prey = null;
+        setTarget(null);
+        calmTicks = 200;
+        if (temporary) {
+            retreat(from);
+        } else {
             playSound(ModSounds.FLEE.get(), 1.5F, 1.0F);
-            Vec3 away = DefaultRandomPos.getPosAway(this, 16, 7, prey.position());
-            if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.5);
+            Vec3 away = DefaultRandomPos.getPosAway(this, 16, 7, from);
+            if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 1.3);
         }
+    }
+
+    /** Hunts; sniffs the ground now and then while standing. */
+    private void tickBehaviour() {
+        tickHunt();
+        if (fleeTicks > 0) return;
         boolean hasTarget = getTarget() != null;
-        if (howlWait > 0) howlWait--;
-        if (hasTarget && !hadTarget && howlWait == 0) {
-            howlWait = 600; // roars once, not every time it finds the prey again
-            play("howl", 24);
-            playSound(ModSounds.ROAR.get(), 2.5F, 1.0F);
-        }
-        hadTarget = hasTarget;
         String anim = entityData.get(ANIM);
-        if (anim.equals("howl")) {
-            getNavigation().stop();
-            if (hasTarget) getLookControl().setLookAt(getTarget());
-        } else if (anim.equals("sniff")) {
+        if (anim.equals("sniff")) {
             if (hasTarget || !getNavigation().isDone()) play("", 0);
         } else if (anim.isEmpty() && !hasTarget && getNavigation().isDone() && !isInWater()
                 && random.nextInt(300) == 0) {
             play("sniff", 64);
         }
+    }
+
+    /** Nothing can hurt it; only /kill and the void get rid of it. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
     }
 
     private void tickPeek() {
@@ -342,12 +414,13 @@ public class MonsterBase extends Monster implements GeoEntity {
         tag.putBoolean("Peeking", peeking);
         tag.putBoolean("Stalking", stalking);
         tag.putBoolean("AtWindow", atWindow);
+        tag.putBoolean("Temporary", temporary || fleeTicks > 0);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.getBoolean("Peeking") || tag.getBoolean("Stalking") || tag.getBoolean("AtWindow")) discard(); // events do not survive a reload
+        if (tag.getBoolean("Peeking") || tag.getBoolean("Stalking") || tag.getBoolean("AtWindow") || tag.getBoolean("Temporary")) discard(); // events do not survive a reload
     }
 
     @Override

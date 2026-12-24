@@ -4,7 +4,9 @@
   "sounds": [
    "horrormod:deer/far1",
    "horrormod:deer/far2",
-   "horrormod:deer/far3"
+   "horrormod:deer/far3",
+   "horrormod:deer/far4",
+   "horrormod:deer/far5"
   ]
  },
  "deer.fawn": {
@@ -27,7 +29,10 @@
  "deer.roar": {
   "subtitle": "subtitles.horrormod.roar",
   "sounds": [
-   "horrormod:deer/roar1"
+   "horrormod:deer/roar1",
+   "horrormod:deer/roar2",
+   "horrormod:deer/roar3",
+   "horrormod:deer/roar4"
   ]
  },
  "deer.rattle": {
@@ -67,14 +72,8 @@
  "deer.lure": {
   "subtitle": "subtitles.horrormod.lure",
   "sounds": [
-   {
-    "name": "horrormod:deer/lure1",
-    "volume": 0.55
-   },
-   {
-    "name": "horrormod:deer/lure2",
-    "volume": 0.55
-   }
+   "horrormod:deer/lure1",
+   "horrormod:deer/lure2"
   ]
  },
  "deer.squeak": {
@@ -84,6 +83,16 @@
     "name": "horrormod:deer/squeak1",
     "volume": 0.6
    }
+  ]
+ },
+ "deer.circle": {
+  "subtitle": "subtitles.horrormod.circle",
+  "sounds": [
+   "horrormod:deer/circle1",
+   "horrormod:deer/circle2",
+   "horrormod:deer/circle3",
+   "horrormod:deer/circle4",
+   "horrormod:deer/circle5"
   ]
  }
 }

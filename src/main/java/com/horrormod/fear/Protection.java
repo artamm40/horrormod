@@ -18,14 +18,23 @@ public class Protection {
         return light(who) >= SAFE;
     }
 
+    /** Lamps, fire or daylight where they stand; what they carry does not count. */
+    public static boolean inLight(LivingEntity who) {
+        return placed(who) >= SAFE;
+    }
+
     /** 0..15: lamps and fire, daylight, or a light source held in either hand. */
     public static int light(LivingEntity who) {
+        int held = who instanceof Player p ? Math.max(glow(p.getMainHandItem()), glow(p.getOffhandItem())) : 0;
+        return Mth.clamp(Math.max(placed(who), held), 0, 15);
+    }
+
+    private static int placed(LivingEntity who) {
         Level level = who.level();
         BlockPos pos = BlockPos.containing(who.getX(), who.getEyeY(), who.getZ());
         int block = level.getBrightness(LightLayer.BLOCK, pos);
         int sky = level.getBrightness(LightLayer.SKY, pos) - skyDarkness(level);
-        int held = who instanceof Player p ? Math.max(glow(p.getMainHandItem()), glow(p.getOffhandItem())) : 0;
-        return Mth.clamp(Math.max(Math.max(block, sky), held), 0, 15);
+        return Math.max(block, sky);
     }
 
     /** The vanilla formula; computed here because the client does not keep this value up to date. */

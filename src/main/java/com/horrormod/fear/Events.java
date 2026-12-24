@@ -18,7 +18,8 @@ import java.util.UUID;
 
 /**
  * The director. Night 1: only voices. 2: scarred trees and carcasses. 3: peeking and the lure.
- * 4: the face in the window. 5: the attack from behind.
+ * 4: the face in the window and the ring.
+ * 5: the attack from behind.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Events {
@@ -60,7 +61,7 @@ public class Events {
         ServerLevel level = player.serverLevel();
         lure.ticks++;
         if (lure.found < 0) {
-            if (lure.ticks % 220 == 1) sound(level, lure.pos, ModSounds.LURE.get(), 3.5F); // heard up to 56 blocks
+            if (lure.ticks % 180 == 1) sound(level, lure.pos, ModSounds.LURE.get(), 6.0F); // carries for 96 blocks
             double dx = player.getX() - lure.pos.getX(), dz = player.getZ() - lure.pos.getZ();
             if (dx * dx + dz * dz < 36) {          // there is nobody here, only one last squeak
                 sound(level, lure.pos, ModSounds.SQUEAK.get(), 1.0F);
@@ -83,7 +84,7 @@ public class Events {
         if (player.tickCount % 200 != 0) return;
         Fear.update(player);
         int stage = Fear.stage(player);
-        if (stage < 2 || !player.serverLevel().isNight() || lure != null) return;
+        if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player)) return;
         if (player.tickCount < QUIET_UNTIL.getOrDefault(player.getUUID(), 0)) return;
         if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(10) != 0) return;
 
@@ -94,8 +95,8 @@ public class Events {
             case 2 -> Signs.place(player, false);
             case 3 -> player.getRandom().nextBoolean() ? lure(player)
                     : HorrorCommands.peek(player, HorrorMod.HOUND.get());
-            case 4 -> HorrorCommands.window(player);
-            default -> HorrorCommands.stalk(player);
+            case 4 -> HorrorCommands.window(player) || Circle.start(player);
+            default -> player.getRandom().nextBoolean() ? Circle.start(player) : HorrorCommands.stalk(player);
         };
         if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + 2400); // two minutes of calm
     }

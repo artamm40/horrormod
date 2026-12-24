@@ -39,6 +39,7 @@ import static net.minecraft.commands.Commands.literal;
  * /horror sign                  - scar a tree in front of you
  * /horror stage [0-5]           - show or set how far the horror has gone
  * /horror stalk                  - sneak up on you from behind
+ * /horror circle                 - calls close in from all sides, then it charges
  * /horror anim NAME             - play an animation on the nearest monster
  * /horror ai                    - turn AI back on for the nearest monster
  * /horror peek hound            - peek from behind a tree in front of you
@@ -59,6 +60,8 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Нужно быть в доме с окном, за которым есть свободное место")))
                 .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
+                .then(literal("circle").executes(c -> com.horrormod.fear.Circle.start(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужно стоять в темноте: ночь и без факела в руке")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -176,6 +179,27 @@ public class HorrorCommands {
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
                 place(player, type, spot, dir.scale(-1)).startStalk(player);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** It bursts out from behind or from a side and runs straight at the player. */
+    public static boolean charge(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
+        float first = player.getRandom().nextBoolean() ? 90 : -90;
+        for (float turn : new float[]{first, -first, 45, -45, 0, 135, -135, 180}) {
+            Vec3 dir = back.yRot((float) Math.toRadians(turn));
+            Vec3 flat = player.position().add(dir.scale(16));
+            for (int dy = 5; dy >= -6; dy--) {
+                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                Vec3 spot = Vec3.atBottomCenterOf(s);
+                if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
+                if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+                place(player, type, spot, dir.scale(-1)).startHunt(player);
                 return true;
             }
         }
