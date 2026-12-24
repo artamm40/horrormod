@@ -48,7 +48,7 @@ public class HorrorMod {
     public static final RegistryObject<Item> CARCASS_ITEM = ITEMS.register("carcass",
             () -> new BlockItem(CARCASS.get(), new Item.Properties()));
 
-    public static final RegistryObject<EntityType<MonsterBase>> HOUND = monster("hound", 0.9F, 1.7F);
+    public static final RegistryObject<EntityType<MonsterBase>> HOUND = monster("hound", 0.8F, 2.2F);
 
     public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
             () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));

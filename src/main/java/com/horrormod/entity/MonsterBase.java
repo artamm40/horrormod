@@ -315,8 +315,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean isSeenBy(Player player) {
         Vec3 forward = Vec3.directionFromRotation(0, getYRot());
         Vec3 right = new Vec3(-forward.z, 0, forward.x);
-        Vec3 head = position().add(right.scale(side.equals("right") ? 0.75 : -0.75))
-                .add(0, 1.45, 0);
+        Vec3 head = position().add(right.scale(side.equals("right") ? 0.77 : -0.77))
+                .add(0, 1.89, 0);
         Vec3 eye = player.getEyePosition();
         if (player.getLookAngle().dot(head.subtract(eye).normalize()) < 0.96) return false;
         return level().clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))

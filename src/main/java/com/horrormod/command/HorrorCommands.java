@@ -132,7 +132,7 @@ public class HorrorCommands {
         ServerLevel level = player.serverLevel();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         // distance from the trunk centre, matched to the length of the model
-        double behind = 1.75;
+        double behind = 1.0;
         BlockPos origin = player.blockPosition();
         Vec3 best = null;
         Vec3 bestFacing = null;
@@ -200,7 +200,7 @@ public class HorrorCommands {
                 BlockPos ground = p.relative(out, 2).below();
                 if (level.getBlockState(ground).isAir()) ground = ground.below();
                 if (!level.getBlockState(ground).isSolidRender(level, ground)) continue;
-                Vec3 spot = new Vec3(centre.x + dir.x * 2.1, ground.getY() + 1, centre.z + dir.z * 2.1);
+                Vec3 spot = new Vec3(centre.x + dir.x * 1.25, ground.getY() + 1, centre.z + dir.z * 1.25);
                 if (level.clip(new ClipContext(player.getEyePosition(), centre.add(dir), ClipContext.Block.VISUAL,
                         ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
                 place(player, type, spot, dir.scale(-1)).startWindow(player, centre);
