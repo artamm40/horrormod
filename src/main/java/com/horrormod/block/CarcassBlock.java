@@ -1,14 +1,10 @@
 package com.horrormod.block;
 
-import com.horrormod.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -73,14 +69,5 @@ public class CarcassBlock extends HorizontalDirectionalBlock {
             case EAST -> Block.box(0, 0, 4, 5, 16, 12);
             default -> Block.box(4, 0, 11, 12, 16, 16);
         };
-    }
-
-    /** Client side: now and then a faint squeak when somebody stands close. */
-    @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (random.nextInt(8) == 0 && level.getNearestPlayer(pos.getX(), pos.getY(), pos.getZ(), 7, false) != null) {
-            level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    ModSounds.SQUEAK.get(), SoundSource.AMBIENT, 0.5F, 1.0F, false);
-        }
     }
 }
