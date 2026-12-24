@@ -42,7 +42,8 @@ import static net.minecraft.commands.Commands.literal;
  * /horror silence                - every sound dies
  * /horror roof                   - steps on the roof (be indoors)
  * /horror lights                 - the torches go out one by one
- * /horror knock | slam | eyes | dark | panic | face | pack - further scenes
+ * /horror knock | slam | eyes | dark | panic | face - further scenes
+ * /horror watch | steps | branches | fog | claw | nightmare | scratch | glass
  * /horror circle                 - calls close in from all sides, then it charges
  * /horror anim NAME             - play an animation on the nearest monster
  * /horror ai                    - turn AI back on for the nearest monster
@@ -84,8 +85,22 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
                 .then(literal("face").executes(c -> com.horrormod.fear.Scares.face(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
-                .then(literal("pack").executes(c -> pack(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Вокруг нет свободного места")))
+                .then(literal("steps").executes(c -> com.horrormod.fear.Scares.steps(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("branches").executes(c -> com.horrormod.fear.Scares.branches(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("fog").executes(c -> com.horrormod.fear.Scares.fog(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("claw").executes(c -> com.horrormod.fear.Scares.claw(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("nightmare").executes(c -> com.horrormod.fear.Scares.nightmare(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("scratch").executes(c -> com.horrormod.fear.Scares.scratch(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужно быть под крышей, и чтобы не шёл другой ивент")))
+                .then(literal("glass").executes(c -> com.horrormod.fear.Scares.glass(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Рядом нет стекла, или идёт другой ивент")))
+                .then(literal("watch").executes(c -> watch(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Перед тобой нет открытого места (22-30 блоков), или Вендиго занят")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -126,6 +141,7 @@ public class HorrorCommands {
                 }
                 Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
                 Vec3 pos = player.position().add(look.scale(5));
+                MonsterBase.all(player.getServer()).forEach(MonsterBase::discard); // the command moves it
                 place(player, type, pos, look.scale(-1)).setNoAi(true);
                 return 1;
             }));
@@ -143,8 +159,12 @@ public class HorrorCommands {
         return list.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
     }
 
+    /** Brings the one wendigo here, or returns null while it is busy elsewhere. */
     private static MonsterBase place(ServerPlayer player, EntityType<MonsterBase> type, Vec3 pos, Vec3 facing) {
         ServerLevel level = player.serverLevel();
+        List<MonsterBase> existing = MonsterBase.all(level.getServer());
+        if (existing.stream().anyMatch(MonsterBase::busy)) return null;
+        existing.forEach(MonsterBase::discard);
         MonsterBase m = type.create(level);
         float yaw = (float) Math.toDegrees(Math.atan2(-facing.x, facing.z));
         m.moveTo(pos.x, pos.y, pos.z, yaw, 0);
@@ -185,7 +205,9 @@ public class HorrorCommands {
             }
         }
         if (best == null) return false;
-        place(player, type, best, bestFacing).startPeek(player, level.random.nextBoolean() ? "right" : "left");
+        MonsterBase m = place(player, type, best, bestFacing);
+        if (m == null) return false;
+        m.startPeek(player, level.random.nextBoolean() ? "right" : "left");
         return true;
     }
 
@@ -206,7 +228,9 @@ public class HorrorCommands {
                 Vec3 spot = Vec3.atBottomCenterOf(s);
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
-                place(player, type, spot, dir.scale(-1)).startStalk(player);
+                MonsterBase m = place(player, type, spot, dir.scale(-1));
+                if (m == null) return false;
+                m.startStalk(player);
                 return true;
             }
         }
@@ -230,18 +254,39 @@ public class HorrorCommands {
                 Vec3 spot = Vec3.atBottomCenterOf(s);
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
-                place(player, type, spot, dir.scale(-1)).startHunt(player);
+                MonsterBase m = place(player, type, spot, dir.scale(-1));
+                if (m == null) return false;
+                m.startHunt(player);
                 return true;
             }
         }
         return false;
     }
 
-    /** Two of them, from both sides at once. */
-    public static boolean pack(ServerPlayer player) {
-        boolean one = charge(player, 90);
-        boolean two = charge(player, -90);
-        return one || two;
+    /** It stands a long way off, in plain sight, and stares. */
+    public static boolean watch(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        for (float turn : new float[]{25, -25, 40, -40, 10, -10, 0}) {
+            Vec3 dir = look.yRot((float) Math.toRadians(turn));
+            for (double distance = 30; distance >= 22; distance -= 4) {
+                Vec3 flat = player.position().add(dir.scale(distance));
+                for (int dy = 6; dy >= -6; dy--) {
+                    BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                    Vec3 spot = Vec3.atBottomCenterOf(s);
+                    if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
+                    if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+                    if (level.clip(new ClipContext(player.getEyePosition(), spot.add(0, 1.7, 0), ClipContext.Block.VISUAL,
+                            ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+                    MonsterBase m = place(player, type, spot, dir.scale(-1));
+                    if (m == null) return false;
+                    m.startWatch(player);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** One that starts hunting from a given spot, if there is room for it. */
@@ -249,7 +294,9 @@ public class HorrorCommands {
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) return false;
-        place(player, type, spot, player.position().subtract(spot).multiply(1, 0, 1).normalize()).startHunt(player);
+        MonsterBase m = place(player, type, spot, player.position().subtract(spot).multiply(1, 0, 1).normalize());
+        if (m == null) return false;
+        m.startHunt(player);
         return true;
     }
 
@@ -261,7 +308,9 @@ public class HorrorCommands {
         for (double d = 3; d >= 1.5; d -= 0.5) {
             Vec3 spot = player.position().add(look.scale(d));
             if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
-            place(player, type, spot, look.scale(-1)).startAmbush(player);
+            MonsterBase m = place(player, type, spot, look.scale(-1));
+            if (m == null) return false;
+            m.startAmbush(player);
             return true;
         }
         return false;
@@ -275,7 +324,9 @@ public class HorrorCommands {
         for (int up = 5; up >= 2; up--) {
             Vec3 spot = player.position().add(look.scale(3)).add(0, up, 0);
             if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
-            place(player, type, spot, look.scale(-1)).startHunt(player);
+            MonsterBase m = place(player, type, spot, look.scale(-1));
+            if (m == null) return;
+            m.startHunt(player);
             return;
         }
         charge(player);
@@ -302,7 +353,9 @@ public class HorrorCommands {
                 Vec3 spot = new Vec3(centre.x + dir.x * 1.25, ground.getY() + 1, centre.z + dir.z * 1.25);
                 if (level.clip(new ClipContext(player.getEyePosition(), centre.add(dir), ClipContext.Block.VISUAL,
                         ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
-                place(player, type, spot, dir.scale(-1)).startWindow(player, centre);
+                MonsterBase m = place(player, type, spot, dir.scale(-1));
+                if (m == null) return false;
+                m.startWindow(player, centre);
                 return true;
             }
         }

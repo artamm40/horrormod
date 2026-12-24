@@ -21,6 +21,7 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> LURE = register("deer.lure");
     public static final RegistryObject<SoundEvent> SQUEAK = register("deer.squeak");
     public static final RegistryObject<SoundEvent> CIRCLE = register("deer.circle");
+    public static final RegistryObject<SoundEvent> SCREAMER = register("deer.screamer");
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,

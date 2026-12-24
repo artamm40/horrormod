@@ -1,5 +1,8 @@
 package com.horrormod.entity;
 
+import java.util.List;
+import java.util.ArrayList;
+import net.minecraft.server.MinecraftServer;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.block.Torches;
@@ -63,6 +66,50 @@ public class MonsterBase extends Monster implements GeoEntity {
     private int pathTicks;
     private int doorTicks;
     private boolean temporary; // brought by an event: disappears when the hunt is over
+
+    private boolean watching;
+
+    /** Every wendigo in every dimension. There is meant to be one. */
+    public static List<MonsterBase> all(MinecraftServer server) {
+        List<MonsterBase> found = new ArrayList<>();
+        for (ServerLevel level : server.getAllLevels()) {
+            found.addAll(level.getEntities(HorrorMod.HOUND.get(), m -> !m.isRemoved() && !m.isDeadOrDying()));
+        }
+        return found;
+    }
+
+    /** In the middle of something: an event must not take it away. */
+    public boolean busy() {
+        return prey != null || stalking || peeking || atWindow || watching;
+    }
+
+    /** Stands far off and stares. Come closer and it comes for you. */
+    public void startWatch(ServerPlayer player) {
+        temporary = true;
+        watching = true;
+        victim = player;
+        peekTicks = 0;
+        setNoAi(true);
+    }
+
+    private void tickWatch() {
+        if (victim == null || !victim.isAlive() || victim.level() != level()) {
+            discard();
+            return;
+        }
+        peekTicks++;
+        lookAt(victim, 30, 30);
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
+        if (distanceTo(victim) < 14 && huntable(victim)) {
+            watching = false;
+            setNoAi(false);
+            startHunt(victim);
+            return;
+        }
+        boolean looked = victim.getLookAngle().dot(getEyePosition().subtract(victim.getEyePosition()).normalize()) > 0.5;
+        if (peekTicks > 400 && !looked) discard(); // gone when they turn away
+    }
 
     // peeking from behind a tree
     private boolean peeking;
@@ -291,7 +338,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         super.aiStep();
         if (level().isClientSide) return;
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
-        if (peeking) tickPeek();
+        if (watching) tickWatch();
+        else if (peeking) tickPeek();
         else if (atWindow) tickWindow();
         else if (isDeadOrDying()) return;
         else if (stalking) tickStalk();
@@ -519,7 +567,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("Peeking", peeking);
+        tag.putBoolean("Peeking", peeking || watching);
         tag.putBoolean("Stalking", stalking);
         tag.putBoolean("AtWindow", atWindow);
         tag.putBoolean("Temporary", temporary);

@@ -100,12 +100,14 @@ public class Events {
             case 2 -> List.<BooleanSupplier>of(() -> Signs.place(player, false));
             case 3 -> List.<BooleanSupplier>of(() -> dark && lure(player),
                     () -> dark && HorrorCommands.peek(player, HorrorMod.HOUND.get()),
-                    () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player));
+                    () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
+                    () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player));
             case 4 -> List.<BooleanSupplier>of(() -> HorrorCommands.window(player), () -> Scares.roof(player),
                     () -> Scares.lights(player), () -> Circle.start(player), () -> Scares.knock(player),
-                    () -> Scares.slam(player), () -> Scares.dark(player));
+                    () -> Scares.slam(player), () -> Scares.dark(player), () -> HorrorCommands.watch(player),
+                    () -> Scares.scratch(player), () -> Scares.glass(player), () -> Scares.claw(player));
             default -> List.<BooleanSupplier>of(() -> HorrorCommands.stalk(player), () -> Scares.face(player),
-                    () -> HorrorCommands.pack(player), () -> Circle.start(player));
+                    () -> Circle.start(player));
         };
         List<BooleanSupplier> scenes = new ArrayList<>(options);
         Collections.shuffle(scenes, new Random(player.getRandom().nextLong()));

@@ -94,5 +94,11 @@
    "horrormod:deer/circle4",
    "horrormod:deer/circle5"
   ]
+ },
+ "deer.screamer": {
+  "subtitle": "subtitles.horrormod.screamer",
+  "sounds": [
+   "horrormod:deer/screamer1"
+  ]
  }
 }
