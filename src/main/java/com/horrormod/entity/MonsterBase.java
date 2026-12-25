@@ -7,6 +7,8 @@ import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.block.Torches;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -69,6 +71,9 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean temporary; // brought by an event: disappears when the hunt is over
 
     private boolean watching;
+    private Vec3 stroll;      // an omen that walks past instead of standing
+    private int shatterTicks; // its bones are breaking: a moment later it is gone
+    private int huntTicks;
     private boolean scripted; // a game in the trap dimension tells it what to do
 
     public void startScript() {
@@ -105,16 +110,23 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
-        return prey != null || stalking || peeking || atWindow || watching || scripted;
+        return prey != null || stalking || peeking || atWindow || watching || scripted || shatterTicks > 0;
     }
 
-    /** Stands far off and stares. Come closer and it comes for you. */
-    public void startWatch(ServerPlayer player) {
+    /** Shows itself far off, standing or walking past. It never attacks: seen for long enough, it breaks apart. */
+    public void startWatch(ServerPlayer player, Vec3 walkTo) {
         temporary = true;
         watching = true;
         victim = player;
         peekTicks = 0;
-        setNoAi(true);
+        seenTicks = 0;
+        stroll = walkTo;
+        if (walkTo == null) {
+            setNoAi(true);
+        } else {
+            goalSelector.disableControlFlag(Goal.Flag.MOVE);
+            goalSelector.disableControlFlag(Goal.Flag.LOOK);
+        }
     }
 
     private void tickWatch() {
@@ -123,17 +135,47 @@ public class MonsterBase extends Monster implements GeoEntity {
             return;
         }
         peekTicks++;
-        lookAt(victim, 30, 30);
-        setYBodyRot(getYRot());
-        setYHeadRot(getYRot());
-        if (distanceTo(victim) < 14 && huntable(victim)) {
-            watching = false;
-            setNoAi(false);
-            startHunt(victim);
-            return;
+        if (stroll != null && peekTicks % 10 == 1 && position().distanceToSqr(stroll) > 4) {
+            getNavigation().moveTo(stroll.x, stroll.y, stroll.z, 0.45);
         }
-        boolean looked = victim.getLookAngle().dot(getEyePosition().subtract(victim.getEyePosition()).normalize()) > 0.5;
-        if (peekTicks > 400 && !looked) discard(); // gone when they turn away
+        if (stroll == null || getNavigation().isDone()) { // stands and stares
+            lookAt(victim, 30, 30);
+            setYBodyRot(getYRot());
+            setYHeadRot(getYRot());
+        }
+        Vec3 to = getEyePosition().subtract(victim.getEyePosition()).normalize();
+        if (victim.getLookAngle().dot(to) > 0.93 && victim.hasLineOfSight(this)) seenTicks++;
+        boolean near = ((ServerLevel) level()).players().stream().anyMatch(p -> huntable(p) && distanceTo(p) < 14);
+        if (seenTicks > 50 || near || peekTicks > 600) shatter();
+    }
+
+    /** The way it leaves: bone after bone snaps and it folds into the ground. */
+    public void shatter() {
+        if (level().isClientSide || isRemoved() || shatterTicks > 0) return;
+        shatterTicks = 1;
+        temporary = true;
+        watching = stalking = peeking = atWindow = false;
+        prey = null;
+        setTarget(null);
+        getNavigation().stop();
+        setNoAi(true);
+        setDeltaMovement(Vec3.ZERO);
+        play("break", 0);
+    }
+
+    private void tickShatter() {
+        ServerLevel level = (ServerLevel) level();
+        shatterTicks++;
+        if (shatterTicks % 5 == 3 && shatterTicks < 30) { // in step with the snaps of the animation
+            float pitch = 0.45F + random.nextFloat() * 0.3F;
+            playSound(SoundEvents.BONE_BLOCK_BREAK, 3.0F, pitch);
+            playSound(SoundEvents.SKELETON_HURT, 1.2F, pitch);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()),
+                    getX(), getY() + 2.0 - shatterTicks * 0.05, getZ(), 14, 0.3, 0.4, 0.3, 0.05);
+        }
+        if (shatterTicks < 37) return;
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3, getZ(), 20, 0.5, 0.2, 0.5, 0.01);
+        discard();
     }
 
     // peeking from behind a tree
@@ -196,7 +238,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return stalking || peeking || atWindow ? null : ModSounds.RATTLE.get();
+        return stalking || peeking || atWindow || watching || shatterTicks > 0 ? null : ModSounds.RATTLE.get();
     }
 
     @Override
@@ -243,7 +285,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         Vec3 eye = victim.getEyePosition();
         if (victim.getLookAngle().dot(pane.subtract(eye).normalize()) > 0.93) seenTicks++;
         boolean cameOut = level().canSeeSky(victim.blockPosition().above());
-        if (seenTicks > 40 || cameOut) { // seen: it comes through the glass
+        if (seenTicks > 40 || cameOut) { // seen: once in five it comes through the glass
+            if (random.nextInt(5) != 0) {
+                shatter();
+                return;
+            }
             BlockPos glass = BlockPos.containing(pane);
             if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
                 level().destroyBlock(glass, false);
@@ -363,7 +409,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         super.aiStep();
         if (level().isClientSide) return;
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
-        if (watching) tickWatch();
+        if (shatterTicks > 0) tickShatter();
+        else if (watching) tickWatch();
         else if (peeking) tickPeek();
         else if (atWindow) tickWindow();
         else if (isDeadOrDying()) return;
@@ -522,16 +569,18 @@ public class MonsterBase extends Monster implements GeoEntity {
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
         lostTicks = sees ? 0 : lostTicks + 5;
         if (lostTicks < 60) return false;
-        ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(),
-                30, 0.4, 0.8, 0.4, 0.01);
-        playSound(ModSounds.RATTLE.get(), 1.5F, 0.6F);
-        discard();
+        shatter();
         return true;
     }
 
     /** Hunts; sniffs the ground now and then while standing. */
     private void tickBehaviour() {
         if (!scripted) {
+            // it does not kill on and on: one death, or half a minute of chasing, and it leaves
+            if (prey != null && (prey.isDeadOrDying() || ++huntTicks > 600)) {
+                shatter();
+                return;
+            }
             tickHunt();
             if (gaveUp()) return;
         }
@@ -572,11 +621,8 @@ public class MonsterBase extends Monster implements GeoEntity {
             playSound(ModSounds.RATTLE.get(), 1.0F, 1.0F);
         }
         if (peekTicks > 60 && isSeenBy(victim)) seenTicks++;
-        if (seenTicks > 15 || distanceTo(victim) < 8) { // spotted: no hiding, straight at them
-            peeking = false;
-            setNoAi(false);
-            play("", 0);
-            startHunt(victim);
+        if (seenTicks > 15 || distanceTo(victim) < 8) { // spotted: it breaks apart behind the trunk
+            shatter();
         } else if (peekTicks > 260) {
             play("peek_hide_" + side, 18);
         }

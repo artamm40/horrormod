@@ -33,7 +33,7 @@ public class Events {
 
     private static final Map<UUID, Lure> LURES = new HashMap<>();
     private static final Map<UUID, Long> QUIET_UNTIL = new HashMap<>();
-    private static final Map<UUID, Long> SEEN = new HashMap<>();   // when it last showed itself
+    private static final Map<UUID, Long> ATTACKED = new HashMap<>(); // when it last came for the player
     private static final Map<UUID, Long> TRAP_AT = new HashMap<>(); // the earliest next game
 
     public static boolean lureNear(ServerPlayer player) {
@@ -94,16 +94,23 @@ public class Events {
         if (lure != null || Circle.active(player) || Scares.active(player)
                 || MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return;
 
-        // the wood is never quite quiet
-        if (player.getRandom().nextInt(night ? 5 : 20) == 0) noise(player);
-        if (!night) return;
+        // a far off sound, but seldom: it is the wendigo itself that should be noticed
+        if (player.getRandom().nextInt(night ? 12 : 40) == 0) noise(player);
 
         // game time, not the player's own tick count: that one starts again after every death
         UUID id = player.getUUID();
         long now = level.getGameTime();
-        long seen = SEEN.computeIfAbsent(id, k -> now - 1200);
+        if (now < QUIET_UNTIL.getOrDefault(id, 0L)) return;
+        if (!night) { // by day it only shows itself far off, now and then
+            if (level.canSeeSky(player.blockPosition().above()) && player.getRandom().nextInt(40) == 0
+                    && (player.getRandom().nextBoolean() ? HorrorCommands.watch(player) : HorrorCommands.cross(player))) {
+                QUIET_UNTIL.put(id, now + 1200);
+            }
+            return;
+        }
+        long attacked = ATTACKED.computeIfAbsent(id, k -> now - 4800);
         long trapAt = TRAP_AT.computeIfAbsent(id, k -> now + 6000);
-        if (now < QUIET_UNTIL.getOrDefault(id, 0L) || player.getRandom().nextInt(2) != 0) return;
+        if (player.getRandom().nextInt(2) != 0) return;
 
         // now and then, instead of anything else, it takes the player away
         if (now > trapAt && player.getRandom().nextInt(10) == 0 && !player.isCreative() && !player.isSleeping()
@@ -112,26 +119,35 @@ public class Events {
             return;
         }
 
-        List<BooleanSupplier> appear = List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
-                () -> HorrorCommands.watch(player), () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()),
-                () -> Scares.dash(player), () -> Scares.flash(player), () -> Scares.orbit(player));
-        List<BooleanSupplier> other = List.of(() -> Signs.place(player, false), () -> lure(player),
-                () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
+        // mostly it only shows itself
+        List<BooleanSupplier> appear = List.of(() -> HorrorCommands.watch(player), () -> HorrorCommands.watch(player),
+                () -> HorrorCommands.cross(player), () -> HorrorCommands.cross(player),
+                () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()), () -> HorrorCommands.window(player),
+                () -> Scares.dash(player), () -> Scares.flash(player), () -> Scares.blackout(player),
+                () -> Scares.orbit(player));
+        // these may end with it coming for the player: eight minutes apart at least
+        List<BooleanSupplier> attacks = List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
+                () -> lure(player), () -> Scares.silence(player), () -> Scares.eyes(player),
+                () -> Scares.dark(player), () -> Scares.lights(player), () -> Scares.roof(player),
+                () -> Circle.start(player), () -> Scares.knock(player), () -> Scares.slam(player),
+                () -> Scares.face(player));
+        List<BooleanSupplier> other = List.of(() -> Signs.place(player, false), () -> Scares.panic(player),
                 () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
                 () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
-                () -> Scares.breath(player), () -> Scares.knocks(player), () -> Scares.blackout(player),
-                () -> HorrorCommands.window(player), () -> Scares.roof(player), () -> Scares.lights(player),
-                () -> Circle.start(player), () -> Scares.knock(player), () -> Scares.slam(player),
-                () -> Scares.dark(player), () -> Scares.scratch(player), () -> Scares.glass(player),
-                () -> Scares.claw(player), () -> Scares.face(player), () -> Scares.scream(player),
+                () -> Scares.breath(player), () -> Scares.knocks(player), () -> Scares.scratch(player),
+                () -> Scares.glass(player), () -> Scares.claw(player), () -> Scares.scream(player),
                 () -> Scares.doors(player));
-        // it shows itself at least every two minutes of the night, and often in between
-        boolean due = now - seen > 2400 || player.getRandom().nextInt(3) == 0;
-        boolean done = due && first(player, appear);
-        if (done) SEEN.put(id, now);
-        else done = first(player, other);
+        boolean done;
+        if (now - attacked > 9600 && player.getRandom().nextInt(6) == 0) {
+            done = first(player, attacks);
+            if (done) ATTACKED.put(id, now);
+        } else if (player.getRandom().nextInt(4) != 0) {
+            done = first(player, appear) || first(player, other);
+        } else {
+            done = first(player, other);
+        }
         if (done) { // a short calm, longer in the light
-            QUIET_UNTIL.put(id, now + (Protection.isLit(player) ? 900 : 500) + player.getRandom().nextInt(500));
+            QUIET_UNTIL.put(id, now + (Protection.isLit(player) ? 800 : 500) + player.getRandom().nextInt(600));
         }
     }
 

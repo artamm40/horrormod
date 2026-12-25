@@ -41,6 +41,9 @@ src/main/resources/assets/horrormod/geo, animations, textures/entity
 /horror sign          пометить дерево перед собой
 /horror lure          оленёнок плачет в чаще
 /horror window        морда в окне (нужно быть в доме)
+/horror watch         стоит вдали и смотрит, потом ломает кости и исчезает
+/horror cross         медленно проходит вдали
+/horror anim break    только анимация ломающихся костей
 
 Защита:
 

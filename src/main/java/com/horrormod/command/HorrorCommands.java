@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -100,7 +100,9 @@ public class HorrorCommands {
                 .then(literal("glass").executes(c -> com.horrormod.fear.Scares.glass(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Рядом нет стекла, или идёт другой ивент")))
                 .then(literal("watch").executes(c -> watch(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Перед тобой нет открытого места (22-30 блоков), или Вендиго занят")))
+                        ? 1 : fail(c.getSource(), "Негде показаться вдали (20-38 блоков), или Вендиго занят")))
+                .then(literal("cross").executes(c -> cross(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Негде пройти вдали, или Вендиго занят")))
                 .then(literal("trap")
                         .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextInt(3)))
                         .then(literal("hide").executes(c -> trap(c, com.horrormod.trap.Trap.HIDE_GAME)))
@@ -365,26 +367,41 @@ public class HorrorCommands {
 
     /** It stands a long way off, in plain sight, and stares. */
     public static boolean watch(ServerPlayer player) {
+        return omen(player, false);
+    }
+
+    /** It walks slowly past, far away. */
+    public static boolean cross(ServerPlayer player) {
+        return omen(player, true);
+    }
+
+    /** A far spot the player can see, mostly somewhere in front of them. */
+    private static boolean omen(ServerPlayer player, boolean walking) {
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
-        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
-        for (float turn : new float[]{25, -25, 40, -40, 10, -10, 0}) {
-            Vec3 dir = look.yRot((float) Math.toRadians(turn));
-            for (double distance = 30; distance >= 22; distance -= 4) {
-                Vec3 flat = player.position().add(dir.scale(distance));
-                for (int dy = 6; dy >= -6; dy--) {
-                    BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
-                    Vec3 spot = Vec3.atBottomCenterOf(s);
-                    if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
-                    if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
-                    if (level.clip(new ClipContext(player.getEyePosition(), spot.add(0, 1.7, 0), ClipContext.Block.VISUAL,
-                            ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
-                    MonsterBase m = place(player, type, spot, dir.scale(-1));
-                    if (m == null) return false;
-                    m.startWatch(player);
-                    return true;
-                }
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        for (int i = 0; i < 90; i++) {
+            double spread = i < 70 ? 60 : 180;
+            Vec3 dir = look.yRot((float) Math.toRadians((player.getRandom().nextDouble() * 2 - 1) * spread));
+            double distance = 20 + player.getRandom().nextDouble() * 18;
+            Vec3 flat = player.position().add(dir.scale(distance));
+            if (!level.hasChunk((int) Math.floor(flat.x) >> 4, (int) Math.floor(flat.z) >> 4)) continue;
+            Vec3 spot = ground(level, type, flat, player.getY() + 3);
+            if (spot == null) spot = ground(level, type, flat, player.getY() - 4);
+            if (spot == null || !level.getFluidState(BlockPos.containing(spot).below()).isEmpty()) continue;
+            if (level.clip(new ClipContext(player.getEyePosition(), spot.add(0, 1.9, 0), ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+            Vec3 walkTo = null;
+            if (walking) {
+                Vec3 side = new Vec3(-dir.z, 0, dir.x).scale(player.getRandom().nextBoolean() ? 12 : -12);
+                walkTo = ground(level, type, spot.add(side), spot.y);
+                if (walkTo == null) continue;
             }
+            Vec3 facing = (walking ? walkTo.subtract(spot) : player.position().subtract(spot)).multiply(1, 0, 1).normalize();
+            MonsterBase m = place(player, type, spot, facing);
+            if (m == null) return false;
+            m.startWatch(player, walkTo);
+            return true;
         }
         return false;
     }

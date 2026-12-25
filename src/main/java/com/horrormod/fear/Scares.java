@@ -371,7 +371,7 @@ public class Scares {
         if (deer == null || deer.isRemoved()) return true;
         if (scene.ticks == 2) sound(player, deer.getX(), deer.getY(), deer.getZ(), SoundEvents.SWEET_BERRY_BUSH_BREAK, 2.0F, 0.6F);
         if (scene.ticks < 70 && (scene.ticks < 10 || !deer.getNavigation().isDone())) return false;
-        deer.discard();
+        deer.shatter();
         return true;
     }
 
@@ -426,7 +426,7 @@ public class Scares {
             deer.setYHeadRot(deer.getYRot());
         }
         if (scene.ticks < 110) return false;
-        if (deer != null) deer.discard();
+        if (deer != null) deer.shatter();
         return true;
     }
 
@@ -456,7 +456,7 @@ public class Scares {
         if (scene.ticks < 35) return false;
         player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
                 30, 0.4, 0.8, 0.4, 0.01);
-        deer.discard();
+        deer.shatter();
         return true;
     }
 
@@ -480,8 +480,12 @@ public class Scares {
         }
         if (scene.ticks % 40 == 20) sound(player, deer.getX(), deer.getY() + 1, deer.getZ(), ModSounds.RATTLE.get(), 1.5F, 0.8F);
         if (scene.ticks < 200) return false;
-        deer.discard();
-        if (player.getRandom().nextBoolean()) HorrorCommands.charge(player);
+        if (player.getRandom().nextInt(4) == 0) {
+            deer.discard();
+            HorrorCommands.charge(player);
+        } else {
+            deer.shatter();
+        }
         return true;
     }
 
@@ -587,9 +591,13 @@ public class Scares {
         if (player.getLookAngle().dot(to) > 0.7) scene.seen++;
         boolean close = deer.distanceTo(player) < 2.5;
         if (close || scene.seen > 50 || scene.ticks > 240) {
-            deer.discard();
-            if (close) HorrorCommands.charge(player); // walking up to it was a mistake
-            else heart(player, 2.0F);
+            if (close) { // walking up to it was a mistake
+                deer.discard();
+                HorrorCommands.charge(player);
+            } else {
+                deer.shatter();
+                heart(player, 2.0F);
+            }
             return true;
         }
         return false;
