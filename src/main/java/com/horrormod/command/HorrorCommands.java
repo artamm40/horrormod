@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {

@@ -44,6 +44,9 @@ src/main/resources/assets/horrormod/geo, animations, textures/entity
 /horror watch         стоит вдали и смотрит, потом ломает кости и исчезает
 /horror cross         медленно проходит вдали
 /horror anim break    только анимация ломающихся костей
+/horror anim climb    только анимация лазанья
+/horror anim crawl    только анимация ползания
+Во время погони (/horror hunt) он лезет за тобой вверх и проползает в дыры высотой в 1 блок.
 
 Защита:
 

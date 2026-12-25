@@ -1,6 +1,13 @@
 package com.horrormod.entity;
 
 import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
 import java.util.ArrayList;
 import net.minecraft.server.MinecraftServer;
 import com.horrormod.HorrorMod;
@@ -74,6 +81,14 @@ public class MonsterBase extends Monster implements GeoEntity {
     private Vec3 stroll;      // an omen that walks past instead of standing
     private int shatterTicks; // its bones are breaking: a moment later it is gone
     private int huntTicks;
+
+    // going up after somebody who builds upwards, and squeezing through one-block gaps
+    private boolean climbing;
+    private int climbBan, underTicks;
+    private List<BlockPos> crawlPath;
+    private int crawlStep, crawlTicks;
+    private static final EntityDimensions STANDING = EntityDimensions.scalable(0.6F, 1.95F);
+    private static final EntityDimensions CRAWLING = EntityDimensions.scalable(0.6F, 0.8F);
     private boolean scripted; // a game in the trap dimension tells it what to do
 
     public void startScript() {
@@ -160,7 +175,148 @@ public class MonsterBase extends Monster implements GeoEntity {
         getNavigation().stop();
         setNoAi(true);
         setDeltaMovement(Vec3.ZERO);
+        climbing = false;
+        crawlPath = null;
         play("break", 0);
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        return pose == Pose.SWIMMING ? CRAWLING.scale(getScale()) : super.getDimensions(pose);
+    }
+
+    private boolean canStand() {
+        return level().noCollision(this, STANDING.makeBoundingBox(position()).deflate(1.0E-4));
+    }
+
+    private void standUp() {
+        if (getPose() == Pose.SWIMMING && canStand()) setPose(Pose.STANDING);
+    }
+
+    private void stopClimbing() {
+        climbing = false;
+        if (entityData.get(ANIM).equals("climb")) play("", 0);
+    }
+
+    /** One tick of going up a pillar or a wall. False when it is not climbing. */
+    private boolean climb(double dx, double dy, double dz, double flat) {
+        if (climbBan > 0) {
+            climbBan--;
+            return false;
+        }
+        boolean above = dy > 1.8 && flat < 6;
+        if (!climbing) {
+            if (!above) {
+                underTicks = 0;
+                return false;
+            }
+            if (!horizontalCollision) { // walk up to the foot of it first
+                if (++underTicks > 60) { // nothing to climb here: look for stairs instead
+                    underTicks = 0;
+                    climbBan = 100;
+                    return false;
+                }
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(getX() + dx, getY(), getZ() + dz, SPEED);
+                return true;
+            }
+            climbing = true;
+            underTicks = 0;
+        }
+        boolean roofed = verticalCollision && !verticalCollisionBelow && dy > 1.2;
+        if (roofed) climbBan = 100; // an overhang: try another way for a while
+        if (roofed || flat > 4 || dy < -1.5 || onGround() && dy <= 0.6) {
+            stopClimbing();
+            return false;
+        }
+        getNavigation().stop();
+        double push = flat > 0.1 ? 0.1 / flat : 0;
+        setDeltaMovement(dx * push, dy > 1.0 ? 0.24 : 0.0, dz * push); // hangs just below and strikes
+        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        fallDistance = 0;
+        if (entityData.get(ANIM).isEmpty()) play("climb", 0);
+        if (tickCount % 8 == 0) playSound(SoundEvents.LADDER_STEP, 1.2F, 0.6F);
+        return true;
+    }
+
+    private boolean open(BlockPos p) {
+        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && level().getFluidState(p).isEmpty();
+    }
+
+    private boolean floor(BlockPos p) {
+        return !level().getBlockState(p.below()).getCollisionShape(level(), p.below()).isEmpty();
+    }
+
+    /** A way to the prey that leads through at least one gap only one block high; null if there is none. */
+    private List<BlockPos> findGapWay(ServerPlayer player) {
+        BlockPos start = blockPosition(), goal = player.blockPosition();
+        Map<BlockPos, BlockPos> from = new HashMap<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        from.put(start, start);
+        queue.add(start);
+        while (!queue.isEmpty() && from.size() < 900) {
+            BlockPos at = queue.poll();
+            if (Math.abs(at.getX() - goal.getX()) + Math.abs(at.getZ() - goal.getZ()) <= 1
+                    && Math.abs(at.getY() - goal.getY()) <= 1) {
+                List<BlockPos> way = new ArrayList<>();
+                boolean low = false;
+                for (BlockPos p = at; !p.equals(start); p = from.get(p)) {
+                    way.add(p);
+                    low |= !open(p.above());
+                }
+                Collections.reverse(way);
+                return low ? way : null;
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                BlockPos next = at.relative(side);
+                BlockPos to = null;
+                if (open(next)) {
+                    if (floor(next)) to = next;
+                    else if (open(next.below()) && floor(next.below())) to = next.below();
+                } else if (open(at.above()) && open(next.above())) {
+                    to = next.above();
+                }
+                if (to == null || from.containsKey(to) || to.distSqr(start) > 256) continue;
+                from.put(to, at);
+                queue.add(to);
+            }
+        }
+        return null;
+    }
+
+    /** Follows that way, dropping onto its belly where the ceiling is low. */
+    private boolean crawl(double flat, double dy) {
+        if (crawlPath == null) {
+            if (tickCount % 10 != 0 || flat > 16 || Math.abs(dy) > 5 || straightWayTo(prey)) return false;
+            crawlPath = findGapWay(prey);
+            crawlStep = 0;
+            crawlTicks = 0;
+            if (crawlPath == null) return false;
+        }
+        if (crawlStep < crawlPath.size()) {
+            Vec3 next = Vec3.atBottomCenterOf(crawlPath.get(crawlStep));
+            double ox = next.x - getX(), oz = next.z - getZ();
+            if (ox * ox + oz * oz < 0.05 && Math.abs(next.y - getY()) < 0.7) {
+                crawlStep++;
+                crawlTicks = 0;
+            }
+        }
+        if (crawlStep >= crawlPath.size() || ++crawlTicks > 40) { // there, or stuck
+            crawlPath = null;
+            standUp();
+            return false;
+        }
+        BlockPos cell = crawlPath.get(crawlStep);
+        boolean low = !open(cell.above()) || !open(blockPosition().above());
+        if (low) setPose(Pose.SWIMMING);
+        else standUp();
+        getNavigation().stop();
+        getMoveControl().setWantedPosition(cell.getX() + 0.5, cell.getY(), cell.getZ() + 0.5,
+                getPose() == Pose.SWIMMING ? 0.8 : SPEED);
+        if (low && tickCount % 9 == 0) playSound(SoundEvents.GRAVEL_STEP, 0.8F, 0.5F);
+        return true;
     }
 
     private void tickShatter() {
@@ -406,6 +562,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (prey == null) {
+            if (climbing) stopClimbing();
+            crawlPath = null;
+            if (!isNoAi()) standUp();
+        }
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
         if (shatterTicks > 0) tickShatter();
         else if (watching) tickWatch();
@@ -476,6 +637,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         public void stop() {
             setAggressive(false);
             getNavigation().stop();
+            stopClimbing();
+            crawlPath = null;
         }
 
         @Override
@@ -500,12 +663,19 @@ public class MonsterBase extends Monster implements GeoEntity {
                 attackWait = 14;
                 doHurtTarget(prey);
             }
+            breakDoor();
+            if (crawlPath == null && getPose() != Pose.SWIMMING && climb(dx, dy, dz, flat)) return;
+            if (!climbing && crawl(flat, dy)) return;
+            standUp();
+            if (getPose() == Pose.SWIMMING) { // still under something: keep creeping towards the prey
+                getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), 0.8);
+                return;
+            }
             if (leapWait == 0 && onGround() && flat > 2.5 && flat < 6 && dy < 4 && hasLineOfSight(prey)) {
                 leapWait = 45;
                 double up = dy > 1.2 ? Math.min(0.75, 0.3 + dy * 0.14) : 0.36;
                 setDeltaMovement(dx / flat * 0.75, up, dz / flat * 0.75);
             }
-            breakDoor();
             stuckTicks = flat > 2 && getDeltaMovement().horizontalDistanceSqr() < 0.002 ? stuckTicks + 1 : 0;
             if (stuckTicks > 12) {
                 stuckTicks = 0;
@@ -565,6 +735,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (!hunted || tickCount % 5 != 0) return false;
         boolean sees = ((ServerLevel) level()).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
+        sees |= climbing || crawlPath != null;
         lostTicks = sees ? 0 : lostTicks + 5;
         if (lostTicks < 60) return false;
         shatter();
@@ -674,6 +845,8 @@ public class MonsterBase extends Monster implements GeoEntity {
             RawAnimation anim = RawAnimation.begin();
             if (isDeadOrDying()) {
                 anim.thenPlayAndHold(prefix + "death");
+            } else if (getPose() == Pose.SWIMMING && !forced.equals("break")) {
+                anim.thenLoop(prefix + "crawl");
             } else if (!forced.isEmpty()) {
                 // "loop" / "hold" behaviour comes from the animation file itself
                 anim.thenPlay(prefix + forced);
