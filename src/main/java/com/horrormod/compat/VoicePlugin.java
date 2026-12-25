@@ -232,7 +232,7 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
             phrase = all.get(i).audio;
         }
         EntityAudioChannel channel = server.createEntityAudioChannel(UUID.randomUUID(), server.fromEntity(speaker));
-        if (channel == null) return;
+        if (channel == null) return false;
         channel.setDistance(40.0F);
         AtomicInteger next = new AtomicInteger();
         AtomicReference<ScheduledFuture<?>> task = new AtomicReference<>();
