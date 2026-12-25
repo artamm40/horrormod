@@ -17,6 +17,7 @@ public class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(HorrorMod.HOUND.get(), ctx -> new MonsterRenderer(ctx, "hound"));
+        event.registerEntityRenderer(HorrorMod.DOUBLE.get(), DoubleRenderer::new);
     }
 
     private static final float SIZE = 0.5F;

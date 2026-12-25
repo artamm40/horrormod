@@ -134,6 +134,10 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Рядом нет закрытых дверей")))
                 .then(literal("hunt").executes(c -> charge(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
+                .then(literal("double").executes(c -> { // a copy of yourself, for trying it out
+                    com.horrormod.entity.DoubleEntity.of(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")

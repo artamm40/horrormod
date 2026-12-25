@@ -11,10 +11,21 @@ import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.StaticSoundPacketEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
+import de.maxhenkel.voicechat.api.audiochannel.EntityAudioChannel;
 import de.maxhenkel.voicechat.api.packets.LocationalSoundPacket;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -24,7 +35,31 @@ import java.util.concurrent.ThreadLocalRandom;
  * calling from somewhere among the trees. Only Simple Voice Chat ever loads this class.
  */
 @ForgeVoicechatPlugin
-public class VoicePlugin implements VoicechatPlugin {
+public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
+    // phrases are kept in memory only, never written to disk
+    private static final int KEEP = 12, SHORTEST = 30, LONGEST = 300; // packets of 20 ms
+    private static final long PAUSE = 600;                            // ms of quiet ends a phrase
+
+    private static final class Recording {
+        List<byte[]> now = new ArrayList<>();
+        long last;
+        final ArrayDeque<List<byte[]>> phrases = new ArrayDeque<>();
+
+        void finish() {
+            if (now.size() >= SHORTEST) {
+                phrases.add(now);
+                while (phrases.size() > KEEP) phrases.poll();
+            }
+            now = new ArrayList<>();
+        }
+    }
+
+    private final Map<UUID, Recording> recordings = new ConcurrentHashMap<>();
+    private final ScheduledExecutorService player = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "horrormod-voice");
+        t.setDaemon(true);
+        return t;
+    });
     private static final long MOVE_EVERY = 8000; // ms: a voice stays in one place for a while
 
     private record Spot(Vec3 at, long until) {}
@@ -39,6 +74,7 @@ public class VoicePlugin implements VoicechatPlugin {
 
     @Override
     public void registerEvents(EventRegistration registration) {
+        VoiceBridge.register(this);
         registration.registerEvent(VoicechatServerStartedEvent.class, e -> api = e.getVoicechat());
         registration.registerEvent(MicrophonePacketEvent.class, this::spoken);
         registration.registerEvent(StaticSoundPacketEvent.class, this::group);
@@ -62,12 +98,63 @@ public class VoicePlugin implements VoicechatPlugin {
         return spot.at;
     }
 
+    private void remember(UUID speaker, byte[] opus) {
+        if (VoiceBridge.OPTED_OUT.contains(speaker)) return;
+        Recording r = recordings.computeIfAbsent(speaker, k -> new Recording());
+        synchronized (r) {
+            long now = System.currentTimeMillis();
+            if (now - r.last > PAUSE) r.finish();
+            r.last = now;
+            if (opus.length == 0) r.finish(); // the key was let go
+            else if (r.now.size() < LONGEST) r.now.add(opus.clone());
+        }
+    }
+
+    @Override
+    public void say(Entity speaker, UUID owner) {
+        VoicechatServerApi server = api;
+        Recording r = recordings.get(owner);
+        if (server == null || r == null) return;
+        List<byte[]> phrase;
+        synchronized (r) {
+            if (System.currentTimeMillis() - r.last > PAUSE) r.finish();
+            if (r.phrases.isEmpty()) return;
+            List<List<byte[]>> all = new ArrayList<>(r.phrases);
+            phrase = all.get(ThreadLocalRandom.current().nextInt(all.size()));
+        }
+        EntityAudioChannel channel = server.createEntityAudioChannel(UUID.randomUUID(), server.fromEntity(speaker));
+        if (channel == null) return;
+        channel.setDistance(40.0F);
+        AtomicInteger next = new AtomicInteger();
+        AtomicReference<ScheduledFuture<?>> task = new AtomicReference<>();
+        task.set(player.scheduleAtFixedRate(() -> {
+            int i = next.getAndIncrement();
+            if (i < phrase.size() && !VoiceBridge.OPTED_OUT.contains(owner)) {
+                channel.send(phrase.get(i));
+            } else {
+                ScheduledFuture<?> running = task.get();
+                if (running != null) running.cancel(false);
+            }
+        }, 0, 20, TimeUnit.MILLISECONDS));
+    }
+
+    @Override
+    public void forget(UUID owner) {
+        recordings.remove(owner);
+    }
+
+    @Override
+    public void forgetAll() {
+        recordings.clear();
+    }
+
     /** Friends who are not in a group with the player: the game's other world is out of their earshot. */
     private void spoken(MicrophonePacketEvent event) {
         VoicechatServerApi server = api;
         UUID trapped = Trap.voiceListener();
         Vec3 where = Trap.voiceListenerAt();
         VoicechatConnection sender = event.getSenderConnection();
+        if (sender != null) remember(sender.getPlayer().getUuid(), event.getPacket().getOpusEncodedData());
         if (server == null || trapped == null || where == null || sender == null) return;
         UUID speaker = sender.getPlayer().getUuid();
         if (speaker.equals(trapped)) return;

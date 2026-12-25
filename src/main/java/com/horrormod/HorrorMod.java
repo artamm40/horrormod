@@ -71,6 +71,10 @@ public class HorrorMod {
 
     public static final RegistryObject<EntityType<MonsterBase>> HOUND = monster("hound", 0.6F, 1.95F);
 
+    public static final RegistryObject<EntityType<com.horrormod.entity.DoubleEntity>> DOUBLE = ENTITIES.register("double",
+            () -> EntityType.Builder.<com.horrormod.entity.DoubleEntity>of(com.horrormod.entity.DoubleEntity::new,
+                    MobCategory.MISC).sized(0.6F, 1.8F).clientTrackingRange(10).build(ID + ":double"));
+
     public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
             () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));
 
@@ -94,6 +98,7 @@ public class HorrorMod {
 
     private void attributes(EntityAttributeCreationEvent event) {
         event.put(HOUND.get(), MonsterBase.attributes(60, 8).build());
+        event.put(DOUBLE.get(), com.horrormod.entity.DoubleEntity.attributes().build());
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
