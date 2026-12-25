@@ -378,8 +378,8 @@ public class Trap {
             deer.teleportTo(at.x, at.y, at.z);
         }
         if (s.ticks % 10 == 0) {
-            if (deer.distanceTo(player) < 3.5 || !deer.getNavigation().moveTo(player, 1.0)) {
-                deer.getMoveControl().setWantedPosition(player.getX(), player.getY(), player.getZ(), 1.0);
+            if (deer.distanceTo(player) < 3.5 || !deer.getNavigation().moveTo(player, 1.16)) {
+                deer.getMoveControl().setWantedPosition(player.getX(), player.getY(), player.getZ(), 1.16);
             }
         }
     }

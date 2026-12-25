@@ -3,6 +3,7 @@ package com.horrormod.fear;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.command.HorrorCommands;
+import com.horrormod.entity.MonsterBase;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,11 +22,7 @@ import java.util.function.BooleanSupplier;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * The director. Night 1: only voices. 2: scarred trees and carcasses. 3: peeking and the lure.
- * 4: the face in the window and the ring.
- * 5: the attack from behind.
- */
+/** The director: noises at any hour; at night scenes and appearances, one after another. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Events {
     private static class Lure {
@@ -35,7 +32,9 @@ public class Events {
     }
 
     private static final Map<UUID, Lure> LURES = new HashMap<>();
-    private static final Map<UUID, Integer> QUIET_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> QUIET_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> SEEN = new HashMap<>();   // when it last showed itself
+    private static final Map<UUID, Long> TRAP_AT = new HashMap<>(); // the earliest next game
 
     public static boolean lureNear(ServerPlayer player) {
         for (Lure other : LURES.values()) {
@@ -87,43 +86,72 @@ public class Events {
         Lure lure = LURES.get(player.getUUID());
         if (lure != null) tickLure(player, lure);
 
-        if (player.tickCount % 200 != 0) return;
+        if (player.tickCount % 100 != 0) return;
         Fear.update(player);
-        int stage = Fear.stage(player);
-        if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player) || Scares.active(player)) return;
-        if (player.tickCount < QUIET_UNTIL.getOrDefault(player.getUUID(), 0)) return;
-        // every night, light or not; in the dark much more often
-        boolean dark = !Protection.isLit(player);
-        if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(dark ? 6 : 14) != 0) return;
+        ServerLevel level = player.serverLevel();
+        if (level.dimensionType().hasCeiling() || !level.dimensionType().hasSkyLight()) return;
+        boolean night = level.isNight();
+        if (lure != null || Circle.active(player) || Scares.active(player)
+                || MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return;
+
+        // the wood is never quite quiet
+        if (player.getRandom().nextInt(night ? 5 : 20) == 0) noise(player);
+        if (!night) return;
+
+        // game time, not the player's own tick count: that one starts again after every death
+        UUID id = player.getUUID();
+        long now = level.getGameTime();
+        long seen = SEEN.computeIfAbsent(id, k -> now - 1200);
+        long trapAt = TRAP_AT.computeIfAbsent(id, k -> now + 6000);
+        if (now < QUIET_UNTIL.getOrDefault(id, 0L) || player.getRandom().nextInt(2) != 0) return;
 
         // now and then, instead of anything else, it takes the player away
-        if (player.getRandom().nextInt(8) == 0 && !player.isCreative() && !player.isSleeping()
+        if (now > trapAt && player.getRandom().nextInt(10) == 0 && !player.isCreative() && !player.isSleeping()
                 && com.horrormod.trap.Trap.start(player, player.getRandom().nextInt(3))) {
-            QUIET_UNTIL.put(player.getUUID(), player.tickCount + 12000);
+            TRAP_AT.put(id, now + 18000);
             return;
         }
 
-        // the newest step is picked half of the time, otherwise any unlocked one
-        int step = player.getRandom().nextBoolean() ? stage : 2 + player.getRandom().nextInt(stage - 1);
-        List<BooleanSupplier> options = switch (step) {
-            case 2 -> List.<BooleanSupplier>of(() -> Signs.place(player, false));
-            case 3 -> List.<BooleanSupplier>of(() -> lure(player),
-                    () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()),
-                    () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
-                    () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
-                    () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
-                    () -> Scares.dash(player), () -> Scares.breath(player), () -> Scares.knocks(player),
-                    () -> Scares.blackout(player));
-            case 4 -> List.<BooleanSupplier>of(() -> HorrorCommands.window(player), () -> Scares.roof(player),
-                    () -> Scares.lights(player), () -> Circle.start(player), () -> Scares.knock(player),
-                    () -> Scares.slam(player), () -> Scares.dark(player), () -> HorrorCommands.watch(player),
-                    () -> Scares.scratch(player), () -> Scares.glass(player), () -> Scares.claw(player));
-            default -> List.<BooleanSupplier>of(() -> HorrorCommands.stalk(player), () -> Scares.face(player),
-                    () -> Circle.start(player));
-        };
+        List<BooleanSupplier> appear = List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
+                () -> HorrorCommands.watch(player), () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()),
+                () -> Scares.dash(player), () -> Scares.flash(player), () -> Scares.orbit(player));
+        List<BooleanSupplier> other = List.of(() -> Signs.place(player, false), () -> lure(player),
+                () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
+                () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
+                () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
+                () -> Scares.breath(player), () -> Scares.knocks(player), () -> Scares.blackout(player),
+                () -> HorrorCommands.window(player), () -> Scares.roof(player), () -> Scares.lights(player),
+                () -> Circle.start(player), () -> Scares.knock(player), () -> Scares.slam(player),
+                () -> Scares.dark(player), () -> Scares.scratch(player), () -> Scares.glass(player),
+                () -> Scares.claw(player), () -> Scares.face(player), () -> Scares.scream(player),
+                () -> Scares.doors(player));
+        // it shows itself at least every two minutes of the night, and often in between
+        boolean due = now - seen > 2400 || player.getRandom().nextInt(3) == 0;
+        boolean done = due && first(player, appear);
+        if (done) SEEN.put(id, now);
+        else done = first(player, other);
+        if (done) { // a short calm, longer in the light
+            QUIET_UNTIL.put(id, now + (Protection.isLit(player) ? 900 : 500) + player.getRandom().nextInt(500));
+        }
+    }
+
+    /** Runs them in a random order until one of them can happen. */
+    private static boolean first(ServerPlayer player, List<BooleanSupplier> options) {
         List<BooleanSupplier> scenes = new ArrayList<>(options);
         Collections.shuffle(scenes, new Random(player.getRandom().nextLong()));
-        boolean done = scenes.stream().anyMatch(BooleanSupplier::getAsBoolean); // the first one that can happen
-        if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + (dark ? 1800 : 3600)); // calm: longer in the light
+        return scenes.stream().anyMatch(BooleanSupplier::getAsBoolean);
+    }
+
+    /** One far off sound, by day as well. */
+    private static void noise(ServerPlayer player) {
+        double a = player.getRandom().nextDouble() * Math.PI * 2, r = 14 + player.getRandom().nextDouble() * 14;
+        net.minecraft.sounds.SoundEvent s = switch (player.getRandom().nextInt(4)) {
+            case 0 -> ModSounds.RATTLE.get();
+            case 1 -> ModSounds.CIRCLE.get();
+            case 2 -> net.minecraft.sounds.SoundEvents.BAMBOO_BREAK;
+            default -> ModSounds.FAR.get();
+        };
+        sound(player.serverLevel(), BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 1,
+                player.getZ() + Math.sin(a) * r), s, 2.5F);
     }
 }

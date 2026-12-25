@@ -55,7 +55,9 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     // hunting: once it has seen somebody it does not let go easily
     private static final int SIGHT = 48;
-    private static final double SPEED = 1.35; // about 7.5 blocks a second: faster than a sprint
+    private static final double SPEED = 1.18; // a little faster than a sprint: get out of its sight
+    private boolean hunted;
+    private int lostTicks;
     private ServerPlayer prey;
     private int farTicks;
     private int attackWait;
@@ -512,9 +514,27 @@ public class MonsterBase extends Monster implements GeoEntity {
         doorTicks = 0;
     }
 
+    /** Once it has hunted: three seconds without seeing anybody near, and it is gone. */
+    private boolean gaveUp() {
+        if (prey != null) hunted = true;
+        if (!hunted || tickCount % 5 != 0) return false;
+        boolean sees = ((ServerLevel) level()).players().stream()
+                .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
+        lostTicks = sees ? 0 : lostTicks + 5;
+        if (lostTicks < 60) return false;
+        ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(),
+                30, 0.4, 0.8, 0.4, 0.01);
+        playSound(ModSounds.RATTLE.get(), 1.5F, 0.6F);
+        discard();
+        return true;
+    }
+
     /** Hunts; sniffs the ground now and then while standing. */
     private void tickBehaviour() {
-        if (!scripted) tickHunt();
+        if (!scripted) {
+            tickHunt();
+            if (gaveUp()) return;
+        }
         if (prey != null && tickCount % 20 == 0) { // it snuffs the torches it gets close to
             ServerLevel level = (ServerLevel) level();
             BlockPos torch = Torches.find(level, blockPosition(), 6, 3, false);

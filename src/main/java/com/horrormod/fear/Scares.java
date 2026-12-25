@@ -41,7 +41,7 @@ import java.util.UUID;
 /** Longer scenes: dead silence, steps on the roof, the torches going out. One at a time per player. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Scares {
-    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT }
+    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT, FLASH, ORBIT, SCREAM }
 
     private static final int SILENCE_TICKS = 400;
 
@@ -430,6 +430,90 @@ public class Scares {
         return true;
     }
 
+    /** Lightning without fire, and in its light it is standing there. */
+    public static boolean flash(ServerPlayer player) {
+        if (!player.serverLevel().canSeeSky(player.blockPosition().above()) || !begin(player, Kind.FLASH)) return false;
+        Scene scene = SCENES.get(player.getUUID());
+        scene.deer = HorrorCommands.stand(player);
+        if (scene.deer == null) {
+            SCENES.remove(player.getUUID());
+            return false;
+        }
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(player.serverLevel());
+        Vec3 behind = scene.deer.position().add(scene.deer.position().subtract(player.position()).normalize().scale(6));
+        bolt.moveTo(behind);
+        bolt.setVisualOnly(true);
+        player.serverLevel().addFreshEntity(bolt);
+        return true;
+    }
+
+    private static boolean tickFlash(ServerPlayer player, Scene scene) {
+        MonsterBase deer = scene.deer;
+        if (deer == null || deer.isRemoved()) return true;
+        deer.lookAt(player, 30, 30);
+        deer.setYBodyRot(deer.getYRot());
+        deer.setYHeadRot(deer.getYRot());
+        if (scene.ticks < 35) return false;
+        player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
+                30, 0.4, 0.8, 0.4, 0.01);
+        deer.discard();
+        return true;
+    }
+
+    /** It runs rings round the player, and then either leaves or comes in. */
+    public static boolean orbit(ServerPlayer player) {
+        if (!begin(player, Kind.ORBIT)) return false;
+        if (HorrorCommands.runner(player, SCENES.get(player.getUUID())) == null) {
+            SCENES.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean tickOrbit(ServerPlayer player, Scene scene) {
+        MonsterBase deer = scene.deer;
+        if (deer == null || deer.isRemoved()) return true;
+        if (scene.ticks % 8 == 0) {
+            double a = Math.atan2(deer.getZ() - player.getZ(), deer.getX() - player.getX()) + 0.7;
+            deer.getNavigation().moveTo(player.getX() + Math.cos(a) * 11, player.getY(),
+                    player.getZ() + Math.sin(a) * 11, 1.2);
+        }
+        if (scene.ticks % 40 == 20) sound(player, deer.getX(), deer.getY() + 1, deer.getZ(), ModSounds.RATTLE.get(), 1.5F, 0.8F);
+        if (scene.ticks < 200) return false;
+        deer.discard();
+        if (player.getRandom().nextBoolean()) HorrorCommands.charge(player);
+        return true;
+    }
+
+    /** A roar far off; the answer is closer, and the next one closer still. */
+    public static boolean scream(ServerPlayer player) {
+        return begin(player, Kind.SCREAM);
+    }
+
+    private static boolean tickScream(ServerPlayer player, Scene scene) {
+        if (scene.ticks % 60 == 1) {
+            double r = 45 - scene.ticks / 60 * 16;
+            sound(player, player.getX() + Math.cos(scene.angle) * r, player.getY() + 1,
+                    player.getZ() + Math.sin(scene.angle) * r, ModSounds.ROAR.get(), 4.0F, 0.8F);
+        }
+        return scene.ticks > 130;
+    }
+
+    /** Every door nearby swings open at once. */
+    public static boolean doors(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        boolean any = false;
+        for (BlockPos p : doorsAround(player, 9)) {
+            BlockState state = level.getBlockState(p);
+            if (state.getBlock() instanceof DoorBlock door && !state.getValue(DoorBlock.OPEN)) {
+                door.setOpen(null, level, state, p, true);
+                any = true;
+            }
+        }
+        if (any) heart(player, 2.0F);
+        return any;
+    }
+
     private static boolean tickSteps(ServerPlayer player, Scene scene) {
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         if (scene.ticks == 1) scene.angle = Math.atan2(look.z, look.x); // where they were looking
@@ -588,6 +672,9 @@ public class Scares {
             case BREATH -> tickBreath(player, scene);
             case KNOCKS -> tickKnocks(player, scene);
             case BLACKOUT -> tickBlackout(player, scene);
+            case FLASH -> tickFlash(player, scene);
+            case ORBIT -> tickOrbit(player, scene);
+            case SCREAM -> tickScream(player, scene);
         };
         if (over) SCENES.remove(player.getUUID());
     }
