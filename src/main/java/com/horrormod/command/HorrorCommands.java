@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "drag"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -103,6 +103,24 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Негде показаться вдали (20-38 блоков), или Вендиго занят")))
                 .then(literal("cross").executes(c -> cross(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Негде пройти вдали, или Вендиго занят")))
+                .then(literal("drag").executes(c -> drag(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
+                .then(literal("fright").executes(c -> fright(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
+                .then(literal("sleep").executes(c -> com.horrormod.fear.Nights.visit(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Негде ему сесть, или он занят")))
+                .then(literal("ceiling").executes(c -> com.horrormod.fear.Mines.ceiling(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужна пещера повыше (потолок в 3+ блоках над полом)")))
+                .then(literal("tunnel").executes(c -> com.horrormod.fear.Mines.dig(c.getSource().getPlayerOrException(), true)
+                        ? 1 : fail(c.getSource(), "Перед тобой нет каменной стены, за которой есть пустота (4-18 блоков)")))
+                .then(literal("memory").executes(c -> {
+                    String text = com.horrormod.fear.Learn.describe(c.getSource().getPlayerOrException());
+                    c.getSource().sendSuccess(() -> Component.literal(text), false);
+                    return 1;
+                }).then(literal("clear").executes(c -> {
+                    com.horrormod.fear.Learn.forget(c.getSource().getPlayerOrException());
+                    return 1;
+                })))
                 .then(literal("trap")
                         .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextInt(3)))
                         .then(literal("hide").executes(c -> trap(c, com.horrormod.trap.Trap.HIDE_GAME)))
@@ -363,6 +381,45 @@ public class HorrorCommands {
             }
         }
         return false;
+    }
+
+    /** For events: hunts for real only after a couple of nights, before that it just terrifies. */
+    public static boolean strike(ServerPlayer player) {
+        return Fear.stage(player) >= 3 ? charge(player) : fright(player);
+    }
+
+    /** A step or two in front of the player, screaming, and gone. */
+    public static boolean fright(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        for (double d = 3; d >= 1.5; d -= 0.5) {
+            Vec3 spot = player.position().add(look.scale(d));
+            if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+            MonsterBase m = place(player, type, spot, look.scale(-1));
+            if (m == null) return false;
+            m.startFright(player);
+            return true;
+        }
+        MonsterBase m = stand(player);
+        if (m == null) return false;
+        m.startFright(player);
+        return true;
+    }
+
+    public static boolean ceiling(ServerPlayer player, BlockPos under) {
+        Vec3 spot = new Vec3(under.getX() + 0.5, under.getY() + 0.19, under.getZ() + 0.5);
+        MonsterBase m = place(player, HorrorMod.HOUND.get(), spot, player.position().subtract(spot).multiply(1, 0, 1).normalize());
+        if (m == null) return false;
+        m.startCeiling(player);
+        return true;
+    }
+
+    /** It comes for the player, and instead of biting takes them away. */
+    public static boolean drag(ServerPlayer player) {
+        if (!charge(player)) return false;
+        MonsterBase.all(player.server).forEach(MonsterBase::forceDrag);
+        return true;
     }
 
     /** It stands a long way off, in plain sight, and stares. */

@@ -155,7 +155,9 @@ public class Scares {
             boolean sameSide = player.position().subtract(Vec3.atCenterOf(door))
                     .dot(Vec3.atLowerCornerOf(facing.getNormal())) > 0;
             BlockPos outside = door.relative(sameSide ? facing.getOpposite() : facing);
-            if (!HorrorCommands.hunter(player, Vec3.atBottomCenterOf(outside))) HorrorCommands.charge(player);
+            if (Fear.stage(player) < 3 || !HorrorCommands.hunter(player, Vec3.atBottomCenterOf(outside))) {
+                HorrorCommands.strike(player);
+            }
             return true;
         }
         int t = scene.ticks % 130;
@@ -178,7 +180,7 @@ public class Scares {
                 }
             }
         }
-        if (last) HorrorCommands.charge(player);
+        if (last) HorrorCommands.strike(player);
         return last;
     }
 
@@ -200,7 +202,7 @@ public class Scares {
         }
         if (scene.ticks % 40 == 1) sound(player, player.getX(), player.getY(), player.getZ(), ModSounds.RATTLE.get(), 0.7F, 0.8F);
         if (scene.ticks < 220) return false;
-        HorrorCommands.charge(player);
+        HorrorCommands.strike(player);
         return true;
     }
 
@@ -209,7 +211,7 @@ public class Scares {
         if (scene.ticks % gap == 0) heart(player, 1.5F);
         if (scene.ticks < 300) return false;
         player.removeEffect(MobEffects.DARKNESS);
-        HorrorCommands.charge(player);
+        HorrorCommands.strike(player);
         return true;
     }
 
@@ -482,7 +484,7 @@ public class Scares {
         if (scene.ticks < 200) return false;
         if (player.getRandom().nextInt(4) == 0) {
             deer.discard();
-            HorrorCommands.charge(player);
+            HorrorCommands.strike(player);
         } else {
             deer.shatter();
         }
@@ -593,7 +595,7 @@ public class Scares {
         if (close || scene.seen > 50 || scene.ticks > 240) {
             if (close) { // walking up to it was a mistake
                 deer.discard();
-                HorrorCommands.charge(player);
+                HorrorCommands.strike(player);
             } else {
                 deer.shatter();
                 heart(player, 2.0F);
@@ -701,7 +703,8 @@ public class Scares {
         if (scene.ticks < SILENCE_TICKS + 5) return false;
         var back = player.position().subtract(player.getLookAngle().multiply(2, 0, 2));
         sound(player, back.x, player.getEyeY(), back.z, ModSounds.RATTLE.get(), 1.6F, 0.85F);
-        HorrorCommands.stalk(player, 5);
+        if (Fear.stage(player) >= 3) HorrorCommands.stalk(player, 5);
+        else HorrorCommands.fright(player);
         return true;
     }
 
@@ -709,7 +712,8 @@ public class Scares {
         BlockPos roof = ceiling(player);
         if (roof == null) { // they came out to look: it jumps down on them
             if (scene.ticks > 30) {
-                HorrorCommands.pounce(player);
+                if (Fear.stage(player) >= 3) HorrorCommands.pounce(player);
+                else HorrorCommands.fright(player);
                 return true;
             }
             return scene.ticks > 500;
@@ -742,7 +746,7 @@ public class Scares {
             return false;
         }
         if (++scene.dark < 3) return false; // a moment in the dark first
-        HorrorCommands.charge(player);
+        HorrorCommands.strike(player);
         return true;
     }
 }

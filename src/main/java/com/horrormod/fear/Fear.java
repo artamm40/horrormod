@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Player;
 public class Fear {
     public static final int MAX = 5;
 
-    private static CompoundTag data(ServerPlayer player) {
+    static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
         CompoundTag persisted = root.getCompound(Player.PERSISTED_NBT_TAG);
         root.put(Player.PERSISTED_NBT_TAG, persisted);

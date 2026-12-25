@@ -1,6 +1,8 @@
 package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.horrormod.entity.MonsterBase;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -55,6 +57,15 @@ public class ClientSetup {
             addRenderLayer(new AutoGlowingGeoLayer<>(this)); // glowing eyes
             shadowRadius = 0.6F;
             withScale(SIZE); // overall size of the beast
+        }
+
+        @Override
+        protected void applyRotations(MonsterBase entity, PoseStack pose, float age, float yaw, float partial) {
+            super.applyRotations(entity, pose, age, yaw, partial);
+            if (entity.clingsToCeiling()) { // feet on the roof, back to the floor
+                pose.translate(0, 0.8F / SIZE, 0);
+                pose.mulPose(Axis.ZP.rotationDegrees(180));
+            }
         }
 
         @Override

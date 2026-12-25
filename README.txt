@@ -44,6 +44,14 @@ src/main/resources/assets/horrormod/geo, animations, textures/entity
 /horror watch         стоит вдали и смотрит, потом ломает кости и исчезает
 /horror cross         медленно проходит вдали
 /horrorvoice download  один раз скачать модель распознавания речи (русская, ~45 МБ, нужны читы)
+C (кнопка)            лечь и ползти; ещё раз - встать (меняется в настройках управления)
+/horror fright        выскакивает в лицо и ломается (не бьёт)
+/horror drag          нападает и тащит за собой (вырываться: Shift 12 раз или бить)
+/horror sleep         «проснулся, а он сидит в доме»
+/horror ceiling       ползает по потолку пещеры
+/horror tunnel        пробить лаз в 1 блок перед собой до соседней пустоты
+/horror memory [clear]  что он о тебе запомнил / забыть
+/horror stage N       стадия 0-5: с 3 он нападает по-настоящему
 /horror anim break    только анимация ломающихся костей
 /horror anim climb    только анимация лазанья
 /horror anim crawl    только анимация ползания

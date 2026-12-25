@@ -74,6 +74,7 @@ public class Events {
             if (lure.ticks > 1800) LURES.remove(player.getUUID());
         } else if (lure.ticks - lure.found > 60) { // and then something comes up from behind
             if (Fear.stage(player) >= 3) HorrorCommands.stalk(player);
+            else HorrorCommands.fright(player);
             LURES.remove(player.getUUID());
         }
     }
@@ -101,20 +102,35 @@ public class Events {
         UUID id = player.getUUID();
         long now = level.getGameTime();
         if (now < QUIET_UNTIL.getOrDefault(id, 0L)) return;
-        if (!night) { // by day it only shows itself far off, now and then
-            if (level.canSeeSky(player.blockPosition().above()) && player.getRandom().nextInt(40) == 0
-                    && (player.getRandom().nextBoolean() ? HorrorCommands.watch(player) : HorrorCommands.cross(player))) {
-                QUIET_UNTIL.put(id, now + 1200);
+        boolean strong = Fear.stage(player) >= 3; // the first nights terrify but do not hurt
+        if (Mines.underground(player)) {
+            if (player.getRandom().nextInt(6) == 0) Mines.dig(player, false);
+            if (player.getRandom().nextInt(8) == 0 && first(player, List.of(() -> Mines.ceiling(player),
+                    () -> Mines.ceiling(player), () -> Scares.knocks(player), () -> Scares.breath(player),
+                    () -> Scares.steps(player)))) {
+                QUIET_UNTIL.put(id, now + 900 + player.getRandom().nextInt(900));
             }
             return;
         }
-        long attacked = ATTACKED.computeIfAbsent(id, k -> now - 4800);
+        long attacked = ATTACKED.computeIfAbsent(id, k -> now - 3600);
+        if (!night) { // by day too, and on the very first one
+            if (level.canSeeSky(player.blockPosition().above()) && player.getRandom().nextInt(24) == 0) {
+                boolean done = !strong && now - attacked > 9600 && player.getRandom().nextInt(4) == 0
+                        && HorrorCommands.fright(player);
+                if (done) ATTACKED.put(id, now);
+                else done = first(player, List.of(() -> HorrorCommands.watch(player), () -> HorrorCommands.cross(player),
+                        () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()), () -> Scares.dash(player),
+                        () -> Scares.branches(player)));
+                if (done) QUIET_UNTIL.put(id, now + 900);
+            }
+            return;
+        }
         long trapAt = TRAP_AT.computeIfAbsent(id, k -> now + 6000);
         if (player.getRandom().nextInt(2) != 0) return;
 
         // now and then, instead of anything else, it takes the player away
-        if (now > trapAt && player.getRandom().nextInt(10) == 0 && !player.isCreative() && !player.isSleeping()
-                && com.horrormod.trap.Trap.start(player, player.getRandom().nextInt(3))) {
+        if (Fear.stage(player) >= 2 && now > trapAt && player.getRandom().nextInt(10) == 0 && !player.isCreative()
+                && !player.isSleeping() && com.horrormod.trap.Trap.start(player, player.getRandom().nextInt(3))) {
             TRAP_AT.put(id, now + 18000);
             return;
         }
@@ -126,11 +142,17 @@ public class Events {
                 () -> Scares.dash(player), () -> Scares.flash(player), () -> Scares.blackout(player),
                 () -> Scares.orbit(player));
         // these may end with it coming for the player: eight minutes apart at least
-        List<BooleanSupplier> attacks = List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
-                () -> lure(player), () -> Scares.silence(player), () -> Scares.eyes(player),
+        // these end with it coming for the player, or before that with a fright in the face
+        List<BooleanSupplier> attacks = new ArrayList<>(List.of(() -> Scares.silence(player), () -> Scares.eyes(player),
                 () -> Scares.dark(player), () -> Scares.lights(player), () -> Scares.roof(player),
-                () -> Circle.start(player), () -> Scares.knock(player), () -> Scares.slam(player),
-                () -> Scares.face(player));
+                () -> Scares.knock(player), () -> Scares.slam(player)));
+        if (strong) {
+            attacks.addAll(List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
+                    () -> HorrorCommands.drag(player), () -> lure(player), () -> Circle.start(player),
+                    () -> Scares.face(player)));
+        } else {
+            attacks.addAll(List.of(() -> HorrorCommands.fright(player), () -> HorrorCommands.fright(player)));
+        }
         List<BooleanSupplier> other = List.of(() -> Signs.place(player, false), () -> Scares.panic(player),
                 () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
                 () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
@@ -138,7 +160,7 @@ public class Events {
                 () -> Scares.glass(player), () -> Scares.claw(player), () -> Scares.scream(player),
                 () -> Scares.doors(player));
         boolean done;
-        if (now - attacked > 9600 && player.getRandom().nextInt(6) == 0) {
+        if (now - attacked > (strong ? 9600 : 4800) && player.getRandom().nextInt(6) == 0) {
             done = first(player, attacks);
             if (done) ATTACKED.put(id, now);
         } else if (player.getRandom().nextInt(4) != 0) {
