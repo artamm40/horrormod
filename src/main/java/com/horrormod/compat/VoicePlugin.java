@@ -100,6 +100,7 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
 
     private void remember(UUID speaker, byte[] opus) {
         if (VoiceBridge.OPTED_OUT.contains(speaker)) return;
+        if (opus.length > 0) VoiceBridge.spoke(speaker);
         Recording r = recordings.computeIfAbsent(speaker, k -> new Recording());
         synchronized (r) {
             long now = System.currentTimeMillis();

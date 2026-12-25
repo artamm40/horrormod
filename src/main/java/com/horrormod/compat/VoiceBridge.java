@@ -21,6 +21,16 @@ public class VoiceBridge {
     public static final Set<UUID> OPTED_OUT = ConcurrentHashMap.newKeySet();
 
     private static volatile Voices voices;
+    private static final java.util.Map<UUID, Long> SPOKE = new ConcurrentHashMap<>();
+
+    static void spoke(UUID speaker) {
+        SPOKE.put(speaker, System.currentTimeMillis());
+    }
+
+    /** When this player last made a sound in the voice chat, in ms; 0 if never. */
+    public static long lastSpoke(UUID speaker) {
+        return SPOKE.getOrDefault(speaker, 0L);
+    }
 
     static void register(Voices v) {
         voices = v;

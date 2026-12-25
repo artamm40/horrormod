@@ -21,7 +21,7 @@
 /horror orbit - бегает кругами вокруг тебя
 /horror scream - рёв, всё ближе
 /horror doors - все двери распахиваются
-/horror double - поставить свою копию (убрать: ударить 3 раза)
+/horror double - поставить свою копию (убрать: убить, как игрока, или /kill @e[type=horrormod:double])
 /horrorvoice off | on - не запоминать / запоминать мой голос (без читов)
 /horror anim <название>          - проиграть анимацию у ближайшего
 /horror ai                       - вернуть ИИ
