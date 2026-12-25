@@ -43,6 +43,7 @@ src/main/resources/assets/horrormod/geo, animations, textures/entity
 /horror window        морда в окне (нужно быть в доме)
 /horror watch         стоит вдали и смотрит, потом ломает кости и исчезает
 /horror cross         медленно проходит вдали
+/horrorvoice download  один раз скачать модель распознавания речи (русская, ~45 МБ, нужны читы)
 /horror anim break    только анимация ломающихся костей
 /horror anim climb    только анимация лазанья
 /horror anim crawl    только анимация ползания

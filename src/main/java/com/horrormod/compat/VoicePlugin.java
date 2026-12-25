@@ -18,6 +18,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.function.BiFunction;
+import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -37,20 +42,36 @@ import java.util.concurrent.ThreadLocalRandom;
 @ForgeVoicechatPlugin
 public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
     // phrases are kept in memory only, never written to disk
-    private static final int KEEP = 12, SHORTEST = 30, LONGEST = 300; // packets of 20 ms
+    private static final int KEEP = 60, SHORTEST = 18, LONGEST = 300; // packets of 20 ms
     private static final long PAUSE = 600;                            // ms of quiet ends a phrase
+
+    private static final class Phrase {
+        final List<byte[]> audio;
+        final long start;
+        volatile String text = "", prompt = "";
+        long said; // when the double last used it
+
+        Phrase(List<byte[]> audio, long start) {
+            this.audio = audio;
+            this.start = start;
+        }
+    }
 
     private static final class Recording {
         List<byte[]> now = new ArrayList<>();
-        long last;
-        final ArrayDeque<List<byte[]>> phrases = new ArrayDeque<>();
+        long last, start;
+        final ArrayDeque<Phrase> phrases = new ArrayDeque<>();
 
-        void finish() {
+        /** The phrase that has just ended, or null if it was only a noise. */
+        Phrase finish() {
+            Phrase done = null;
             if (now.size() >= SHORTEST) {
-                phrases.add(now);
+                done = new Phrase(now, start);
+                phrases.add(done);
                 while (phrases.size() > KEEP) phrases.poll();
             }
             now = new ArrayList<>();
+            return done;
         }
     }
 
@@ -76,6 +97,7 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
     public void registerEvents(EventRegistration registration) {
         VoiceBridge.register(this);
         registration.registerEvent(VoicechatServerStartedEvent.class, e -> api = e.getVoicechat());
+        player.scheduleWithFixedDelay(this::endPhrases, 1000, 300, TimeUnit.MILLISECONDS);
         registration.registerEvent(MicrophonePacketEvent.class, this::spoken);
         registration.registerEvent(StaticSoundPacketEvent.class, this::group);
     }
@@ -100,28 +122,114 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
 
     private void remember(UUID speaker, byte[] opus) {
         if (VoiceBridge.OPTED_OUT.contains(speaker)) return;
-        if (opus.length > 0) VoiceBridge.spoke(speaker);
         Recording r = recordings.computeIfAbsent(speaker, k -> new Recording());
         synchronized (r) {
             long now = System.currentTimeMillis();
-            if (now - r.last > PAUSE) r.finish();
+            if (now - r.last > PAUSE) understand(speaker, r.finish());
             r.last = now;
-            if (opus.length == 0) r.finish(); // the key was let go
-            else if (r.now.size() < LONGEST) r.now.add(opus.clone());
+            if (opus.length == 0) understand(speaker, r.finish()); // the key was let go
+            else {
+                if (r.now.isEmpty()) r.start = now;
+                if (r.now.size() < LONGEST) r.now.add(opus.clone());
+            }
         }
     }
 
+    // recognition is slow work: its own thread, so that playing a phrase never stutters
+    private final ExecutorService ears = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "horrormod-ears");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+
+    private void endPhrases() {
+        long now = System.currentTimeMillis();
+        recordings.forEach((speaker, r) -> {
+            synchronized (r) {
+                if (!r.now.isEmpty() && now - r.last > PAUSE) understand(speaker, r.finish());
+            }
+        });
+    }
+
+    private void understand(UUID speaker, Phrase phrase) {
+        VoicechatServerApi server = api;
+        if (phrase == null || server == null) return;
+        ears.execute(() -> {
+            if (Ears.ready()) {
+                OpusDecoder decoder = server.createDecoder();
+                List<short[]> parts = new ArrayList<>();
+                int length = 0;
+                for (byte[] packet : phrase.audio) {
+                    short[] part = decoder.decode(packet);
+                    parts.add(part);
+                    length += part.length;
+                }
+                decoder.close();
+                short[] pcm = new short[length];
+                int at = 0;
+                for (short[] part : parts) {
+                    System.arraycopy(part, 0, pcm, at, part.length);
+                    at += part.length;
+                }
+                phrase.text = Ears.words(pcm);
+                phrase.prompt = saidBefore(speaker, phrase.start);
+            }
+            if (recordings.containsKey(speaker)) VoiceBridge.heard(speaker, phrase.text);
+        });
+    }
+
+    /** What somebody else said in the eight seconds before this moment: the question to this answer. */
+    private String saidBefore(UUID speaker, long moment) {
+        String text = "";
+        long closest = 8000;
+        for (Map.Entry<UUID, Recording> other : recordings.entrySet()) {
+            if (other.getKey().equals(speaker)) continue;
+            synchronized (other.getValue()) {
+                for (Phrase p : other.getValue().phrases) {
+                    long gap = moment - p.start;
+                    if (gap > 0 && gap < closest && !p.text.isEmpty()) {
+                        closest = gap;
+                        text = p.text;
+                    }
+                }
+            }
+        }
+        return text;
+    }
+
     @Override
-    public void say(Entity speaker, UUID owner) {
+    public boolean reply(Entity speaker, UUID owner, String heard) {
+        return choose(speaker, owner, (lines, skip) -> {
+            if (!heard.isEmpty()) return Speech.answer(heard, lines, skip);
+            // without recognition all it can do is say something
+            return lines.size() > skip.size() ? ThreadLocalRandom.current().nextInt(lines.size()) : -1;
+        });
+    }
+
+    @Override
+    public boolean remark(Entity speaker, UUID owner, String topic) {
+        return choose(speaker, owner, (lines, skip) -> Speech.remark(topic, lines, skip));
+    }
+
+    private boolean choose(Entity speaker, UUID owner, BiFunction<List<Speech.Line>, Set<Integer>, Integer> pick) {
         VoicechatServerApi server = api;
         Recording r = recordings.get(owner);
-        if (server == null || r == null) return;
+        if (server == null || r == null) return false;
         List<byte[]> phrase;
         synchronized (r) {
-            if (System.currentTimeMillis() - r.last > PAUSE) r.finish();
-            if (r.phrases.isEmpty()) return;
-            List<List<byte[]>> all = new ArrayList<>(r.phrases);
-            phrase = all.get(ThreadLocalRandom.current().nextInt(all.size()));
+            List<Phrase> all = new ArrayList<>(r.phrases);
+            List<Speech.Line> lines = new ArrayList<>();
+            Set<Integer> skip = new HashSet<>();
+            long now = System.currentTimeMillis();
+            for (Phrase p : all) {
+                if (now - p.said < 90_000) skip.add(lines.size()); // never the same thing over and over
+                lines.add(new Speech.Line(p.text, p.prompt));
+            }
+            int i = pick.apply(lines, skip);
+            if (i < 0 || i >= all.size() || skip.contains(i)) return false;
+            all.get(i).said = now;
+            phrase = all.get(i).audio;
         }
         EntityAudioChannel channel = server.createEntityAudioChannel(UUID.randomUUID(), server.fromEntity(speaker));
         if (channel == null) return;
@@ -137,6 +245,7 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
                 if (running != null) running.cancel(false);
             }
         }, 0, 20, TimeUnit.MILLISECONDS));
+        return true;
     }
 
     @Override

@@ -9,8 +9,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /** What the game may ask of the voice chat; works without Simple Voice Chat installed. */
 public class VoiceBridge {
     public interface Voices {
-        /** Makes the entity say one of the phrases remembered from this player. */
-        void say(Entity speaker, UUID owner);
+        /** Answers what was heard with a fitting phrase of this player; false to stay silent. */
+        boolean reply(Entity speaker, UUID owner, String heard);
+
+        /** Says something about the given words of its own accord, if the player ever did. */
+        boolean remark(Entity speaker, UUID owner, String topic);
 
         void forget(UUID owner);
 
@@ -21,33 +24,43 @@ public class VoiceBridge {
     public static final Set<UUID> OPTED_OUT = ConcurrentHashMap.newKeySet();
 
     private static volatile Voices voices;
-    private static final java.util.Map<UUID, Long> SPOKE = new ConcurrentHashMap<>();
+    private static final java.util.Map<UUID, Heard> HEARD = new ConcurrentHashMap<>();
 
-    static void spoke(UUID speaker) {
-        SPOKE.put(speaker, System.currentTimeMillis());
+    /** A finished phrase: when, and its words (empty without speech recognition). */
+    public record Heard(long time, String text) {
     }
 
-    /** When this player last made a sound in the voice chat, in ms; 0 if never. */
-    public static long lastSpoke(UUID speaker) {
-        return SPOKE.getOrDefault(speaker, 0L);
+    static void heard(UUID speaker, String text) {
+        HEARD.put(speaker, new Heard(System.currentTimeMillis(), text));
+    }
+
+    public static Heard latest(UUID speaker) {
+        return HEARD.get(speaker);
     }
 
     static void register(Voices v) {
         voices = v;
     }
 
-    public static void say(Entity speaker, UUID owner) {
+    public static boolean reply(Entity speaker, UUID owner, String heard) {
         Voices v = voices;
-        if (v != null && !OPTED_OUT.contains(owner)) v.say(speaker, owner);
+        return v != null && !OPTED_OUT.contains(owner) && v.reply(speaker, owner, heard);
+    }
+
+    public static boolean remark(Entity speaker, UUID owner, String topic) {
+        Voices v = voices;
+        return v != null && !OPTED_OUT.contains(owner) && v.remark(speaker, owner, topic);
     }
 
     public static void forget(UUID owner) {
+        HEARD.remove(owner);
         Voices v = voices;
         if (v != null) v.forget(owner);
     }
 
     public static void forgetAll() {
         Voices v = voices;
+        HEARD.clear();
         if (v != null) v.forgetAll();
     }
 }

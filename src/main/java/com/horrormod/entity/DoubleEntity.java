@@ -2,6 +2,7 @@ package com.horrormod.entity;
 
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
+import com.horrormod.compat.Speech;
 import com.horrormod.compat.VoiceBridge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -63,7 +64,7 @@ public class DoubleEntity extends PathfinderMob {
 
     private static final double WALK = 1.05, SPRINT = 0.93; // with sprinting on: the pace of a player
 
-    private enum Act { STAND, WALK, VISIT, FOLLOW, CHOP, MINE, BUILD, CHEST, EAT, ALONG, GIVE, FIGHT, FLEE }
+    private enum Act { STAND, WALK, VISIT, FOLLOW, CHOP, MINE, BUILD, CHEST, EAT, ALONG, GIVE, REPLAY, FIGHT, FLEE }
 
     private Act act = Act.STAND;
     private int actTicks, actLength = 40;
@@ -77,9 +78,14 @@ public class DoubleEntity extends PathfinderMob {
     private float wantYaw, wantPitch, yawSpeed, pitchSpeed;
     private int lookHold, glance, crouch, replyIn = -1, talking, friendRunning;
     private long heard;           // the last thing it answered
+    private String words = "";
     private int swingCooldown;
     private int faceTime;         // a short look at somebody, then back to its own business
     private int beside = 1;       // which side of the friend it walks on
+    private List<Activity.Frame> route = List.of(); // the last three minutes of the real one
+    private int frame, frameEnd;
+    private boolean replaying, eats;
+    private int nextEat = 1800, nextChest, nextGift = 600;
     private Activity.Done routine; // what the real one was doing before being taken
     private final List<ItemStack> bag = new ArrayList<>();   // what it has dug up itself
     private final List<BlockPos> built = new ArrayList<>();  // taken down again when it goes
@@ -117,6 +123,8 @@ public class DoubleEntity extends PathfinderMob {
         for (int i = 0; i < 9; i++) copy.hotbar.add(player.getInventory().getItem(i).copy());
         copy.usual = player.getMainHandItem().copy();
         copy.routine = Activity.of(player);
+        copy.route = Activity.route(player);
+        copy.eats = Activity.ateLately(player);
         player.serverLevel().addFreshEntity(copy);
         return copy;
     }
@@ -157,7 +165,7 @@ public class DoubleEntity extends PathfinderMob {
             me.yHeadRot += Mth.clamp(me.yawSpeed, -9, 9);
             me.setXRot(Mth.clamp(me.getXRot() + Mth.clamp(me.pitchSpeed, -5, 5), -80, 80));
             // standing still, the body comes round only when the head has turned far enough
-            if (me.getNavigation().isDone()) {
+            if (me.getNavigation().isDone() && !me.replaying) {
                 float off = Mth.wrapDegrees(me.yHeadRot - me.getYRot());
                 if (Math.abs(off) > 45) me.setYRot(me.getYRot() + (off - Math.signum(off) * 45) * 0.5F);
             } else {
@@ -204,6 +212,10 @@ public class DoubleEntity extends PathfinderMob {
     private void start(Act next, int length) {
         if (act == Act.CHOP && block != null) level().destroyBlockProgress(getId(), block, -1);
         if (isUsingItem()) stopUsingItem();
+        if (replaying) {
+            replaying = false;
+            setPose(Pose.STANDING);
+        }
         setItemInHand(InteractionHand.MAIN_HAND, usual.copy());
         act = next;
         actTicks = 0;
@@ -211,10 +223,23 @@ public class DoubleEntity extends PathfinderMob {
         halt();
     }
 
+    /** Words it may say of its own accord, by what it is doing. */
+    private String topic() {
+        return switch (act) {
+            case CHOP -> "дерев* руб* бревн*";
+            case MINE -> "коп* камен* руд* шахт* алмаз* желез*";
+            case BUILD -> "стро* дом* блок*";
+            case CHEST -> "сундук* вещ* где";
+            case EAT -> "ед* кушать голод*";
+            case GIVE -> "держи лови на";
+            default -> "смотри* пошли слушай*";
+        };
+    }
+
     private void say() {
         if (talking > 0 || owner() == null) return;
-        talking = 80;
-        VoiceBridge.say(this, owner());
+        talking = 200;
+        VoiceBridge.remark(this, owner(), topic());
     }
 
     // ---- the mind
@@ -248,6 +273,7 @@ public class DoubleEntity extends PathfinderMob {
             case EAT -> eat();
             case ALONG -> along();
             case GIVE -> give();
+            case REPLAY -> replay();
             case FIGHT -> fight();
             case FLEE -> flee();
         }
@@ -257,27 +283,50 @@ public class DoubleEntity extends PathfinderMob {
         if (isSprinting() && onGround() && !getNavigation().isDone() && random.nextInt(45) == 0) getJumpControl().jump();
     }
 
-    /** Answers a friend who has just said something, after a moment of thought. */
+    /** Listens to a friend: understands what is wanted, does it, and answers with a fitting phrase. */
     private void listen(Player near) {
-        if (near == null || distanceTo(near) > 18 || act == Act.FIGHT || act == Act.FLEE) return;
-        long spoke = VoiceBridge.lastSpoke(near.getUUID());
-        if (spoke > heard && System.currentTimeMillis() - spoke > 700) { // they have finished
-            heard = spoke;
-            if (replyIn < 0 && random.nextInt(4) != 0) {
-                replyIn = 8 + random.nextInt(30);
-                friend = near;
+        if (near != null && distanceTo(near) <= 18 && act != Act.FIGHT && act != Act.FLEE) {
+            VoiceBridge.Heard last = VoiceBridge.latest(near.getUUID());
+            if (last != null && last.time() > heard) {
+                heard = last.time();
+                if (System.currentTimeMillis() - last.time() < 6000 && !near.getUUID().equals(owner())) {
+                    words = last.text();
+                    friend = near;
+                    replyIn = 6 + random.nextInt(14); // a moment of thought
+                }
             }
         }
         if (replyIn > 0 && --replyIn == 0) {
             replyIn = -1;
-            friend = near;
-            faceTime = 20 + random.nextInt(25);
-            say();
+            if (!gone(friend)) {
+                understood(Speech.intent(words));
+                if (owner() != null) VoiceBridge.reply(this, owner(), words);
+                faceTime = 25 + random.nextInt(25);
+                talking = 100;
+            }
         }
         if (faceTime > 0 && !gone(friend)) {
             faceTime--;
-            if (getNavigation().isDone()) lookAtFace(friend);
+            if (getNavigation().isDone() && !replaying) lookAtFace(friend);
         }
+    }
+
+    private void understood(Speech.Intent intent) {
+        Player who = friend;
+        switch (intent) {
+            case COME -> start(Act.VISIT, 160);
+            case FOLLOW -> start(Act.FOLLOW, 900);
+            case STAY -> {
+                start(Act.STAND, 200);
+                lookHold = 20;
+            }
+            case GIVE -> start(Act.GIVE, 200);
+            case DANGER -> start(Act.FLEE, 80);
+            case HELLO -> crouch = 24;
+            default -> {
+            }
+        }
+        friend = who;
     }
 
     /** Things that break into whatever it is doing. */
@@ -297,34 +346,13 @@ public class DoubleEntity extends PathfinderMob {
     }
 
     private void next(Player near) {
-        // first of all it carries on with what the real one was doing
+        // above all: do again what the real one really did here
+        if (random.nextInt(100) < 45 && beginReplay()) return;
         if (routine != null && random.nextInt(100) < 40 && begin(routine.kind())) return;
-        int r = random.nextInt(100);
-        if (near != null && r < 25) {
-            start(Act.ALONG, 300 + random.nextInt(500));
-            friend = near;
-            beside = random.nextBoolean() ? 1 : -1;
-            return;
-        }
-        if (near != null && r < 33) {
-            start(Act.GIVE, 200);
-            friend = near;
-            return;
-        }
-        if (r < 55) {
-            Vec3 to = DefaultRandomPos.getPos(this, 20, 7);
-            if (to != null) {
-                start(Act.WALK, 400);
-                goal = to;
-                go(to, random.nextInt(4) == 0);
-                return;
-            }
-        }
-        if (r < 70 && begin(Activity.Kind.CHOP)) return;
-        if (r < 78 && begin(Activity.Kind.CHEST)) return;
-        if (r < 85) {
+        if (eats && tickCount > nextEat) {
             for (ItemStack stack : hotbar) {
                 if (stack.isEdible()) {
+                    nextEat = tickCount + 6000 + random.nextInt(3000); // a meal, not a habit
                     start(Act.EAT, 40);
                     setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
                     startUsingItem(InteractionHand.MAIN_HAND);
@@ -332,7 +360,92 @@ public class DoubleEntity extends PathfinderMob {
                 }
             }
         }
-        start(Act.STAND, 40 + random.nextInt(100));
+        int r = random.nextInt(100);
+        if (near != null && r < 25) {
+            start(Act.ALONG, 300 + random.nextInt(500));
+            friend = near;
+            beside = random.nextBoolean() ? 1 : -1;
+            return;
+        }
+        if (near != null && r < 32 && !bag.isEmpty() && tickCount > nextGift) {
+            nextGift = tickCount + 2400;
+            start(Act.GIVE, 200);
+            friend = near;
+            return;
+        }
+        if (r < 55 && begin(Activity.Kind.CHOP)) return;
+        if (r < 62 && tickCount > nextChest && begin(Activity.Kind.CHEST)) {
+            nextChest = tickCount + 1800;
+            return;
+        }
+        Vec3 to = DefaultRandomPos.getPos(this, 16, 6);
+        if (to != null && r < 96) {
+            start(Act.WALK, 300);
+            goal = to;
+            go(to, random.nextInt(4) == 0);
+            return;
+        }
+        start(Act.STAND, 15 + random.nextInt(30));
+    }
+
+    /** Picks a stretch of the recorded route that starts close by and actually goes somewhere. */
+    private boolean beginReplay() {
+        for (int i = 0; i < 40 && route.size() > 120; i++) {
+            int from = random.nextInt(route.size() - 100);
+            Activity.Frame a = route.get(from), b = route.get(from + 80);
+            double near = distanceToSqr(a.x(), a.y(), a.z());
+            double moved = new Vec3(a.x(), a.y(), a.z()).distanceToSqr(b.x(), b.y(), b.z());
+            if (near > 144 || moved < 9) continue;
+            start(Act.REPLAY, 900);
+            frame = from;
+            frameEnd = Math.min(route.size(), from + 100 + random.nextInt(250));
+            return true;
+        }
+        return false;
+    }
+
+    private void replay() {
+        if (frame >= frameEnd || actTicks >= actLength) {
+            start(Act.STAND, 10 + random.nextInt(20));
+            return;
+        }
+        Activity.Frame f = route.get(frame);
+        double off = distanceToSqr(f.x(), f.y(), f.z());
+        if (!replaying) { // first walk to where that stretch begins
+            if (off > 1.5) {
+                if (tickCount % 10 == 0 || getNavigation().isDone()) go(new Vec3(f.x(), f.y(), f.z()), off > 64);
+                watchTheWay();
+                if (actTicks > 200) start(Act.STAND, 10);
+                return;
+            }
+            halt();
+            replaying = true;
+        }
+        if (off > 25) { // the way is no longer there
+            start(Act.STAND, 10);
+            return;
+        }
+        Activity.Frame ahead = route.get(Math.min(frameEnd - 1, frame + 3));
+        if (distanceToSqr(ahead.x(), getY(), ahead.z()) > 0.12) {
+            setSprinting(f.sprint());
+            getMoveControl().setWantedPosition(ahead.x(), ahead.y(), ahead.z(), f.sprint() ? SPRINT : WALK);
+        } else {
+            setSprinting(false);
+        }
+        if (faceTime <= 0) {
+            wantYaw = f.yaw();
+            wantPitch = f.pitch();
+        }
+        setPose(f.crouch() ? Pose.CROUCHING : Pose.STANDING);
+        if (f.swing() && tickCount % 6 == 0) swing(InteractionHand.MAIN_HAND);
+        if (tickCount % 2 == 0) {
+            frame++;
+            // a long stand-still (away from the keyboard) is not worth repeating
+            if (frame + 60 < frameEnd) {
+                Activity.Frame later = route.get(frame + 60);
+                if (new Vec3(f.x(), f.y(), f.z()).distanceToSqr(later.x(), later.y(), later.z()) < 0.05) frame += 45;
+            }
+        }
     }
 
     private boolean begin(Activity.Kind kind) {
@@ -466,6 +579,10 @@ public class DoubleEntity extends PathfinderMob {
             halt();
         } else if (getNavigation().isDone()) {
             idleLook(null);
+            if (random.nextInt(80) == 0) {
+                Vec3 spot = DefaultRandomPos.getPos(this, 4, 2);
+                if (spot != null && spot.distanceTo(friend.position()) < 6.5) go(spot, false);
+            }
         } else {
             watchTheWay();
         }
@@ -562,10 +679,10 @@ public class DoubleEntity extends PathfinderMob {
 
     private void walk() {
         watchTheWay();
-        if (random.nextInt(260) == 0) { // stops halfway, as if something caught its eye
-            start(Act.STAND, 20 + random.nextInt(60));
+        if (random.nextInt(700) == 0) { // stops halfway, as if something caught its eye
+            start(Act.STAND, 10 + random.nextInt(25));
         } else if (getNavigation().isDone() || actTicks >= actLength) {
-            start(Act.STAND, 20 + random.nextInt(80));
+            start(Act.STAND, 5 + random.nextInt(20));
         }
     }
 
