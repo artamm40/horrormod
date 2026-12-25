@@ -51,6 +51,18 @@ public class Trap {
     public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
     private static final String BACK = "HorrorTrapBack";
 
+    // read by the voice chat thread
+    private static volatile UUID voiceListener;
+    private static volatile Vec3 voiceAt;
+
+    public static UUID voiceListener() {
+        return voiceListener;
+    }
+
+    public static Vec3 voiceListenerAt() {
+        return voiceAt;
+    }
+
     private static Session session;
     private static final Set<UUID> DOOMED = new HashSet<>();
     private static final Set<UUID> CAUGHT = new HashSet<>();
@@ -143,6 +155,7 @@ public class Trap {
         if (session != null && session.player.equals(player.getUUID())) {
             if (session.deer != null) session.deer.discard();
             session = null;
+            voiceListener = null;
         }
         if (inTrap(player)) sendBack(player);
         if (message != null) player.displayClientMessage(Component.literal(message), true);
@@ -177,6 +190,8 @@ public class Trap {
             return;
         }
         s.ticks++;
+        voiceAt = player.position();
+        voiceListener = player.getUUID();
         if (s.game == HIDE_GAME) tickHide(player, s);
         else if (s.game == LIGHT_GAME) tickLight(player, s);
         else tickFire(player, s);
@@ -396,13 +411,15 @@ public class Trap {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (session != null && session.player.equals(event.getEntity().getUUID())) {
             if (session.deer != null) session.deer.discard();
-            session = null; // they are sent home when they come back
+            session = null;
+            voiceListener = null; // they are sent home when they come back
         }
     }
 
     @SubscribeEvent
     public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         session = null;
+            voiceListener = null;
         DOOMED.clear();
         CAUGHT.clear();
     }

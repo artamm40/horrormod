@@ -2,7 +2,7 @@ plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
-version = '0.13.0'
+version = '0.14.0'
 group = 'com.horrormod'
 base { archivesName = 'horrormod' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -18,9 +18,11 @@ minecraft {
 }
 repositories {
     maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
 }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0' // optional: Simple Voice Chat
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.4.9')
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
