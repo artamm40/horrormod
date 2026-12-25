@@ -1,4 +1,12 @@
 {
+ "deer.bones": {
+  "subtitle": "subtitles.horrormod.bones",
+  "sounds": [
+   "horrormod:deer/bones1",
+   "horrormod:deer/bones2",
+   "horrormod:deer/bones3"
+  ]
+ },
  "deer.far": {
   "subtitle": "subtitles.horrormod.far",
   "sounds": [

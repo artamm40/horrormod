@@ -166,10 +166,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     private void tickShatter() {
         ServerLevel level = (ServerLevel) level();
         shatterTicks++;
+        if (shatterTicks % 10 == 3) playSound(ModSounds.BONES.get(), 3.0F, 0.9F + random.nextFloat() * 0.2F);
         if (shatterTicks % 5 == 3 && shatterTicks < 30) { // in step with the snaps of the animation
-            float pitch = 0.45F + random.nextFloat() * 0.3F;
-            playSound(SoundEvents.BONE_BLOCK_BREAK, 3.0F, pitch);
-            playSound(SoundEvents.SKELETON_HURT, 1.2F, pitch);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()),
                     getX(), getY() + 2.0 - shatterTicks * 0.05, getZ(), 14, 0.3, 0.4, 0.3, 0.05);
         }

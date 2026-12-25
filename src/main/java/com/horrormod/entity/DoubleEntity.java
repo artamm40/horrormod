@@ -4,6 +4,12 @@ import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.compat.VoiceBridge;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -57,7 +63,7 @@ public class DoubleEntity extends PathfinderMob {
 
     private static final double WALK = 1.05, SPRINT = 0.93; // with sprinting on: the pace of a player
 
-    private enum Act { STAND, WALK, VISIT, FOLLOW, CHOP, CHEST, EAT, FIGHT, FLEE }
+    private enum Act { STAND, WALK, VISIT, FOLLOW, CHOP, MINE, BUILD, CHEST, EAT, ALONG, GIVE, FIGHT, FLEE }
 
     private Act act = Act.STAND;
     private int actTicks, actLength = 40;
@@ -72,6 +78,11 @@ public class DoubleEntity extends PathfinderMob {
     private int lookHold, glance, crouch, replyIn = -1, talking, friendRunning;
     private long heard;           // the last thing it answered
     private int swingCooldown;
+    private int faceTime;         // a short look at somebody, then back to its own business
+    private int beside = 1;       // which side of the friend it walks on
+    private Activity.Done routine; // what the real one was doing before being taken
+    private final List<ItemStack> bag = new ArrayList<>();   // what it has dug up itself
+    private final List<BlockPos> built = new ArrayList<>();  // taken down again when it goes
 
     public DoubleEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -105,6 +116,7 @@ public class DoubleEntity extends PathfinderMob {
         }
         for (int i = 0; i < 9; i++) copy.hotbar.add(player.getInventory().getItem(i).copy());
         copy.usual = player.getMainHandItem().copy();
+        copy.routine = Activity.of(player);
         player.serverLevel().addFreshEntity(copy);
         return copy;
     }
@@ -140,12 +152,10 @@ public class DoubleEntity extends PathfinderMob {
         public void tick() {
             float dy = Mth.wrapDegrees(me.wantYaw - me.yHeadRot);
             float dp = me.wantPitch - me.getXRot();
-            me.yawSpeed = me.yawSpeed * 0.62F + dy * 0.11F;
-            me.pitchSpeed = me.pitchSpeed * 0.62F + dp * 0.09F;
-            float jitterY = (me.random.nextFloat() - 0.5F) * (Math.abs(dy) > 8 ? 2.4F : 0.35F);
-            float jitterP = (me.random.nextFloat() - 0.5F) * (Math.abs(dy) > 8 ? 1.4F : 0.25F);
-            me.yHeadRot += Mth.clamp(me.yawSpeed, -17, 17) + jitterY;
-            me.setXRot(Mth.clamp(me.getXRot() + Mth.clamp(me.pitchSpeed, -9, 9) + jitterP, -80, 80));
+            me.yawSpeed = me.yawSpeed * 0.66F + dy * 0.055F;
+            me.pitchSpeed = me.pitchSpeed * 0.66F + dp * 0.05F;
+            me.yHeadRot += Mth.clamp(me.yawSpeed, -9, 9);
+            me.setXRot(Mth.clamp(me.getXRot() + Mth.clamp(me.pitchSpeed, -5, 5), -80, 80));
             // standing still, the body comes round only when the head has turned far enough
             if (me.getNavigation().isDone()) {
                 float off = Mth.wrapDegrees(me.yHeadRot - me.getYRot());
@@ -166,7 +176,7 @@ public class DoubleEntity extends PathfinderMob {
         public void tick() {
             float before = mob.getYRot();
             super.tick();
-            float turn = Mth.clamp(Mth.wrapDegrees(mob.getYRot() - before), -22, 22);
+            float turn = Mth.clamp(Mth.wrapDegrees(mob.getYRot() - before), -14, 14);
             mob.setYRot(before + turn);
         }
     }
@@ -178,9 +188,7 @@ public class DoubleEntity extends PathfinderMob {
     }
 
     private void lookAtFace(LivingEntity who) {
-        // nobody aims exactly: a little off, and it changes now and then
-        double wobble = Math.sin(tickCount * 0.07) * 0.15;
-        lookTo(who.getEyePosition().add(wobble, Math.cos(tickCount * 0.05) * 0.12, wobble));
+        lookTo(who.getEyePosition().add(0, -0.1, 0));
     }
 
     private boolean go(Vec3 to, boolean run) {
@@ -234,15 +242,19 @@ public class DoubleEntity extends PathfinderMob {
             case VISIT -> visit();
             case FOLLOW -> follow();
             case CHOP -> chop();
+            case MINE -> mine();
+            case BUILD -> build();
             case CHEST -> chest();
             case EAT -> eat();
+            case ALONG -> along();
+            case GIVE -> give();
             case FIGHT -> fight();
             case FLEE -> flee();
         }
 
         if (crouch > 0) setPose(--crouch % 8 > 3 ? Pose.CROUCHING : Pose.STANDING);
         // now and then a sprint-jump on the way, as players do
-        if (isSprinting() && onGround() && !getNavigation().isDone() && random.nextInt(14) == 0) getJumpControl().jump();
+        if (isSprinting() && onGround() && !getNavigation().isDone() && random.nextInt(45) == 0) getJumpControl().jump();
     }
 
     /** Answers a friend who has just said something, after a moment of thought. */
@@ -258,11 +270,13 @@ public class DoubleEntity extends PathfinderMob {
         }
         if (replyIn > 0 && --replyIn == 0) {
             replyIn = -1;
-            if (act == Act.STAND || act == Act.WALK) {
-                start(Act.VISIT, 60 + random.nextInt(80));
-                friend = near;
-            }
+            friend = near;
+            faceTime = 20 + random.nextInt(25);
             say();
+        }
+        if (faceTime > 0 && !gone(friend)) {
+            faceTime--;
+            if (getNavigation().isDone()) lookAtFace(friend);
         }
     }
 
@@ -283,33 +297,32 @@ public class DoubleEntity extends PathfinderMob {
     }
 
     private void next(Player near) {
+        // first of all it carries on with what the real one was doing
+        if (routine != null && random.nextInt(100) < 40 && begin(routine.kind())) return;
         int r = random.nextInt(100);
-        if (r < 40) {
+        if (near != null && r < 25) {
+            start(Act.ALONG, 300 + random.nextInt(500));
+            friend = near;
+            beside = random.nextBoolean() ? 1 : -1;
+            return;
+        }
+        if (near != null && r < 33) {
+            start(Act.GIVE, 200);
+            friend = near;
+            return;
+        }
+        if (r < 55) {
             Vec3 to = DefaultRandomPos.getPos(this, 20, 7);
             if (to != null) {
                 start(Act.WALK, 400);
                 goal = to;
-                go(to, random.nextInt(3) == 0);
+                go(to, random.nextInt(4) == 0);
                 return;
             }
-        } else if (r < 58) {
-            BlockPos log = find(true);
-            if (log != null) {
-                start(Act.CHOP, 300);
-                block = log;
-                for (ItemStack stack : hotbar) {
-                    if (stack.getItem() instanceof AxeItem) setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
-                }
-                return;
-            }
-        } else if (r < 68) {
-            BlockPos box = find(false);
-            if (box != null) {
-                start(Act.CHEST, 300);
-                block = box;
-                return;
-            }
-        } else if (r < 76) {
+        }
+        if (r < 70 && begin(Activity.Kind.CHOP)) return;
+        if (r < 78 && begin(Activity.Kind.CHEST)) return;
+        if (r < 85) {
             for (ItemStack stack : hotbar) {
                 if (stack.isEdible()) {
                     start(Act.EAT, 40);
@@ -318,25 +331,215 @@ public class DoubleEntity extends PathfinderMob {
                     return;
                 }
             }
-        } else if (r < 88 && near != null) {
-            start(Act.VISIT, 100 + random.nextInt(140));
-            friend = near;
+        }
+        start(Act.STAND, 40 + random.nextInt(100));
+    }
+
+    private boolean begin(Activity.Kind kind) {
+        BlockPos at = null;
+        Act next;
+        switch (kind) {
+            case CHOP -> {
+                next = Act.CHOP;
+                at = find(true);
+            }
+            case MINE -> {
+                next = Act.MINE;
+                at = findRock();
+            }
+            case BUILD -> {
+                next = Act.BUILD;
+                at = built.size() < 8 ? buildSpot() : null;
+            }
+            case CHEST -> {
+                next = Act.CHEST;
+                at = find(false);
+            }
+            default -> {
+                return false;
+            }
+        }
+        if (at == null) return false;
+        start(next, next == Act.MINE || next == Act.CHOP ? 400 : 250);
+        block = at;
+        if (next == Act.CHOP) hold(AxeItem.class);
+        if (next == Act.MINE) hold(PickaxeItem.class);
+        if (next == Act.BUILD) setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(routine.block()));
+        return true;
+    }
+
+    private void hold(Class<?> tool) {
+        for (ItemStack stack : hotbar) {
+            if (tool.isInstance(stack.getItem())) {
+                setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+                return;
+            }
+        }
+    }
+
+    /** The same kind of rock or earth the real one was digging, with a side open to the air. */
+    private BlockPos findRock() {
+        BlockPos at = blockPosition(), best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, 0, -8), at.offset(8, 2, 8))) {
+            BlockState state = level().getBlockState(p);
+            if (!state.is(routine.block()) || !Activity.natural(state)) continue;
+            boolean open = false;
+            for (Direction side : Direction.values()) open |= level().getBlockState(p.relative(side)).isAir();
+            double d = p.distSqr(at);
+            if (open && d < bestDistance) {
+                best = p.immutable();
+                bestDistance = d;
+            }
+        }
+        return best;
+    }
+
+    /** A free place on the ground, by the spot where the real one was building if that is near. */
+    private BlockPos buildSpot() {
+        BlockPos centre = routine.pos().closerThan(blockPosition(), 20) ? routine.pos() : blockPosition();
+        for (int i = 0; i < 30; i++) {
+            BlockPos p = centre.offset(random.nextInt(7) - 3, random.nextInt(3) - 1, random.nextInt(7) - 3);
+            if (p.distSqr(blockPosition()) < 4) continue;
+            if (level().getBlockState(p).isAir() && level().getBlockState(p.below()).isFaceSturdy(level(), p.below(), Direction.UP)
+                    && level().getEntitiesOfClass(LivingEntity.class, new AABB(p)).isEmpty()) return p;
+        }
+        return null;
+    }
+
+    private void build() {
+        if (!reach()) return;
+        if (++work < 12) return;
+        work = 0;
+        if (level().getBlockState(block).isAir() && level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                && level().getEntitiesOfClass(LivingEntity.class, new AABB(block)).isEmpty()) {
+            swing(InteractionHand.MAIN_HAND);
+            level().setBlockAndUpdate(block, routine.block().defaultBlockState());
+            sound(routine.block().defaultBlockState().getSoundType().getPlaceSound(), 1.0F, 0.9F);
+            built.add(block);
+        }
+        start(Act.STAND, 15 + random.nextInt(25));
+        if (random.nextInt(3) != 0) begin(Activity.Kind.BUILD);
+    }
+
+    private void mine() {
+        if (actTicks == 1) work = 0;
+        if (!reach()) return;
+        BlockState state = level().getBlockState(block);
+        if (!Activity.natural(state)) {
+            start(Act.STAND, 20);
             return;
         }
-        start(Act.STAND, 30 + random.nextInt(110));
+        if (++work % 5 == 1) {
+            swing(InteractionHand.MAIN_HAND);
+            sound(state.getSoundType().getHitSound(), 0.6F, 0.8F);
+        }
+        level().destroyBlockProgress(getId(), block, Math.min(9, work / 5));
+        if (work < 50) return;
+        dig(state);
+        start(Act.STAND, 10 + random.nextInt(30));
+        if (random.nextInt(4) != 0) begin(Activity.Kind.MINE);
+    }
+
+    /** Breaks the block and keeps what falls out of it. */
+    private void dig(BlockState state) {
+        level().destroyBlockProgress(getId(), block, -1);
+        if (!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        bag.addAll(Block.getDrops(state, (ServerLevel) level(), block, null, this, getMainHandItem()));
+        level().destroyBlock(block, false, this);
+    }
+
+    /** Keeps the friend company: walks a few steps to one side, stops when they stop. */
+    private void along() {
+        if (gone(friend) || actTicks >= actLength) {
+            start(Act.STAND, 30);
+            return;
+        }
+        double d = distanceTo(friend);
+        if (d > 6.5) {
+            if (tickCount % 20 == 0 || getNavigation().isDone()) {
+                Vec3 side = Vec3.directionFromRotation(0, friend.getYRot() + 90 * beside).scale(3);
+                go(friend.position().add(side), friend.isSprinting() || d > 14);
+            }
+            watchTheWay();
+        } else if (d < 4.5 && !getNavigation().isDone()) {
+            halt();
+        } else if (getNavigation().isDone()) {
+            idleLook(null);
+        } else {
+            watchTheWay();
+        }
+    }
+
+    /** Comes up and throws the friend a few blocks, as people do. */
+    private void give() {
+        if (gone(friend) || actTicks >= actLength) {
+            start(Act.STAND, 30);
+            return;
+        }
+        if (distanceTo(friend) > 4) {
+            if (tickCount % 20 == 0 || getNavigation().isDone()) go(friend.position(), distanceTo(friend) > 12);
+            watchTheWay();
+            work = 0;
+            return;
+        }
+        halt();
+        lookAtFace(friend);
+        if (actTicks < 2) work = 0;
+        if (++work == 10) {
+            ItemStack gift = gift();
+            if (gift.isEmpty()) {
+                start(Act.STAND, 30);
+                return;
+            }
+            setItemInHand(InteractionHand.MAIN_HAND, gift.copy());
+            work = 100;
+            actLength = actTicks + 80;
+        } else if (work == 115) {
+            toss(getMainHandItem().copy());
+            setItemInHand(InteractionHand.MAIN_HAND, usual.copy());
+            if (random.nextBoolean()) say();
+            if (random.nextInt(3) == 0) crouch = 24;
+        } else if (work > 140) {
+            start(Act.STAND, 40);
+        }
+    }
+
+    /** Something it dug itself; failing that, a few of the cheap blocks the real one carries. */
+    private ItemStack gift() {
+        if (!bag.isEmpty()) return bag.remove(random.nextInt(bag.size()));
+        for (ItemStack stack : hotbar) {
+            if (stack.getItem() instanceof BlockItem item && Activity.cheap(item.getBlock().defaultBlockState())) {
+                return new ItemStack(item, 1 + random.nextInt(3));
+            }
+        }
+        return new ItemStack(random.nextBoolean() ? Blocks.DIRT : Blocks.OAK_PLANKS, 1 + random.nextInt(3));
+    }
+
+    private void toss(ItemStack stack) {
+        if (stack.isEmpty()) return;
+        ItemEntity item = new ItemEntity(level(), getX(), getEyeY() - 0.3, getZ(), stack);
+        item.setDeltaMovement(friend.position().subtract(position()).normalize().scale(0.28).add(0, 0.14, 0));
+        item.setPickUpDelay(20);
+        level().addFreshEntity(item);
+        swing(InteractionHand.MAIN_HAND);
     }
 
     private void stand(Player near) {
-        if (--lookHold <= 0) { // looks about: mostly level, sometimes at the ground or the sky
-            lookHold = 12 + random.nextInt(50);
-            if (near != null && random.nextInt(4) == 0) {
-                lookAtFace(near);
-            } else {
-                wantYaw += random.nextInt(4) == 0 ? random.nextInt(240) - 120 : random.nextInt(70) - 35;
-                wantPitch = random.nextInt(8) == 0 ? 30 + random.nextInt(35) : random.nextInt(24) - 10;
-            }
-        }
+        idleLook(near);
         if (actTicks >= actLength) next(near);
+    }
+
+    private void idleLook(Player near) {
+        if (faceTime > 0 || --lookHold > 0) return;
+        lookHold = 40 + random.nextInt(80);
+        if (near != null && random.nextInt(9) == 0) {
+            friend = near;
+            faceTime = 15 + random.nextInt(20);
+        } else {
+            wantYaw += random.nextInt(5) == 0 ? random.nextInt(180) - 90 : random.nextInt(50) - 25;
+            wantPitch = random.nextInt(8) == 0 ? 25 + random.nextInt(25) : random.nextInt(14) - 4;
+        }
     }
 
     /** Eyes on the way ahead, with a glance to the side from time to time. */
@@ -350,7 +553,7 @@ public class DoubleEntity extends PathfinderMob {
             int i = Math.min(path.getNodeCount() - 1, path.getNextNodeIndex() + 3);
             lookTo(path.getEntityPosAtNode(this, i).add(0, getEyeHeight() - 0.2, 0));
         }
-        if (random.nextInt(70) == 0) {
+        if (random.nextInt(160) == 0) {
             glance = 10 + random.nextInt(18);
             wantYaw += random.nextBoolean() ? 55 + random.nextInt(50) : -55 - random.nextInt(50);
             wantPitch = random.nextInt(20) - 8;
@@ -378,15 +581,16 @@ public class DoubleEntity extends PathfinderMob {
         }
         double d = distanceTo(friend);
         if (d > 3.8) {
-            if (tickCount % 10 == 0) go(friend.position(), d > 12);
+            if (tickCount % 20 == 0 || getNavigation().isDone()) go(friend.position(), d > 12);
             watchTheWay();
         } else {
             if (!getNavigation().isDone()) {
                 halt();
-                if (random.nextInt(5) == 0) crouch = 16; // a quick double sneak: "hi"
+                faceTime = 30;
+                if (random.nextInt(10) == 0) crouch = 24;
                 if (random.nextInt(3) == 0) say();
             }
-            lookAtFace(friend);
+            idleLook(null);
         }
     }
 
@@ -398,10 +602,10 @@ public class DoubleEntity extends PathfinderMob {
         double d = distanceTo(friend);
         if (d > 3.5) {
             if (tickCount % 8 == 0) go(friend.position(), d > 6);
-            if (d > 6) watchTheWay(); else lookAtFace(friend);
+            watchTheWay();
         } else {
             halt();
-            lookAtFace(friend);
+            idleLook(null);
             if (!friend.isSprinting() && random.nextInt(30) == 0) {
                 say();
                 start(Act.STAND, 40 + random.nextInt(60));
@@ -470,8 +674,7 @@ public class DoubleEntity extends PathfinderMob {
         }
         level().destroyBlockProgress(getId(), block, Math.min(9, work / 5));
         if (work < 50) return;
-        level().destroyBlockProgress(getId(), block, -1);
-        if (level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) level().destroyBlock(block, true, this);
+        dig(level().getBlockState(block));
         BlockPos above = block.above();
         work = 0;
         if (level().getBlockState(above).is(BlockTags.LOGS) && random.nextInt(4) != 0) {
@@ -563,6 +766,7 @@ public class DoubleEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        pack();
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 40, 0.3, 0.8, 0.3, 0.02);
         }
@@ -578,7 +782,18 @@ public class DoubleEntity extends PathfinderMob {
         if (act == Act.CHOP && block != null) level().destroyBlockProgress(getId(), block, -1);
         ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(),
                 30, 0.3, 0.8, 0.3, 0.01);
+        pack();
         discard();
+    }
+
+    private void pack() {
+        if (level().isClientSide) return;
+        bag.forEach(this::spawnAtLocation);
+        bag.clear();
+        for (BlockPos p : built) {
+            if (routine != null && level().getBlockState(p).is(routine.block())) level().removeBlock(p, false);
+        }
+        built.clear();
     }
 
     @Override

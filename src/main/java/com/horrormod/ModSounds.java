@@ -10,6 +10,7 @@ public class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, HorrorMod.ID);
 
+    public static final RegistryObject<SoundEvent> BONES = register("deer.bones");
     public static final RegistryObject<SoundEvent> FAR = register("deer.far");
     public static final RegistryObject<SoundEvent> FAWN = register("deer.fawn");
     public static final RegistryObject<SoundEvent> ROAR = register("deer.roar");
