@@ -1,6 +1,7 @@
 package com.horrormod.trap;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
@@ -10,6 +11,7 @@ import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.saveddata.SavedData;
 
 /** A wild taiga for one game: hills and hollows, mixed ground, undergrowth, stones and spruces. */
 class Arena {
@@ -22,13 +24,53 @@ class Arena {
     private final BlockPos start;
     private final RandomSource random;
     private final long seed;
-    private boolean path; // the path is level from side to side
+    private final boolean path; // the path is level from side to side
 
-    Arena(ServerLevel level, BlockPos start, RandomSource random) {
+    private Arena(ServerLevel level, BlockPos start, RandomSource random, boolean path) {
         this.level = level;
         this.start = start;
         this.random = random;
         this.seed = start.asLong();
+        this.path = path;
+    }
+
+    /** Which of the three places has already been built in this world. */
+    private static class Built extends SavedData {
+        int games;
+
+        static Built load(CompoundTag tag) {
+            Built built = new Built();
+            built.games = tag.getInt("games");
+            return built;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag) {
+            tag.putInt("games", games);
+            return tag;
+        }
+    }
+
+    /**
+     * The place for this game. It is built the first time only and then used again: building a new
+     * one every time made the world slower and bigger with every game.
+     */
+    static Arena of(ServerLevel level, int game, int length, RandomSource random) {
+        BlockPos start = new BlockPos(game * 3000, FLOOR, 0);
+        Arena arena = new Arena(level, start, random, game == Trap.LIGHT_GAME);
+        Built built = level.getDataStorage().computeIfAbsent(Built::load, Built::new, "horrormod_arenas");
+        if ((built.games & 1 << game) == 0) {
+            if (game == Trap.HIDE_GAME) arena.hiding();
+            else if (game == Trap.LIGHT_GAME) arena.path(length);
+            else arena.wood();
+            built.games |= 1 << game;
+            built.setDirty();
+        }
+        return arena;
+    }
+
+    BlockPos start() {
+        return start;
     }
 
     // ---- the shape of the land
@@ -78,7 +120,7 @@ class Arena {
     private void column(int x, int z) {
         int feet = ground(x, z);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = FLOOR - 5; y < FLOOR + 24; y++) {
+        for (int y = FLOOR - 5; y < FLOOR + 18; y++) {
             p.set(x, y, z);
             BlockState want = y >= feet ? Blocks.AIR.defaultBlockState()
                     : y == feet - 1 ? soil(x, z) : Blocks.DIRT.defaultBlockState();
@@ -189,8 +231,7 @@ class Arena {
     // ---- the three games
 
     /** A long trodden path through the wild wood, towards +Z. */
-    void path(int length) {
-        path = true;
+    private void path(int length) {
         int sx = start.getX(), sz = start.getZ();
         wild(sx - 22, sz - 10, sx + 22, sz + length + 14, (x, z) -> true, (x, z) -> Math.abs(x - sx) > 6);
         for (int z = sz - 3; z <= sz + length + 4; z++) {
@@ -202,16 +243,44 @@ class Arena {
         }
     }
 
-    /** A tall-smoked campfire far off in the wood. */
-    void campfire(BlockPos fire) {
-        round(68, (x, z) -> !near(x, z, start, 4) && !near(x, z, fire, 5));
-        BlockPos foot = at(fire.getX(), fire.getZ());
-        set(foot.below(), Blocks.HAY_BLOCK.defaultBlockState()); // makes the smoke rise high
-        set(foot, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true));
+    private static final int SPOTS = 8;
+
+    /** The places where the campfire can burn, all round the start. */
+    private BlockPos spot(int i) {
+        double a = i * Math.PI * 2 / SPOTS;
+        return start.offset((int) Math.round(Math.cos(a) * 55), 0, (int) Math.round(Math.sin(a) * 55));
+    }
+
+    private void wood() {
+        round(68, (x, z) -> {
+            if (near(x, z, start, 4)) return false;
+            for (int i = 0; i < SPOTS; i++) {
+                if (near(x, z, spot(i), 5)) return false;
+            }
+            return true;
+        });
+    }
+
+    /** Lights a tall-smoked campfire in one of the places, puts the others out, and says where it is. */
+    BlockPos campfire() {
+        int chosen = random.nextInt(SPOTS);
+        BlockPos fire = null;
+        for (int i = 0; i < SPOTS; i++) {
+            BlockPos foot = at(spot(i).getX(), spot(i).getZ());
+            if (i == chosen) {
+                set(foot.below(), Blocks.HAY_BLOCK.defaultBlockState()); // makes the smoke rise high
+                set(foot, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true));
+                fire = foot;
+            } else if (level.getBlockState(foot).is(Blocks.CAMPFIRE)) {
+                set(foot, Blocks.AIR.defaultBlockState());
+                set(foot.below(), soil(foot.getX(), foot.getZ()));
+            }
+        }
+        return fire;
     }
 
     /** Hiding places all around: thickets to crouch in and fallen trunks to get behind. */
-    void hiding() {
+    private void hiding() {
         round(40, (x, z) -> !near(x, z, start, 4));
         for (int i = 0; i < 40; i++) {
             double a = random.nextDouble() * Math.PI * 2, r = 6 + random.nextDouble() * 24;

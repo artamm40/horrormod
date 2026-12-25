@@ -49,7 +49,6 @@ public class Trap {
     private static final int FLOOR = 64;            // where the player stands on the flat world
     private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 180;
     public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
-    private static final int FIRE_AWAY = 55;
     private static final String BACK = "HorrorTrapBack";
 
     private static Session session;
@@ -95,21 +94,13 @@ public class Trap {
         Session s = new Session();
         s.player = player.getUUID();
         s.game = game;
-        s.start = new BlockPos(player.getRandom().nextInt(200000) - 100000, FLOOR,
-                player.getRandom().nextInt(200000) - 100000);
-        s.arena = new Arena(level, s.start, player.getRandom());
-        if (game == HIDE_GAME) {
-            s.arena.hiding();
-        } else if (game == LIGHT_GAME) {
-            s.arena.path(PATH);
-        } else {
-            double a = player.getRandom().nextDouble() * Math.PI * 2;
-            s.fire = s.start.offset((int) (Math.cos(a) * FIRE_AWAY), 0, (int) (Math.sin(a) * FIRE_AWAY));
-            s.arena.campfire(s.fire);
-        }
+        s.arena = Arena.of(level, game, PATH, player.getRandom());
+        s.start = s.arena.start();
+        if (game == FIRE_GAME) s.fire = s.arena.campfire();
         player.stopRiding();
         player.teleportTo(level, s.start.getX() + 0.5,
-                s.arena.ground(s.start.getX(), s.start.getZ()), s.start.getZ() + 0.5, 0, 0); // facing +Z
+                s.arena.ground(s.start.getX(), s.start.getZ()), s.start.getZ() + 0.5,
+                game == LIGHT_GAME ? 0 : player.getRandom().nextInt(360), 0); // the path leads towards +Z
         player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.7F);
         session = s;
         if (game == HIDE_GAME) {
