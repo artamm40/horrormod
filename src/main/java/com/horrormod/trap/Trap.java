@@ -37,8 +37,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Taken to another place: a flat night taiga of its own. Either hide and seek (30 seconds to hide,
- * one minute to stay alive) or red light, green light down a forest path.
+ * Taken to another place: a flat night taiga of its own. Hide and seek (30 seconds to hide,
+ * one minute to stay alive), red light, green light down a forest path, or "don't blink":
+ * find the campfire while it moves only when it is not being looked at.
  * One game at a time, since there is only one wendigo.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
@@ -47,6 +48,8 @@ public class Trap {
             ResourceKey.create(Registries.DIMENSION, new ResourceLocation(HorrorMod.ID, "trap"));
     private static final int FLOOR = 64;            // where the player stands on the flat world
     private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 60;
+    public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
+    private static final int FIRE_AWAY = 55;
     private static final String BACK = "HorrorTrapBack";
 
     private static Session session;
@@ -55,7 +58,7 @@ public class Trap {
 
     private static class Session {
         UUID player;
-        boolean hiding;            // which of the two games
+        int game;                  // which of the three
         BlockPos start;
         MonsterBase deer;
         int ticks;
@@ -66,14 +69,17 @@ public class Trap {
         int phaseLeft = 80, grace, strikes;
         boolean struck;
         Vec3 anchor;
+        // don't blink
+        BlockPos fire;
+        int blinkIn = 200, dark;
     }
 
     public static boolean inTrap(Player player) {
         return player.level().dimension() == DIMENSION;
     }
 
-    /** Snatches the player away. `hide` picks the game. False if it cannot happen now. */
-    public static boolean start(ServerPlayer player, boolean hide) {
+    /** Snatches the player away. `game` picks the game. False if it cannot happen now. */
+    public static boolean start(ServerPlayer player, int game) {
         ServerLevel level = player.server.getLevel(DIMENSION);
         if (session != null || level == null || inTrap(player)) return false;
         if (MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return false;
@@ -88,17 +94,29 @@ public class Trap {
 
         Session s = new Session();
         s.player = player.getUUID();
-        s.hiding = hide;
+        s.game = game;
         s.start = new BlockPos(player.getRandom().nextInt(200000) - 100000, FLOOR,
                 player.getRandom().nextInt(200000) - 100000);
-        if (hide) Arena.hiding(level, s.start, player.getRandom());
-        else Arena.path(level, s.start, PATH);
+        if (game == HIDE_GAME) {
+            Arena.hiding(level, s.start, player.getRandom());
+        } else if (game == LIGHT_GAME) {
+            Arena.path(level, s.start, PATH);
+        } else {
+            double a = player.getRandom().nextDouble() * Math.PI * 2;
+            s.fire = s.start.offset((int) (Math.cos(a) * FIRE_AWAY), 0, (int) (Math.sin(a) * FIRE_AWAY));
+            Arena.campfire(level, s.start, s.fire);
+        }
         player.stopRiding();
         player.teleportTo(level, s.start.getX() + 0.5, FLOOR, s.start.getZ() + 0.5, 0, 0); // facing +Z
         player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.7F);
         session = s;
-        if (hide) player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Hide")));
-        else spawnAtEnd(level, s);
+        if (game == HIDE_GAME) {
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Hide")));
+        } else if (game == LIGHT_GAME) {
+            spawnAtEnd(level, s);
+        } else {
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Не моргай")));
+        }
         return true;
     }
 
@@ -165,8 +183,9 @@ public class Trap {
             return;
         }
         s.ticks++;
-        if (s.hiding) tickHide(player, s);
-        else tickLight(player, s);
+        if (s.game == HIDE_GAME) tickHide(player, s);
+        else if (s.game == LIGHT_GAME) tickLight(player, s);
+        else tickFire(player, s);
     }
 
     private static void tickHide(ServerPlayer player, Session s) {
@@ -174,7 +193,11 @@ public class Trap {
         boolean seeking = s.ticks > HIDE_TICKS;
         int left = seeking ? HIDE_TICKS + SEEK_TICKS - s.ticks : HIDE_TICKS - s.ticks;
         if (s.ticks % 20 == 1) {
-            player.playNotifySound(ModSounds.TICK.get(), SoundSource.MASTER, 1.0F, (s.ticks / 20) % 2 == 0 ? 1.0F : 0.8F);
+            player.playNotifySound((s.ticks / 20) % 2 == 0 ? ModSounds.TICK.get() : ModSounds.TOCK.get(),
+                    SoundSource.MASTER, 1.0F, 1.0F);
+        }
+        if (s.ticks == HIDE_TICKS + 1) { // time to hide is over: he starts looking
+            player.playNotifySound(ModSounds.BELL.get(), SoundSource.MASTER, 1.0F, 1.0F);
         }
         if (s.ticks % 5 == 0) {
             Net.send(player, new TrapState(seeking ? TrapState.SEEK : TrapState.HIDE, (left + 19) / 20, 0));
@@ -248,8 +271,8 @@ public class Trap {
             s.anchor = null;
             s.grace = 12; // time to react
             s.phaseLeft = s.red ? 40 + player.getRandom().nextInt(40) : 35 + player.getRandom().nextInt(55);
-            player.playNotifySound(s.red ? ModSounds.ROAR.get() : ModSounds.RATTLE.get(), SoundSource.HOSTILE,
-                    s.red ? 0.7F : 1.0F, 1.0F);
+            player.playNotifySound(s.red ? ModSounds.LIGHT_RED.get() : ModSounds.LIGHT_GREEN.get(),
+                    SoundSource.MASTER, 1.0F, 1.0F);
         }
         if (s.deer != null) { // on green it turns its back, on red it stares
             float yaw = s.red ? 180 : 0;
@@ -273,6 +296,95 @@ public class Trap {
         if (s.ticks % 3 == 0) {
             Net.send(player, new TrapState(s.red ? TrapState.RED : TrapState.GREEN, 0, s.strikes));
         }
+    }
+
+    /** It stands while looked at and runs while not; now and then the player has to blink. */
+    private static void tickFire(ServerPlayer player, Session s) {
+        ServerLevel level = player.serverLevel();
+        Vec3 centre = Vec3.atBottomCenterOf(s.start);
+        if (player.position().subtract(centre).horizontalDistance() > 72) {
+            Vec3 in = centre.add(player.position().subtract(centre).normalize().scale(70));
+            player.teleportTo(in.x, FLOOR, in.z);
+        }
+        Vec3 fire = Vec3.atBottomCenterOf(s.fire);
+        if (player.position().subtract(fire).horizontalDistance() < 3.5) {
+            finish(player, "Ты нашёл костёр. Он тебя отпустил...");
+            return;
+        }
+        if (s.ticks % 40 == 1) { // heard from far off
+            level.playSound(null, s.fire, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 4.0F, 1.0F);
+        }
+        if (s.dark > 0) s.dark--;
+        if (s.ticks % 3 == 0) {
+            Net.send(player, new TrapState(s.dark > 0 ? TrapState.BLINK : TrapState.FIRE, 0, 0));
+        }
+        if (s.ticks < 100) return; // a few seconds to look around
+        if (s.deer == null || s.deer.isRemoved()) {
+            MonsterBase deer = HorrorMod.HOUND.get().create(level);
+            Vec3 at = behind(player, 26);
+            deer.moveTo(at.x, at.y, at.z, 0, 0);
+            deer.startScript();
+            level.addFreshEntity(deer);
+            s.deer = deer;
+            deer.playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
+        }
+        MonsterBase deer = s.deer;
+
+        if (--s.blinkIn == 20) { // a warning just before the eyes close
+            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 1.0F);
+        }
+        if (s.blinkIn <= 0) {
+            s.blinkIn = 160 + player.getRandom().nextInt(80);
+            s.dark = 12;
+            Net.send(player, new TrapState(TrapState.BLINK, 0, 0));
+            Vec3 to = player.position().subtract(deer.position());
+            double gap = to.horizontalDistance();
+            double jump = Math.min(4.0, gap - 2.5); // never a kill out of the dark, only very close
+            if (jump > 0) {
+                Vec3 p = deer.position().add(to.x / gap * jump, 0, to.z / gap * jump);
+                if (level.noCollision(deer, deer.getBoundingBox().move(p.subtract(deer.position())))) {
+                    deer.teleportTo(p.x, p.y, p.z);
+                }
+            }
+        }
+
+        if (deer.distanceTo(player) < 1.8) {
+            lose(player);
+            return;
+        }
+        Vec3 middle = deer.position().add(0, deer.getBbHeight() * 0.6, 0);
+        boolean watched = s.dark == 0 && deer.distanceTo(player) < 48
+                && player.getLookAngle().dot(middle.subtract(player.getEyePosition()).normalize()) > 0.5
+                && player.hasLineOfSight(deer);
+        if (watched) {
+            if (!deer.isNoAi()) { // frozen where it is
+                deer.getNavigation().stop();
+                deer.setDeltaMovement(Vec3.ZERO);
+                deer.setNoAi(true);
+            }
+            return;
+        }
+        deer.setNoAi(false);
+        if (deer.distanceTo(player) > 40) { // left too far behind: it turns up again, unseen
+            Vec3 at = behind(player, 24);
+            deer.teleportTo(at.x, at.y, at.z);
+        }
+        if (s.ticks % 5 == 0 || deer.getNavigation().isDone()) {
+            if (deer.distanceTo(player) < 3.5 || !deer.getNavigation().moveTo(player, 1.0)) {
+                deer.getMoveControl().setWantedPosition(player.getX(), player.getY(), player.getZ(), 1.0);
+            }
+        }
+    }
+
+    /** A free spot on the ground somewhere behind the player's back. */
+    private static Vec3 behind(ServerPlayer player, double distance) {
+        Vec3 at = player.position();
+        for (int i = 0; i < 12; i++) {
+            double yaw = Math.toRadians(player.getYRot() + 180 + (player.getRandom().nextDouble() - 0.5) * 100);
+            at = new Vec3(player.getX() - Math.sin(yaw) * distance, FLOOR, player.getZ() + Math.cos(yaw) * distance);
+            if (player.serverLevel().noCollision(HorrorMod.HOUND.get().getAABB(at.x, at.y, at.z))) break;
+        }
+        return at;
     }
 
     /** Killed by it while hiding: the same as losing. */

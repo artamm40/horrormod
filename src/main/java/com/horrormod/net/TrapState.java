@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 
 /** What the screen of a trapped player shows. */
 public record TrapState(int phase, int seconds, int strikes) {
-    public static final int NONE = 0, HIDE = 1, SEEK = 2, GREEN = 3, RED = 4;
+    public static final int NONE = 0, HIDE = 1, SEEK = 2, GREEN = 3, RED = 4, FIRE = 5, BLINK = 6;
 
     void write(FriendlyByteBuf buf) {
         buf.writeByte(phase);

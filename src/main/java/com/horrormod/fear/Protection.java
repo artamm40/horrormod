@@ -9,9 +9,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 
-/** Light is what keeps the deer away. The server and the flame on screen use the same numbers. */
+/** In the light it comes for the player less often. The server and the flame on screen use the same numbers. */
 public class Protection {
-    /** From this light level up (0..15) the deer does not attack. */
+    /** From this light level up (0..15) the player counts as standing in the light. */
     public static final int SAFE = 8;
 
     public static boolean isLit(LivingEntity who) {

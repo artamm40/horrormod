@@ -5,10 +5,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Shapes the ground for the two games. */
+/** Shapes the ground for the games. */
 class Arena {
     private static final BlockState LEAVES = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
     private static final BlockState LOG = Blocks.SPRUCE_LOG.defaultBlockState();
@@ -49,6 +50,18 @@ class Arena {
             spruce(level, start.offset(-5, 0, z), 7);
             spruce(level, start.offset(5, 0, z + 2), 7);
         }
+    }
+
+    /** A tall-smoked campfire in a small clearing; a clear spot to begin from. */
+    static void campfire(ServerLevel level, BlockPos start, BlockPos fire) {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                clear(level, start.offset(x, 0, z), 12);
+                clear(level, fire.offset(x, 0, z), 32);
+            }
+        }
+        set(level, fire.below(), Blocks.HAY_BLOCK.defaultBlockState()); // makes the smoke rise high
+        set(level, fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true));
     }
 
     /** Hiding places all around: thickets to crouch in and fallen trunks to get behind. */

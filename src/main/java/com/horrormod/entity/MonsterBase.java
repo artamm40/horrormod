@@ -7,7 +7,6 @@ import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.block.Torches;
 import net.minecraft.core.BlockPos;
-import com.horrormod.fear.Protection;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -374,12 +373,12 @@ public class MonsterBase extends Monster implements GeoEntity {
         return p.isAlive() && p.level() == level() && !p.isCreative() && !p.isSpectator();
     }
 
-    /** The nearest player it can see: in the dark from far away, at close range even in the light. */
+    /** The nearest player it can see; light does not stop it. */
     private ServerPlayer findPrey() {
         ServerPlayer best = null;
         for (ServerPlayer p : ((ServerLevel) level()).players()) {
             double d = distanceTo(p);
-            if (!huntable(p) || d > SIGHT || (d > 10 && Protection.isLit(p)) || !hasLineOfSight(p)) continue;
+            if (!huntable(p) || d > SIGHT || !hasLineOfSight(p)) continue;
             if (best == null || distanceToSqr(p) < distanceToSqr(best)) best = p;
         }
         return best;

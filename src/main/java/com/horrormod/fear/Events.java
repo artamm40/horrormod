@@ -92,22 +92,23 @@ public class Events {
         int stage = Fear.stage(player);
         if (stage < 2 || !player.serverLevel().isNight() || lure != null || Circle.active(player) || Scares.active(player)) return;
         if (player.tickCount < QUIET_UNTIL.getOrDefault(player.getUUID(), 0)) return;
-        if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(10) != 0) return;
+        // every night, light or not; in the dark much more often
+        boolean dark = !Protection.isLit(player);
+        if (HorrorCommands.nearest(player) != null || player.getRandom().nextInt(dark ? 6 : 14) != 0) return;
 
         // now and then, instead of anything else, it takes the player away
         if (player.getRandom().nextInt(8) == 0 && !player.isCreative() && !player.isSleeping()
-                && com.horrormod.trap.Trap.start(player, player.getRandom().nextBoolean())) {
+                && com.horrormod.trap.Trap.start(player, player.getRandom().nextInt(3))) {
             QUIET_UNTIL.put(player.getUUID(), player.tickCount + 12000);
             return;
         }
 
         // the newest step is picked half of the time, otherwise any unlocked one
         int step = player.getRandom().nextBoolean() ? stage : 2 + player.getRandom().nextInt(stage - 1);
-        boolean dark = !Protection.isLit(player);
         List<BooleanSupplier> options = switch (step) {
             case 2 -> List.<BooleanSupplier>of(() -> Signs.place(player, false));
-            case 3 -> List.<BooleanSupplier>of(() -> dark && lure(player),
-                    () -> dark && HorrorCommands.peek(player, HorrorMod.HOUND.get()),
+            case 3 -> List.<BooleanSupplier>of(() -> lure(player),
+                    () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()),
                     () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
                     () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player));
             case 4 -> List.<BooleanSupplier>of(() -> HorrorCommands.window(player), () -> Scares.roof(player),
@@ -120,6 +121,6 @@ public class Events {
         List<BooleanSupplier> scenes = new ArrayList<>(options);
         Collections.shuffle(scenes, new Random(player.getRandom().nextLong()));
         boolean done = scenes.stream().anyMatch(BooleanSupplier::getAsBoolean); // the first one that can happen
-        if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + 2400); // two minutes of calm
+        if (done) QUIET_UNTIL.put(player.getUUID(), player.tickCount + (dark ? 1800 : 3600)); // calm: longer in the light
     }
 }

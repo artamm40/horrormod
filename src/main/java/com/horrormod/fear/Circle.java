@@ -17,7 +17,6 @@ import java.util.UUID;
 
 /**
  * "The ring": deer call from one side, then another, closer each time, then silence and it charges.
- * Getting into light before the silence ends breaks the ring.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Circle {
@@ -36,9 +35,9 @@ public class Circle {
         return RINGS.containsKey(player.getUUID());
     }
 
-    /** Only closes around somebody standing in the dark. */
+    /** Closes around the player, in the light as well. */
     public static boolean start(ServerPlayer player) {
-        if (active(player) || Protection.isLit(player)) return false;
+        if (active(player)) return false;
         Ring ring = new Ring();
         ring.angle = player.getRandom().nextDouble() * Math.PI * 2;
         RINGS.put(player.getUUID(), ring);
@@ -56,11 +55,6 @@ public class Circle {
             return;
         }
         ring.ticks++;
-        if (ring.ticks % 10 == 0 && Protection.isLit(player)) { // they reached the light
-            level.playSound(null, player.blockPosition(), ModSounds.FLEE.get(), SoundSource.HOSTILE, 1.0F, 0.9F);
-            RINGS.remove(player.getUUID());
-            return;
-        }
         for (int i = 0; i < WHEN.length; i++) {
             if (ring.ticks != WHEN[i]) continue;
             double a = ring.angle + i * 2.4; // never twice from the same side

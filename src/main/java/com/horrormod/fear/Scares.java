@@ -446,7 +446,7 @@ public class Scares {
             return false;
         }
         if (++scene.dark < 3) return false; // a moment in the dark first
-        if (!Protection.isLit(player)) HorrorCommands.charge(player); // a lamp or a torch in hand saves
+        HorrorCommands.charge(player);
         return true;
     }
 }

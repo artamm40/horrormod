@@ -106,5 +106,29 @@
   "sounds": [
    "horrormod:deer/tick1"
   ]
+ },
+ "deer.tock": {
+  "subtitle": "subtitles.horrormod.tock",
+  "sounds": [
+   "horrormod:deer/tock1"
+  ]
+ },
+ "deer.bell": {
+  "subtitle": "subtitles.horrormod.bell",
+  "sounds": [
+   "horrormod:deer/bell1"
+  ]
+ },
+ "deer.light_red": {
+  "subtitle": "subtitles.horrormod.light_red",
+  "sounds": [
+   "horrormod:deer/light_red1"
+  ]
+ },
+ "deer.light_green": {
+  "subtitle": "subtitles.horrormod.light_green",
+  "sounds": [
+   "horrormod:deer/light_green1"
+  ]
  }
 }

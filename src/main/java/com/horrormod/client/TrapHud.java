@@ -11,11 +11,12 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Top centre: the face (green or red) or the hiding timer. Top left: how often they moved on red. */
+/** Top centre: the face (green or red), the campfire or the hiding timer. Top left: how often they moved on red. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class TrapHud {
     private static final ResourceLocation RED = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_red.png");
     private static final ResourceLocation GREEN = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_green.png");
+    private static final ResourceLocation FIRE = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_fire.png");
     private static TrapState state = new TrapState(TrapState.NONE, 0, 0);
     private static long heard;
 
@@ -39,7 +40,12 @@ public class TrapHud {
             if (state.phase() == TrapState.NONE || System.currentTimeMillis() - heard > 3000) return;
             Font font = Minecraft.getInstance().font;
             int centre = width / 2;
-            if (state.phase() == TrapState.HIDE || state.phase() == TrapState.SEEK) {
+            if (state.phase() == TrapState.BLINK) {
+                graphics.fill(0, 0, width, height, 0xFF000000); // the blink
+            } else if (state.phase() == TrapState.FIRE) {
+                graphics.blit(FIRE, centre - 24, 6, 48, 48, 0.0F, 0.0F, 32, 32, 32, 32);
+                big(graphics, font, "Найдите костёр", centre, 58, 1.25F, 0xFFFFA040);
+            } else if (state.phase() == TrapState.HIDE || state.phase() == TrapState.SEEK) {
                 big(graphics, font, "Hide", centre, 8, 2.5F, 0xFFD02020);
                 int s = state.seconds();
                 big(graphics, font, String.format("%d:%02d", s / 60, s % 60), centre, 32, 2.0F,

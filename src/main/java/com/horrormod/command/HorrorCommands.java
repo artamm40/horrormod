@@ -66,7 +66,7 @@ public class HorrorCommands {
                 .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
                 .then(literal("circle").executes(c -> com.horrormod.fear.Circle.start(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно стоять в темноте: ночь и без факела в руке")))
+                        ? 1 : fail(c.getSource(), "Они уже кружат вокруг тебя")))
                 .then(literal("silence").executes(c -> com.horrormod.fear.Scares.silence(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("roof").executes(c -> com.horrormod.fear.Scares.roof(c.getSource().getPlayerOrException())
@@ -102,9 +102,10 @@ public class HorrorCommands {
                 .then(literal("watch").executes(c -> watch(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Перед тобой нет открытого места (22-30 блоков), или Вендиго занят")))
                 .then(literal("trap")
-                        .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextBoolean()))
-                        .then(literal("hide").executes(c -> trap(c, true)))
-                        .then(literal("light").executes(c -> trap(c, false)))
+                        .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextInt(3)))
+                        .then(literal("hide").executes(c -> trap(c, com.horrormod.trap.Trap.HIDE_GAME)))
+                        .then(literal("light").executes(c -> trap(c, com.horrormod.trap.Trap.LIGHT_GAME)))
+                        .then(literal("fire").executes(c -> trap(c, com.horrormod.trap.Trap.FIRE_GAME)))
                         .then(literal("exit").executes(c -> {
                             com.horrormod.trap.Trap.finish(c.getSource().getPlayerOrException(), null);
                             return 1;
@@ -157,9 +158,9 @@ public class HorrorCommands {
         return root;
     }
 
-    private static int trap(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, boolean hide)
+    private static int trap(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, int game)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
-        return com.horrormod.trap.Trap.start(c.getSource().getPlayerOrException(), hide)
+        return com.horrormod.trap.Trap.start(c.getSource().getPlayerOrException(), game)
                 ? 1 : fail(c.getSource(), "Сейчас нельзя: игра уже идёт, Вендиго занят или мир не перезагружен");
     }
 
