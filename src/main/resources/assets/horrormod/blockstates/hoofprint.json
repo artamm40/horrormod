@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "horrormod:block/hoofprint"
+  },
+  "facing=east": {
+   "model": "horrormod:block/hoofprint",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "horrormod:block/hoofprint",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "horrormod:block/hoofprint",
+   "y": 270
+  }
+ }
+}

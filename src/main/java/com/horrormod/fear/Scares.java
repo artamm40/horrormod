@@ -5,6 +5,8 @@ import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.block.Torches;
 import com.horrormod.command.HorrorCommands;
+import com.horrormod.entity.MonsterBase;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,7 +41,7 @@ import java.util.UUID;
 /** Longer scenes: dead silence, steps on the roof, the torches going out. One at a time per player. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Scares {
-    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS }
+    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE }
 
     private static final int SILENCE_TICKS = 400;
 
@@ -50,6 +52,9 @@ public class Scares {
         double angle;
         BlockPos door;
         List<BlockPos> doors;
+        MonsterBase deer;
+        int seen;
+        List<Animal> animals;
     }
 
     private static final Map<UUID, Scene> SCENES = new HashMap<>();
@@ -272,6 +277,85 @@ public class Scares {
         return true;
     }
 
+    /** A line of prints that comes out of the wood and ends close to the player. No scene: they just appear. */
+    public static boolean tracks(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        int placed = 0;
+        for (int tryNo = 0; tryNo < 6 && placed < 6; tryNo++) {
+            double a = player.getRandom().nextDouble() * Math.PI * 2;
+            double ox = Math.cos(a), oz = Math.sin(a);
+            Direction toward = Direction.getNearest(-ox, 0, -oz);
+            for (int i = 0; i < 16; i++) {
+                double r = 3 + i * 1.3, side = i % 2 == 0 ? 0.45 : -0.45;
+                double x = player.getX() + ox * r - oz * side, z = player.getZ() + oz * r + ox * side;
+                for (int dy = 3; dy >= -5; dy--) {
+                    BlockPos p = BlockPos.containing(x, player.getY() + dy, z);
+                    BlockState there = level.getBlockState(p);
+                    if (!(there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty())) continue;
+                    BlockState print = HorrorMod.HOOFPRINT.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, toward);
+                    if (!print.canSurvive(level, p)) continue;
+                    level.setBlock(p, print, 3);
+                    placed++;
+                    break;
+                }
+            }
+        }
+        if (placed == 0) return false;
+        sound(player, player.getX(), player.getY(), player.getZ(), ModSounds.RATTLE.get(), 0.8F, 0.7F);
+        return true;
+    }
+
+    /** It copies the sounds a friend would make somewhere behind the player. */
+    public static boolean mimic(ServerPlayer player) {
+        return begin(player, Kind.MIMIC);
+    }
+
+    private static boolean tickMimic(ServerPlayer player, Scene scene) {
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        if (scene.ticks == 1) scene.angle = Math.atan2(-look.z, -look.x);
+        double x = player.getX() + Math.cos(scene.angle) * 7, z = player.getZ() + Math.sin(scene.angle) * 7;
+        double y = player.getY() + 1;
+        int t = scene.ticks;
+        if (t == 10) sound(player, x, y, z, SoundEvents.WOODEN_DOOR_OPEN, 1.2F, 1.0F);
+        if (t == 50) sound(player, x, y, z, SoundEvents.CHEST_OPEN, 1.2F, 1.0F);
+        if (t > 90 && t < 140 && t % 5 == 0) sound(player, x, y, z, SoundEvents.STONE_HIT, 1.2F, 0.8F);
+        if (t == 142) sound(player, x, y, z, SoundEvents.STONE_BREAK, 1.2F, 0.8F);
+        if (t > 170 && t < 200 && t % 6 == 0) sound(player, x, y, z, SoundEvents.GENERIC_EAT, 1.3F, 0.7F);
+        if (t == 230) sound(player, x, y, z, SoundEvents.PLAYER_HURT, 1.3F, 0.6F); // the voice is not quite right
+        if (t < 260) return false;
+        sound(player, x, y, z, ModSounds.RATTLE.get(), 1.4F, 0.8F);
+        return true;
+    }
+
+    /** Every animal stops and stares at the same spot in the trees. */
+    public static boolean stare(ServerPlayer player) {
+        List<Animal> animals = player.serverLevel().getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(20));
+        if (animals.size() < 2 || !begin(player, Kind.STARE)) return false;
+        SCENES.get(player.getUUID()).animals = animals;
+        return true;
+    }
+
+    private static boolean tickStare(ServerPlayer player, Scene scene) {
+        double x = player.getX() + Math.cos(scene.angle) * 30, z = player.getZ() + Math.sin(scene.angle) * 30;
+        for (Animal animal : scene.animals) {
+            if (!animal.isAlive()) continue;
+            animal.getNavigation().stop();
+            float yaw = (float) Math.toDegrees(Math.atan2(z - animal.getZ(), x - animal.getX())) - 90;
+            animal.setYRot(yaw);
+            animal.setYBodyRot(yaw);
+            animal.setYHeadRot(yaw);
+            animal.getLookControl().setLookAt(x, animal.getEyeY(), z);
+        }
+        if (scene.ticks == 100) sound(player, x, player.getEyeY(), z, ModSounds.FAR.get(), 4.0F, 0.6F);
+        if (scene.ticks < 180) return false;
+        for (Animal animal : scene.animals) { // and then they run
+            Vec3 away = DefaultRandomPos.getPosAway(animal, 16, 7, new Vec3(x, animal.getY(), z));
+            if (away != null) animal.getNavigation().moveTo(away.x, away.y, away.z, 1.8);
+        }
+        return true;
+    }
+
     private static boolean tickSteps(ServerPlayer player, Scene scene) {
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         if (scene.ticks == 1) scene.angle = Math.atan2(look.z, look.x); // where they were looking
@@ -318,12 +402,39 @@ public class Scares {
     }
 
     private static boolean tickNightmare(ServerPlayer player, Scene scene) {
+        ServerLevel level = player.serverLevel();
         if (scene.ticks % 14 == 1) heart(player, 1.5F);
-        if (scene.ticks == 30 || scene.ticks == 40 || scene.ticks == 50) {
-            sound(player, player.getX() + 3, player.getY(), player.getZ(), SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8F, 0.55F);
+        if (scene.ticks == 5) {
+            for (BlockPos p : doorsAround(player, 8)) {
+                BlockState state = level.getBlockState(p);
+                if (state.getBlock() instanceof DoorBlock door) door.setOpen(null, level, state, p, true);
+            }
         }
-        if (scene.ticks == 80) sound(player, player.getX(), player.getEyeY(), player.getZ(), ModSounds.RATTLE.get(), 1.5F, 0.7F);
-        return scene.ticks > 100;
+        if (scene.ticks % 8 == 0 && scene.ticks <= 40) {
+            BlockPos torch = Torches.find(level, player.blockPosition(), 10, 4, true);
+            if (torch != null) Torches.snuff(level, torch);
+        }
+        if (scene.ticks == 45) {
+            scene.deer = HorrorCommands.stand(player);
+            if (scene.deer != null) sound(player, scene.deer.getX(), scene.deer.getY(), scene.deer.getZ(),
+                    ModSounds.RATTLE.get(), 1.2F, 0.7F);
+        }
+        MonsterBase deer = scene.deer;
+        if (deer == null) return scene.ticks > 100;
+        if (deer.isRemoved()) return true;
+        deer.lookAt(player, 30, 30);
+        deer.setYBodyRot(deer.getYRot());
+        deer.setYHeadRot(deer.getYRot());
+        Vec3 to = deer.getEyePosition().subtract(player.getEyePosition()).normalize();
+        if (player.getLookAngle().dot(to) > 0.7) scene.seen++;
+        boolean close = deer.distanceTo(player) < 2.5;
+        if (close || scene.seen > 50 || scene.ticks > 240) {
+            deer.discard();
+            if (close) HorrorCommands.charge(player); // walking up to it was a mistake
+            else heart(player, 2.0F);
+            return true;
+        }
+        return false;
     }
 
     private static boolean tickScratch(ServerPlayer player, Scene scene) {
@@ -376,7 +487,7 @@ public class Scares {
         Scene scene = SCENES.get(player.getUUID());
         if (scene == null) return;
         if (!player.isAlive() || player.isSpectator()) {
-            SCENES.remove(player.getUUID());
+            drop(player.getUUID());
             return;
         }
         scene.ticks++;
@@ -397,8 +508,20 @@ public class Scares {
             case NIGHTMARE -> tickNightmare(player, scene);
             case SCRATCH -> tickScratch(player, scene);
             case GLASS -> tickGlass(player, scene);
+            case MIMIC -> tickMimic(player, scene);
+            case STARE -> tickStare(player, scene);
         };
         if (over) SCENES.remove(player.getUUID());
+    }
+
+    private static void drop(UUID player) {
+        Scene scene = SCENES.remove(player);
+        if (scene != null && scene.deer != null) scene.deer.discard();
+    }
+
+    @SubscribeEvent
+    public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        drop(event.getEntity().getUUID());
     }
 
     private static boolean tickSilence(ServerPlayer player, Scene scene) {

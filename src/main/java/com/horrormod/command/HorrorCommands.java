@@ -110,6 +110,12 @@ public class HorrorCommands {
                             com.horrormod.trap.Trap.finish(c.getSource().getPlayerOrException(), null);
                             return 1;
                         })))
+                .then(literal("tracks").executes(c -> com.horrormod.fear.Scares.tracks(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Вокруг негде оставить следы")))
+                .then(literal("mimic").executes(c -> com.horrormod.fear.Scares.mimic(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                .then(literal("stare").executes(c -> com.horrormod.fear.Scares.stare(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Рядом нужно хотя бы два животных, и чтобы не шёл другой ивент")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -187,6 +193,29 @@ public class HorrorCommands {
         m.setYHeadRot(yaw);
         level.addFreshEntity(m);
         return m;
+    }
+
+    /** It simply stands a few steps away, where the player can see it. Null if there is no room. */
+    public static MonsterBase stand(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        for (int i = 0; i < 60; i++) {
+            double a = player.getRandom().nextDouble() * Math.PI * 2, r = 4 + player.getRandom().nextDouble() * 5;
+            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 0.5,
+                    player.getZ() + Math.sin(a) * r);
+            Vec3 spot = Vec3.atBottomCenterOf(p);
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
+            if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+            if (level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(), spot.add(0, 1.6, 0),
+                    net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE,
+                    player)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+            MonsterBase m = place(player, type, spot, player.position().subtract(spot).normalize());
+            if (m == null) return null;
+            m.startScript();
+            m.setNoAi(true);
+            return m;
+        }
+        return null;
     }
 
     /** Finds a tree trunk in front of the player and puts the monster behind it. */
