@@ -116,6 +116,14 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("stare").executes(c -> com.horrormod.fear.Scares.stare(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Рядом нужно хотя бы два животных, и чтобы не шёл другой ивент")))
+                .then(literal("dash").executes(c -> com.horrormod.fear.Scares.dash(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нет места, чтобы он пробежал, или идёт другой ивент")))
+                .then(literal("breath").executes(c -> com.horrormod.fear.Scares.breath(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                .then(literal("knocks").executes(c -> com.horrormod.fear.Scares.knocks(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                .then(literal("blackout").executes(c -> com.horrormod.fear.Scares.blackout(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -193,6 +201,40 @@ public class HorrorCommands {
         m.setYHeadRot(yaw);
         level.addFreshEntity(m);
         return m;
+    }
+
+    /** Puts it off to one side ahead of the player and sends it running to the other side. */
+    public static MonsterBase runner(ServerPlayer player, com.horrormod.fear.Scares.Scene scene) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        Vec3 side = new Vec3(-look.z, 0, look.x).scale(player.getRandom().nextBoolean() ? 1 : -1);
+        for (int distance = 16; distance >= 8; distance -= 2) {
+            Vec3 ahead = player.position().add(look.scale(distance));
+            Vec3 from = ground(level, type, ahead.add(side.scale(9)), player.getY());
+            Vec3 to = ground(level, type, ahead.subtract(side.scale(9)), player.getY());
+            if (from == null || to == null) continue;
+            MonsterBase m = place(player, type, from, to.subtract(from).normalize());
+            if (m == null) return null;
+            m.startScript();
+            if (!m.getNavigation().moveTo(to.x, to.y, to.z, 1.5)) {
+                m.discard();
+                continue;
+            }
+            scene.deer = m;
+            return m;
+        }
+        return null;
+    }
+
+    private static Vec3 ground(ServerLevel level, EntityType<MonsterBase> type, Vec3 at, double y) {
+        for (int dy = 4; dy >= -4; dy--) {
+            BlockPos p = BlockPos.containing(at.x, y + dy, at.z);
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
+            Vec3 spot = Vec3.atBottomCenterOf(p);
+            if (level.noCollision(type.getDimensions().makeBoundingBox(spot))) return spot;
+        }
+        return null;
     }
 
     /** It simply stands a few steps away, where the player can see it. Null if there is no room. */

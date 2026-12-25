@@ -41,18 +41,18 @@ import java.util.UUID;
 /** Longer scenes: dead silence, steps on the roof, the torches going out. One at a time per player. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Scares {
-    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE }
+    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT }
 
     private static final int SILENCE_TICKS = 400;
 
-    private static class Scene {
+    public static class Scene {
         Kind kind;
         int ticks;
         int dark;
         double angle;
         BlockPos door;
         List<BlockPos> doors;
-        MonsterBase deer;
+        public MonsterBase deer;
         int seen;
         List<Animal> animals;
     }
@@ -356,6 +356,80 @@ public class Scares {
         return true;
     }
 
+    /** Something runs across the way ahead and is gone. */
+    public static boolean dash(ServerPlayer player) {
+        if (!begin(player, Kind.DASH)) return false;
+        if (HorrorCommands.runner(player, SCENES.get(player.getUUID())) == null) {
+            SCENES.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean tickDash(ServerPlayer player, Scene scene) {
+        MonsterBase deer = scene.deer;
+        if (deer == null || deer.isRemoved()) return true;
+        if (scene.ticks == 2) sound(player, deer.getX(), deer.getY(), deer.getZ(), SoundEvents.SWEET_BERRY_BUSH_BREAK, 2.0F, 0.6F);
+        if (scene.ticks < 70 && (scene.ticks < 10 || !deer.getNavigation().isDone())) return false;
+        deer.discard();
+        return true;
+    }
+
+    /** Heavy breathing at the very back of the neck. */
+    public static boolean breath(ServerPlayer player) {
+        return begin(player, Kind.BREATH);
+    }
+
+    private static boolean tickBreath(ServerPlayer player, Scene scene) {
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        if (scene.ticks == 1) scene.angle = Math.atan2(look.z, look.x);
+        double x = player.getX() - Math.cos(scene.angle) * 1.2, z = player.getZ() - Math.sin(scene.angle) * 1.2;
+        boolean turned = look.x * Math.cos(scene.angle) + look.z * Math.sin(scene.angle) < -0.2;
+        if (turned) { // only a cold puff where it was
+            player.serverLevel().sendParticles(ParticleTypes.CLOUD, x, player.getEyeY(), z, 10, 0.2, 0.2, 0.2, 0.01);
+            heart(player, 1.5F);
+            return true;
+        }
+        if (scene.ticks % 35 == 5) sound(player, x, player.getEyeY(), z, SoundEvents.WARDEN_SNIFF, 0.8F, 0.6F);
+        return scene.ticks > 200;
+    }
+
+    /** Knocking on wood from the trees, answered from another side, closer every time. */
+    public static boolean knocks(ServerPlayer player) {
+        return begin(player, Kind.KNOCKS);
+    }
+
+    private static boolean tickKnocks(ServerPlayer player, Scene scene) {
+        int round = scene.ticks / 50, t = scene.ticks % 50;
+        if (t == 5 || t == 12 || round % 2 == 1 && t == 19) {
+            double a = scene.angle + round * 2.2, r = Math.max(5, 30 - round * 5);
+            sound(player, player.getX() + Math.cos(a) * r, player.getY() + 1, player.getZ() + Math.sin(a) * r,
+                    SoundEvents.WOOD_HIT, 3.0F, 0.6F);
+        }
+        return round >= 6;
+    }
+
+    /** Sight fails for a moment. When it comes back, it is standing there. */
+    public static boolean blackout(ServerPlayer player) {
+        if (!begin(player, Kind.BLACKOUT)) return false;
+        player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 70, 0, false, false, true));
+        return true;
+    }
+
+    private static boolean tickBlackout(ServerPlayer player, Scene scene) {
+        if (scene.ticks % 18 == 1 && scene.ticks < 70) heart(player, 2.0F);
+        if (scene.ticks == 40) scene.deer = HorrorCommands.stand(player);
+        MonsterBase deer = scene.deer;
+        if (deer != null && !deer.isRemoved()) {
+            deer.lookAt(player, 30, 30);
+            deer.setYBodyRot(deer.getYRot());
+            deer.setYHeadRot(deer.getYRot());
+        }
+        if (scene.ticks < 110) return false;
+        if (deer != null) deer.discard();
+        return true;
+    }
+
     private static boolean tickSteps(ServerPlayer player, Scene scene) {
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         if (scene.ticks == 1) scene.angle = Math.atan2(look.z, look.x); // where they were looking
@@ -510,6 +584,10 @@ public class Scares {
             case GLASS -> tickGlass(player, scene);
             case MIMIC -> tickMimic(player, scene);
             case STARE -> tickStare(player, scene);
+            case DASH -> tickDash(player, scene);
+            case BREATH -> tickBreath(player, scene);
+            case KNOCKS -> tickKnocks(player, scene);
+            case BLACKOUT -> tickBlackout(player, scene);
         };
         if (over) SCENES.remove(player.getUUID());
     }

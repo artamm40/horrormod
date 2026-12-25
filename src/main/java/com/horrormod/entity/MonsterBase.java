@@ -470,7 +470,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 getNavigation().stop();
                 getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), SPEED);
                 if (horizontalCollision && onGround()) getJumpControl().jump();
-            } else if (tickCount % 5 == 0 || getNavigation().isDone()) {
+            } else if (tickCount % (getNavigation().isDone() ? 10 : 5) == 0) { // a path is costly
                 if (!getNavigation().moveTo(prey, SPEED)) {
                     getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), SPEED);
                 }

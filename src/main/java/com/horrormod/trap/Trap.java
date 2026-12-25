@@ -362,7 +362,7 @@ public class Trap {
             Vec3 at = behind(player, s.arena, 24);
             deer.teleportTo(at.x, at.y, at.z);
         }
-        if (s.ticks % 5 == 0 || deer.getNavigation().isDone()) {
+        if (s.ticks % 10 == 0) {
             if (deer.distanceTo(player) < 3.5 || !deer.getNavigation().moveTo(player, 1.0)) {
                 deer.getMoveControl().setWantedPosition(player.getX(), player.getY(), player.getZ(), 1.0);
             }
@@ -415,6 +415,14 @@ public class Trap {
     @SubscribeEvent
     public static void placing(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof Player p && inTrap(p) && !p.isCreative()) event.setCanceled(true);
+    }
+
+    /** Stops the game from even trying to spawn animals and monsters there. */
+    @SubscribeEvent
+    public static void spawning(net.minecraftforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
+        if (event.getLevel().getLevel().dimension() == DIMENSION) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+        }
     }
 
     /** Nothing else lives there. */

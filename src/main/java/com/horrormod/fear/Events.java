@@ -111,7 +111,9 @@ public class Events {
                     () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()),
                     () -> Scares.silence(player), () -> Scares.eyes(player), () -> Scares.panic(player),
                     () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
-                    () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player));
+                    () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
+                    () -> Scares.dash(player), () -> Scares.breath(player), () -> Scares.knocks(player),
+                    () -> Scares.blackout(player));
             case 4 -> List.<BooleanSupplier>of(() -> HorrorCommands.window(player), () -> Scares.roof(player),
                     () -> Scares.lights(player), () -> Circle.start(player), () -> Scares.knock(player),
                     () -> Scares.slam(player), () -> Scares.dark(player), () -> HorrorCommands.watch(player),
