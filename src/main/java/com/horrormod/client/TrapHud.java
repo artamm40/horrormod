@@ -11,7 +11,7 @@ import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Top centre: the face (green or red), the campfire or the hiding timer. Top left: how often they moved on red. */
+/** Top centre: the face (green or red), the campfire or the hiding timer. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class TrapHud {
     private static final ResourceLocation RED = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_red.png");
@@ -52,9 +52,7 @@ public class TrapHud {
                         state.phase() == TrapState.HIDE ? 0xFFFFFFFF : 0xFFFF6060);
             } else {
                 graphics.blit(state.phase() == TrapState.RED ? RED : GREEN, centre - 24, 6, 48, 48,
-                        0.0F, 0.0F, 64, 64, 64, 64);
-                big(graphics, font, state.strikes() + "/3", 22, 8, 2.0F,
-                        state.strikes() == 0 ? 0xFFFFFFFF : 0xFFFF4040);
+                        0.0F, 0.0F, 32, 32, 32, 32);
             }
         });
     }

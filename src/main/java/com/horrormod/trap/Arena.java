@@ -6,91 +6,232 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** Shapes the ground for the games. */
+/** A wild taiga for one game: hills and hollows, mixed ground, undergrowth, stones and spruces. */
 class Arena {
+    private static final int FLOOR = 64;                 // the level the flat world is at
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final BlockState LEAVES = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
     private static final BlockState LOG = Blocks.SPRUCE_LOG.defaultBlockState();
 
-    private static void set(ServerLevel level, BlockPos p, BlockState state) {
-        level.setBlock(p, state, Block.UPDATE_CLIENTS);
+    private final ServerLevel level;
+    private final BlockPos start;
+    private final RandomSource random;
+    private final long seed;
+    private boolean path; // the path is level from side to side
+
+    Arena(ServerLevel level, BlockPos start, RandomSource random) {
+        this.level = level;
+        this.start = start;
+        this.random = random;
+        this.seed = start.asLong();
     }
 
-    private static void clear(ServerLevel level, BlockPos p, int height) {
-        for (int y = 0; y < height; y++) {
-            if (!level.getBlockState(p.above(y)).isAir()) set(level, p.above(y), Blocks.AIR.defaultBlockState());
+    // ---- the shape of the land
+
+    private double lattice(int x, int z, long salt) {
+        long h = (x * 341873128712L) ^ (z * 132897987541L) ^ seed ^ salt;
+        h = (h ^ (h >>> 27)) * 0x3C79AC492BA7B653L;
+        return ((h >>> 33) & 0xFFFF) / 65535.0;
+    }
+
+    /** Smooth noise, 0..1. */
+    private double noise(int x, int z, int size, long salt) {
+        int gx = Math.floorDiv(x, size), gz = Math.floorDiv(z, size);
+        double fx = Math.floorMod(x, size) / (double) size, fz = Math.floorMod(z, size) / (double) size;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        double a = lattice(gx, gz, salt) * (1 - fx) + lattice(gx + 1, gz, salt) * fx;
+        double b = lattice(gx, gz + 1, salt) * (1 - fx) + lattice(gx + 1, gz + 1, salt) * fx;
+        return a * (1 - fz) + b * fz;
+    }
+
+    /** Where feet stand in this column. */
+    int ground(int x, int z) {
+        if (path && Math.abs(x - start.getX()) <= 3) x = start.getX();
+        double h = (noise(x, z, 14, 1) - 0.5) * 7.0 + (noise(x, z, 6, 2) - 0.5) * 1.4;
+        return FLOOR + (int) Math.round(Math.max(-3, Math.min(4, h)));
+    }
+
+    int ground(double x, double z) {
+        return ground((int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    private void set(BlockPos p, BlockState state) {
+        level.setBlock(p, state, FLAGS);
+    }
+
+    private BlockState soil(int x, int z) {
+        double a = noise(x, z, 7, 3) + (lattice(x, z, 4) - 0.5) * 0.3;
+        if (a < 0.28) return Blocks.COARSE_DIRT.defaultBlockState();
+        if (a < 0.48) return Blocks.PODZOL.defaultBlockState();
+        if (a < 0.70) return Blocks.GRASS_BLOCK.defaultBlockState();
+        if (a < 0.80) return Blocks.MOSS_BLOCK.defaultBlockState();
+        return lattice(x, z, 5) < 0.6 ? Blocks.ROOTED_DIRT.defaultBlockState() : Blocks.PODZOL.defaultBlockState();
+    }
+
+    /** Lays the ground of one column and wipes whatever stood there. */
+    private void column(int x, int z) {
+        int feet = ground(x, z);
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = FLOOR - 5; y < FLOOR + 24; y++) {
+            p.set(x, y, z);
+            BlockState want = y >= feet ? Blocks.AIR.defaultBlockState()
+                    : y == feet - 1 ? soil(x, z) : Blocks.DIRT.defaultBlockState();
+            if (level.getBlockState(p) != want) set(p, want);
         }
     }
 
-    private static void spruce(ServerLevel level, BlockPos foot, int height) {
+    private void tall(BlockPos p, Block plant) {
+        set(p, plant.defaultBlockState());
+        set(p.above(), plant.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+    }
+
+    /** Grass, ferns, mushrooms, dead bushes, moss. */
+    private void plant(int x, int z) {
+        BlockPos p = new BlockPos(x, ground(x, z), z);
+        if (!level.getBlockState(p).isAir()) return;
+        BlockState under = level.getBlockState(p.below());
+        boolean green = under.is(Blocks.GRASS_BLOCK) || under.is(Blocks.PODZOL) || under.is(Blocks.MOSS_BLOCK);
+        float r = random.nextFloat();
+        if (green) {
+            if (r < 0.14F) set(p, Blocks.FERN.defaultBlockState());
+            else if (r < 0.25F) set(p, Blocks.GRASS.defaultBlockState());
+            else if (r < 0.29F) tall(p, Blocks.LARGE_FERN);
+            else if (r < 0.31F) tall(p, Blocks.TALL_GRASS);
+            else if (r < 0.325F) set(p, Blocks.BROWN_MUSHROOM.defaultBlockState());
+            else if (r < 0.332F) set(p, Blocks.RED_MUSHROOM.defaultBlockState());
+            else if (r < 0.345F) set(p, Blocks.AZALEA.defaultBlockState());
+            else if (r < 0.40F) set(p, Blocks.MOSS_CARPET.defaultBlockState());
+        } else if (r < 0.06F) {
+            set(p, Blocks.DEAD_BUSH.defaultBlockState());
+        }
+    }
+
+    private void spruce(BlockPos foot, int height) {
         for (int y = 2; y <= height + 1; y++) {
-            int r = y > height - 1 ? 0 : y % 2 == 0 ? 2 : 1;
+            int r = y > height - 1 ? 0 : y % 2 == 0 ? (y < height / 2 ? 3 : 2) : 1;
             for (int dx = -r; dx <= r; dx++) {
                 for (int dz = -r; dz <= r; dz++) {
                     if (Math.abs(dx) + Math.abs(dz) <= r && level.getBlockState(foot.offset(dx, y, dz)).isAir()) {
-                        set(level, foot.offset(dx, y, dz), LEAVES);
+                        set(foot.offset(dx, y, dz), LEAVES);
                     }
                 }
             }
         }
-        for (int y = 0; y < height; y++) set(level, foot.above(y), LOG);
+        for (int y = 0; y < height; y++) set(foot.above(y), LOG);
     }
 
-    /** A straight path through the trees, towards +Z. */
-    static void path(ServerLevel level, BlockPos start, int length) {
-        for (int z = -3; z <= length + 5; z++) {
-            for (int x = -3; x <= 3; x++) {
-                clear(level, start.offset(x, 0, z), 16);
-                if (Math.abs(x) <= 1) set(level, start.offset(x, -1, z), Blocks.DIRT_PATH.defaultBlockState());
-            }
-        }
-        for (int z = -2; z <= length + 4; z += 4) {
-            spruce(level, start.offset(-5, 0, z), 7);
-            spruce(level, start.offset(5, 0, z + 2), 7);
+    private BlockPos at(int x, int z) {
+        return new BlockPos(x, ground(x, z), z);
+    }
+
+    private void boulder(int x, int z) {
+        BlockState stone = (random.nextBoolean() ? Blocks.MOSSY_COBBLESTONE : Blocks.COBBLESTONE).defaultBlockState();
+        set(at(x, z), stone);
+        set(at(x + 1, z), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+        if (random.nextBoolean()) set(at(x, z + 1), stone);
+        if (random.nextInt(3) == 0) set(at(x, z).above(), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+    }
+
+    private void trunk(int x, int z, int length, int height) {
+        boolean alongX = random.nextBoolean();
+        for (int k = 0; k < length; k++) {
+            int cx = alongX ? x + k : x, cz = alongX ? z : z + k;
+            for (int y = 0; y < height; y++) set(at(cx, cz).above(y), LOG.setValue(
+                    net.minecraft.world.level.block.RotatedPillarBlock.AXIS,
+                    alongX ? net.minecraft.core.Direction.Axis.X : net.minecraft.core.Direction.Axis.Z));
         }
     }
 
-    /** A tall-smoked campfire in a small clearing; a clear spot to begin from. */
-    static void campfire(ServerLevel level, BlockPos start, BlockPos fire) {
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                clear(level, start.offset(x, 0, z), 12);
-                clear(level, fire.offset(x, 0, z), 32);
+    private interface Area {
+        boolean free(int x, int z);
+    }
+
+    /** Ground over the whole rectangle, then trees, stones, stumps and plants where `free` allows. */
+    private void wild(int x0, int z0, int x1, int z1, Area inside, Area free) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if (inside.free(x, z)) column(x, z);
             }
         }
-        set(level, fire.below(), Blocks.HAY_BLOCK.defaultBlockState()); // makes the smoke rise high
-        set(level, fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true));
+        for (int cx = x0; cx <= x1; cx += 5) {
+            for (int cz = z0; cz <= z1; cz += 5) {
+                int x = cx + random.nextInt(4), z = cz + random.nextInt(4);
+                if (!inside.free(x, z) || !free.free(x, z)) continue;
+                float r = random.nextFloat();
+                if (r < 0.55F) spruce(at(x, z), 7 + random.nextInt(6));
+                else if (r < 0.61F) boulder(x, z);
+                else if (r < 0.65F) set(at(x, z), LOG);                       // stump
+                else if (r < 0.68F) trunk(x, z, 3 + random.nextInt(3), 1);
+            }
+        }
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                if (inside.free(x, z) && (!path || Math.abs(x - start.getX()) > 1)) plant(x, z);
+            }
+        }
+    }
+
+    private static boolean near(int x, int z, BlockPos p, int r) {
+        return (x - p.getX()) * (x - p.getX()) + (z - p.getZ()) * (z - p.getZ()) <= r * r;
+    }
+
+    private void round(int radius, Area free) {
+        wild(start.getX() - radius, start.getZ() - radius, start.getX() + radius, start.getZ() + radius,
+                (x, z) -> near(x, z, start, radius), free);
+    }
+
+    // ---- the three games
+
+    /** A long trodden path through the wild wood, towards +Z. */
+    void path(int length) {
+        path = true;
+        int sx = start.getX(), sz = start.getZ();
+        wild(sx - 22, sz - 10, sx + 22, sz + length + 14, (x, z) -> true, (x, z) -> Math.abs(x - sx) > 6);
+        for (int z = sz - 3; z <= sz + length + 4; z++) {
+            for (int x = sx - 1; x <= sx + 1; x++) set(at(x, z).below(), Blocks.DIRT_PATH.defaultBlockState());
+        }
+        for (int z = sz - 2; z <= sz + length + 4; z += 5) { // the wall of trees beside it
+            spruce(at(sx - 5 - random.nextInt(2), z), 8 + random.nextInt(4));
+            spruce(at(sx + 5 + random.nextInt(2), z + 2), 8 + random.nextInt(4));
+        }
+    }
+
+    /** A tall-smoked campfire far off in the wood. */
+    void campfire(BlockPos fire) {
+        round(68, (x, z) -> !near(x, z, start, 4) && !near(x, z, fire, 5));
+        BlockPos foot = at(fire.getX(), fire.getZ());
+        set(foot.below(), Blocks.HAY_BLOCK.defaultBlockState()); // makes the smoke rise high
+        set(foot, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true));
     }
 
     /** Hiding places all around: thickets to crouch in and fallen trunks to get behind. */
-    static void hiding(ServerLevel level, BlockPos start, RandomSource random) {
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) clear(level, start.offset(x, 0, z), 12);
-        }
-        for (int i = 0; i < 46; i++) {
+    void hiding() {
+        round(40, (x, z) -> !near(x, z, start, 4));
+        for (int i = 0; i < 40; i++) {
             double a = random.nextDouble() * Math.PI * 2, r = 6 + random.nextDouble() * 24;
-            BlockPos p = start.offset((int) (Math.cos(a) * r), 0, (int) (Math.sin(a) * r));
-            if (i % 3 == 0) { // fallen trunk, two high
-                boolean alongX = random.nextBoolean();
-                for (int k = -2; k <= 2; k++) {
-                    for (int y = 0; y < 2; y++) set(level, p.offset(alongX ? k : 0, y, alongX ? 0 : k), LOG);
-                }
-            } else {          // a ring of leaves with one gap to slip in through
-                int gap = random.nextInt(4);
-                int[][] sides = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
-                clear(level, p, 3);
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        boolean opening = dx == sides[gap][0] && dz == sides[gap][1];
-                        if (dx == 0 && dz == 0 || opening) continue;
-                        set(level, p.offset(dx, 0, dz), LEAVES);
-                        set(level, p.offset(dx, 1, dz), LEAVES);
-                    }
-                }
-                set(level, p.above(2), LEAVES);
+            int px = start.getX() + (int) (Math.cos(a) * r), pz = start.getZ() + (int) (Math.sin(a) * r);
+            if (i % 3 == 0) {
+                trunk(px, pz, 5, 2);
+                continue;
             }
+            int gap = random.nextInt(4); // a ring of leaves with one gap to slip in through
+            int[][] sides = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+            BlockPos p = at(px, pz);
+            for (int y = 0; y < 3; y++) set(p.above(y), Blocks.AIR.defaultBlockState());
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    boolean opening = dx == sides[gap][0] && dz == sides[gap][1];
+                    if (dx == 0 && dz == 0 || opening) continue;
+                    for (int y = -1; y <= 1; y++) set(p.offset(dx, y, dz), LEAVES);
+                }
+            }
+            set(p.above(2), LEAVES);
         }
     }
 }

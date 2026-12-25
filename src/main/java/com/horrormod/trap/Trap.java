@@ -47,7 +47,7 @@ public class Trap {
     public static final ResourceKey<Level> DIMENSION =
             ResourceKey.create(Registries.DIMENSION, new ResourceLocation(HorrorMod.ID, "trap"));
     private static final int FLOOR = 64;            // where the player stands on the flat world
-    private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 60;
+    private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 180;
     public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
     private static final int FIRE_AWAY = 55;
     private static final String BACK = "HorrorTrapBack";
@@ -60,14 +60,14 @@ public class Trap {
         UUID player;
         int game;                  // which of the three
         BlockPos start;
+        Arena arena;
         MonsterBase deer;
         int ticks;
         // hide and seek
         int unseen;
         // red light, green light
         boolean red;
-        int phaseLeft = 80, grace, strikes;
-        boolean struck;
+        int phaseLeft = 80, grace;
         Vec3 anchor;
         // don't blink
         BlockPos fire;
@@ -97,17 +97,19 @@ public class Trap {
         s.game = game;
         s.start = new BlockPos(player.getRandom().nextInt(200000) - 100000, FLOOR,
                 player.getRandom().nextInt(200000) - 100000);
+        s.arena = new Arena(level, s.start, player.getRandom());
         if (game == HIDE_GAME) {
-            Arena.hiding(level, s.start, player.getRandom());
+            s.arena.hiding();
         } else if (game == LIGHT_GAME) {
-            Arena.path(level, s.start, PATH);
+            s.arena.path(PATH);
         } else {
             double a = player.getRandom().nextDouble() * Math.PI * 2;
             s.fire = s.start.offset((int) (Math.cos(a) * FIRE_AWAY), 0, (int) (Math.sin(a) * FIRE_AWAY));
-            Arena.campfire(level, s.start, s.fire);
+            s.arena.campfire(s.fire);
         }
         player.stopRiding();
-        player.teleportTo(level, s.start.getX() + 0.5, FLOOR, s.start.getZ() + 0.5, 0, 0); // facing +Z
+        player.teleportTo(level, s.start.getX() + 0.5,
+                s.arena.ground(s.start.getX(), s.start.getZ()), s.start.getZ() + 0.5, 0, 0); // facing +Z
         player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.7F);
         session = s;
         if (game == HIDE_GAME) {
@@ -122,7 +124,8 @@ public class Trap {
 
     private static void spawnAtEnd(ServerLevel level, Session s) {
         MonsterBase deer = HorrorMod.HOUND.get().create(level);
-        deer.moveTo(s.start.getX() + 0.5, FLOOR, s.start.getZ() + PATH + 2.5, 180, 0);
+        int z = s.start.getZ() + 35;
+        deer.moveTo(s.start.getX() + 0.5, s.arena.ground(s.start.getX(), z), z + 0.5, 180, 0);
         deer.startScript();
         deer.setNoAi(true);
         level.addFreshEntity(deer);
@@ -206,13 +209,14 @@ public class Trap {
         Vec3 centre = Vec3.atBottomCenterOf(s.start);
         if (player.position().subtract(centre).horizontalDistance() > 34) {
             Vec3 in = centre.add(player.position().subtract(centre).normalize().scale(32));
-            player.teleportTo(in.x, FLOOR, in.z);
+            player.teleportTo(in.x, s.arena.ground(in.x, in.z), in.z);
         }
         if (!seeking) return;
         if (s.deer == null || s.deer.isRemoved()) { // it arrives, somewhere away from the player
             double a = player.getRandom().nextDouble() * Math.PI * 2;
             MonsterBase deer = HorrorMod.HOUND.get().create(level);
-            deer.moveTo(player.getX() + Math.cos(a) * 24, FLOOR, player.getZ() + Math.sin(a) * 24, 0, 0);
+            double x = player.getX() + Math.cos(a) * 24, z = player.getZ() + Math.sin(a) * 24;
+            deer.moveTo(x, s.arena.ground(x, z), z, 0, 0);
             deer.startScript();
             level.addFreshEntity(deer);
             s.deer = deer;
@@ -267,10 +271,13 @@ public class Trap {
         }
         if (--s.phaseLeft <= 0) {
             s.red = !s.red;
-            s.struck = false;
             s.anchor = null;
             s.grace = 12; // time to react
             s.phaseLeft = s.red ? 40 + player.getRandom().nextInt(40) : 35 + player.getRandom().nextInt(55);
+            if (!s.red && s.deer != null) { // while turned away it moves on ahead, always in sight
+                double z = Math.min(s.start.getZ() + PATH + 2.5, player.getZ() + 35);
+                s.deer.setPos(s.start.getX() + 0.5, s.arena.ground(s.start.getX() + 0.5, z), z);
+            }
             player.playNotifySound(s.red ? ModSounds.LIGHT_RED.get() : ModSounds.LIGHT_GREEN.get(),
                     SoundSource.MASTER, 1.0F, 1.0F);
         }
@@ -280,21 +287,16 @@ public class Trap {
             s.deer.setYBodyRot(yaw);
             s.deer.setYHeadRot(yaw);
         }
-        if (s.red && !s.struck) {
+        if (s.red) {
             if (s.grace > 0) s.grace--;
             else if (s.anchor == null) s.anchor = player.position();
             else if (player.position().distanceTo(s.anchor) > 0.2) {
-                s.struck = true;
-                s.strikes++;
-                player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 1.2F);
-                if (s.strikes >= 3) {
-                    lose(player);
-                    return;
-                }
+                lose(player); // one mistake is enough
+                return;
             }
         }
         if (s.ticks % 3 == 0) {
-            Net.send(player, new TrapState(s.red ? TrapState.RED : TrapState.GREEN, 0, s.strikes));
+            Net.send(player, new TrapState(s.red ? TrapState.RED : TrapState.GREEN, 0, 0));
         }
     }
 
@@ -302,9 +304,9 @@ public class Trap {
     private static void tickFire(ServerPlayer player, Session s) {
         ServerLevel level = player.serverLevel();
         Vec3 centre = Vec3.atBottomCenterOf(s.start);
-        if (player.position().subtract(centre).horizontalDistance() > 72) {
-            Vec3 in = centre.add(player.position().subtract(centre).normalize().scale(70));
-            player.teleportTo(in.x, FLOOR, in.z);
+        if (player.position().subtract(centre).horizontalDistance() > 64) {
+            Vec3 in = centre.add(player.position().subtract(centre).normalize().scale(62));
+            player.teleportTo(in.x, s.arena.ground(in.x, in.z), in.z);
         }
         Vec3 fire = Vec3.atBottomCenterOf(s.fire);
         if (player.position().subtract(fire).horizontalDistance() < 3.5) {
@@ -321,7 +323,7 @@ public class Trap {
         if (s.ticks < 100) return; // a few seconds to look around
         if (s.deer == null || s.deer.isRemoved()) {
             MonsterBase deer = HorrorMod.HOUND.get().create(level);
-            Vec3 at = behind(player, 26);
+            Vec3 at = behind(player, s.arena, 26);
             deer.moveTo(at.x, at.y, at.z, 0, 0);
             deer.startScript();
             level.addFreshEntity(deer);
@@ -366,7 +368,7 @@ public class Trap {
         }
         deer.setNoAi(false);
         if (deer.distanceTo(player) > 40) { // left too far behind: it turns up again, unseen
-            Vec3 at = behind(player, 24);
+            Vec3 at = behind(player, s.arena, 24);
             deer.teleportTo(at.x, at.y, at.z);
         }
         if (s.ticks % 5 == 0 || deer.getNavigation().isDone()) {
@@ -377,11 +379,12 @@ public class Trap {
     }
 
     /** A free spot on the ground somewhere behind the player's back. */
-    private static Vec3 behind(ServerPlayer player, double distance) {
+    private static Vec3 behind(ServerPlayer player, Arena arena, double distance) {
         Vec3 at = player.position();
         for (int i = 0; i < 12; i++) {
             double yaw = Math.toRadians(player.getYRot() + 180 + (player.getRandom().nextDouble() - 0.5) * 100);
-            at = new Vec3(player.getX() - Math.sin(yaw) * distance, FLOOR, player.getZ() + Math.cos(yaw) * distance);
+            double x = player.getX() - Math.sin(yaw) * distance, z = player.getZ() + Math.cos(yaw) * distance;
+            at = new Vec3(x, arena.ground(x, z), z);
             if (player.serverLevel().noCollision(HorrorMod.HOUND.get().getAABB(at.x, at.y, at.z))) break;
         }
         return at;
