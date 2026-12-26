@@ -169,7 +169,8 @@ public class Events {
             done = first(player, other);
         }
         if (done) { // a short calm, longer in the light
-            QUIET_UNTIL.put(id, now + (Protection.isLit(player) ? 800 : 500) + player.getRandom().nextInt(600));
+            int calm = new int[]{350, 650, 1300}[Protection.level(player)]; // dark, half light, bright
+            QUIET_UNTIL.put(id, now + calm + player.getRandom().nextInt(600));
         }
     }
 

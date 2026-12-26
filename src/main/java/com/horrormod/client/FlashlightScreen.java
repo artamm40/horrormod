@@ -27,19 +27,19 @@ public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+        graphics.blit(TEXTURE, leftPos, topPos, imageWidth, imageHeight, 0, 0, 352, 360, 512, 512);
         float charge = menu.charge();
         int width = Math.round(98 * charge);
-        if (width > 0) graphics.blit(TEXTURE, leftPos + 30, topPos + 60, 0, 184, width, 5, 256, 256);
+        if (width > 0) graphics.blit(TEXTURE, leftPos + 30, topPos + 60, width, 5, 0, 368, width * 2, 10, 512, 512);
         if (charge > 0) { // the lamp comes on
-            graphics.blit(TEXTURE, leftPos + 150, topPos + 14, 180, 14, 26, 62, 256, 256);
+            graphics.blit(TEXTURE, leftPos + 150, topPos + 14, 26, 62, 360, 0, 52, 124, 512, 512);
         }
     }
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, "Фонарик", 30, 8, 0xFFFFD25A, false);
+        graphics.drawString(font, "Фонарик", 4, -10, 0xFFD9CBA5, true);
         String percent = Math.round(menu.charge() * 100) + "%";
-        graphics.drawString(font, percent, 128 - font.width(percent), 8, 0xFFE6E9F0, false);
+        graphics.drawString(font, percent, 172 - font.width(percent), -10, 0xFFE6E9F0, true);
     }
 }

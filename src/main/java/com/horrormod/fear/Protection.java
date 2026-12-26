@@ -9,18 +9,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 
-/** In the light it comes for the player less often. The server and the flame on screen use the same numbers. */
+/**
+ * How lit it is around a player decides how often things happen: in the light seldom, in half light as usual,
+ * in the dark often. The server and the indicator on screen use the same numbers.
+ */
 public class Protection {
-    /** From this light level up (0..15) the player counts as standing in the light. */
-    public static final int SAFE = 8;
+    public static final int BRIGHT = 11, DIM = 5;
 
-    public static boolean isLit(LivingEntity who) {
-        return light(who) >= SAFE;
-    }
-
-    /** Lamps, fire or daylight where they stand; what they carry does not count. */
-    public static boolean inLight(LivingEntity who) {
-        return placed(who) >= SAFE;
+    /** 2 bright, 1 half light, 0 dark. */
+    public static int level(LivingEntity who) {
+        int light = light(who);
+        return light >= BRIGHT ? 2 : light >= DIM ? 1 : 0;
     }
 
     /** 0..15: lamps and fire, daylight, or a light source held in either hand. */
@@ -32,9 +31,7 @@ public class Protection {
     private static int placed(LivingEntity who) {
         Level level = who.level();
         BlockPos pos = BlockPos.containing(who.getX(), who.getEyeY(), who.getZ());
-        // a lit flashlight puts light here itself: that is carried light, not a lamp
-        int block = who instanceof Player p && com.horrormod.item.FlashlightItem.shines(p)
-                ? 0 : level.getBrightness(LightLayer.BLOCK, pos);
+        int block = level.getBrightness(LightLayer.BLOCK, pos);
         int sky = level.getBrightness(LightLayer.SKY, pos) - skyDarkness(level);
         return Math.max(block, sky);
     }

@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -46,6 +47,21 @@ public class FlashlightItem extends Item {
         int sum = 0;
         for (int c : cells(stack)) sum += Math.max(0, c);
         return sum / (float) (CELLS * BatteryItem.FULL);
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) { // what is left in the batteries
+        return charge(stack) < 1;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.round(13 * charge(stack));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return Mth.hsvToRgb(charge(stack) / 3.0F, 1.0F, 1.0F);
     }
 
     @Override

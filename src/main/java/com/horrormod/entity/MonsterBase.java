@@ -212,12 +212,13 @@ public class MonsterBase extends Monster implements GeoEntity {
         lookAt(victim, 60, 60);
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());
-        if (fright == 2) {
-            playSound(ModSounds.ROAR.get(), 3.0F, 1.1F);
+        if (fright == 2) playSound(ModSounds.BONES.get(), 2.0F, 0.7F);
+        if (fright == 30) { // as the skull comes forward
+            playSound(ModSounds.ROAR.get(), 3.0F, 0.85F);
             playSound(ModSounds.SCREAMER.get(), 1.6F, 1.0F);
             victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, false));
         }
-        if (fright++ > 26) shatter();
+        if (fright++ > 64) shatter();
     }
 
     /** Sits and looks at whoever has just woken up. */
@@ -427,7 +428,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Heavy hooves. Much softer while it sneaks up. */
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(ModSounds.STEP.get(), stalking ? 0.3F : 1.5F, 0.85F + random.nextFloat() * 0.2F);
+        playSound(ModSounds.STEP.get(), stalking ? 0.3F : 1.4F, 0.6F + random.nextFloat() * 0.04F);
     }
 
     private boolean onLadder() {
@@ -683,8 +684,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Appears face to face, roars, and only then moves. */
     public void startAmbush(ServerPlayer player) {
         startStalk(player);
-        windup = 25;
-        play("appear", 25);
+        windup = 55;
+        play("appear", 55);
         playSound(ModSounds.ROAR.get(), 3.0F, 1.0F);
     }
 
@@ -751,8 +752,8 @@ public class MonsterBase extends Monster implements GeoEntity {
                     35, 1.2, 1.0, 1.2, 0.01); // few: particles near the camera are costly
         }
         level.playSound(null, witness.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2.0F, 0.8F);
-        windup = 45;
-        play("howl", 40);
+        windup = 80;
+        play("howl", 80);
         playSound(ModSounds.ROAR.get(), 2.5F, 0.9F);
     }
 
@@ -785,7 +786,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         getNavigation().stop();
         temporary = true;
         scared = 1;
-        play("howl", 24);
+        play("howl", 45);
         playSound(ModSounds.HURT.get(), 3.0F, 0.7F);
         return true;
     }
@@ -1041,7 +1042,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             }
             if (++chaseTicks > 400 && flat > 8) {
                 chaseTicks = 0;
-                play("howl", 30);
+                play("howl", 65);
                 playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
                 return;
             }

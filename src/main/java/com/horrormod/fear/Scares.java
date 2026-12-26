@@ -231,7 +231,7 @@ public class Scares {
             if (!HorrorCommands.face(player)) return true;
             player.playNotifySound(ModSounds.SCREAMER.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         }
-        if (scene.ticks < 68) return false; // the face is seen first, then the haze falls
+        if (scene.ticks < 112) return false; // the face is seen first, then the haze falls
         player.addEffect(new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
         return true;
     }
