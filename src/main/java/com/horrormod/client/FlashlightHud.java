@@ -20,10 +20,10 @@ public class FlashlightHud {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
             int level = Protection.level(mc.player);
-            int x = width - 54, y = height - 26;
+            int x = width - 36, y = height - 18;
 
             RenderSystem.enableBlend();
-            graphics.blit(SHEET, x, y, 48, 22, 0, 44 * level, 96, 44, 96, 176);
+            graphics.blit(SHEET, x, y, 0, 14 * level, 32, 14, 32, 56);
         });
     }
 }
