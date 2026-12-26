@@ -71,6 +71,9 @@ public class HorrorMod {
 
     public static final RegistryObject<EntityType<MonsterBase>> HOUND = monster("hound", 0.6F, 1.95F);
 
+    public static final RegistryObject<Item> FLASHLIGHT = ITEMS.register("flashlight",
+            com.horrormod.item.FlashlightItem::new);
+
     public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
             () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));
 
@@ -97,6 +100,7 @@ public class HorrorMod {
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(FLASHLIGHT);
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(HOUND_EGG);
             event.accept(SCARRED_LOG_ITEM);

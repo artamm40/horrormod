@@ -26,6 +26,14 @@ public class ClientSetup {
         event.registerEntityRenderer(HorrorMod.HOUND.get(), ctx -> new MonsterRenderer(ctx, "hound"));
     }
 
+    @SubscribeEvent
+    public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        // a lit flashlight has its own model, with a glowing lens
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(HorrorMod.FLASHLIGHT.get(),
+                new ResourceLocation(HorrorMod.ID, "on"),
+                (stack, level, entity, seed) -> com.horrormod.item.FlashlightItem.isOn(stack) ? 1 : 0));
+    }
+
     private static final float SIZE = 0.5F;
 
     static class MonsterModel extends GeoModel<MonsterBase> {

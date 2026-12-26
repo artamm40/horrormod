@@ -32,7 +32,9 @@ public class Protection {
     private static int placed(LivingEntity who) {
         Level level = who.level();
         BlockPos pos = BlockPos.containing(who.getX(), who.getEyeY(), who.getZ());
-        int block = level.getBrightness(LightLayer.BLOCK, pos);
+        // a lit flashlight puts light here itself: that is carried light, not a lamp
+        int block = who instanceof Player p && com.horrormod.item.FlashlightItem.shines(p)
+                ? 0 : level.getBrightness(LightLayer.BLOCK, pos);
         int sky = level.getBrightness(LightLayer.SKY, pos) - skyDarkness(level);
         return Math.max(block, sky);
     }
