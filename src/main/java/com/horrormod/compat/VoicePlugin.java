@@ -14,14 +14,7 @@ import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
 import de.maxhenkel.voicechat.api.packets.LocationalSoundPacket;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.concurrent.ExecutorService;
-import de.maxhenkel.voicechat.api.opus.OpusDecoder;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -31,41 +24,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * calling from somewhere among the trees. Only Simple Voice Chat ever loads this class.
  */
 @ForgeVoicechatPlugin
-public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
-    // a phrase is turned into text and dropped: nothing is kept or written to disk
-    private static final int SHORTEST = 18, LONGEST = 300; // packets of 20 ms
-    private static final long PAUSE = 600;                            // ms of quiet ends a phrase
-
-    private static final class Phrase {
-        final List<byte[]> audio;
-        volatile String text = "";
-
-        Phrase(List<byte[]> audio) {
-            this.audio = audio;
-        }
-    }
-
-    private static final class Recording {
-        List<byte[]> now = new ArrayList<>();
-        long last;
-
-        /** The phrase that has just ended, or null if it was only a noise. */
-        Phrase finish() {
-            Phrase done = null;
-            if (now.size() >= SHORTEST) {
-                done = new Phrase(now);
-            }
-            now = new ArrayList<>();
-            return done;
-        }
-    }
-
-    private final Map<UUID, Recording> recordings = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService player = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "horrormod-voice");
-        t.setDaemon(true);
-        return t;
-    });
+public class VoicePlugin implements VoicechatPlugin {
     private static final long MOVE_EVERY = 8000; // ms: a voice stays in one place for a while
 
     private record Spot(Vec3 at, long until) {}
@@ -80,9 +39,7 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
 
     @Override
     public void registerEvents(EventRegistration registration) {
-        VoiceBridge.register(this);
         registration.registerEvent(VoicechatServerStartedEvent.class, e -> api = e.getVoicechat());
-        player.scheduleWithFixedDelay(this::endPhrases, 1000, 300, TimeUnit.MILLISECONDS);
         registration.registerEvent(MicrophonePacketEvent.class, this::spoken);
         registration.registerEvent(StaticSoundPacketEvent.class, this::group);
     }
@@ -105,80 +62,12 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
         return spot.at;
     }
 
-    private void remember(UUID speaker, byte[] opus) {
-        if (VoiceBridge.OPTED_OUT.contains(speaker)) return;
-        Recording r = recordings.computeIfAbsent(speaker, k -> new Recording());
-        synchronized (r) {
-            long now = System.currentTimeMillis();
-            if (now - r.last > PAUSE) understand(speaker, r.finish());
-            r.last = now;
-            if (opus.length == 0) understand(speaker, r.finish()); // the key was let go
-            else {
-                if (r.now.size() < LONGEST) r.now.add(opus.clone());
-            }
-        }
-    }
-
-    // recognition is slow work: its own thread, so that playing a phrase never stutters
-    private final ExecutorService ears = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "horrormod-ears");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
-        return t;
-    });
-
-    private void endPhrases() {
-        long now = System.currentTimeMillis();
-        recordings.forEach((speaker, r) -> {
-            synchronized (r) {
-                if (!r.now.isEmpty() && now - r.last > PAUSE) understand(speaker, r.finish());
-            }
-        });
-    }
-
-    private void understand(UUID speaker, Phrase phrase) {
-        VoicechatServerApi server = api;
-        if (phrase == null || server == null) return;
-        ears.execute(() -> {
-            if (Ears.ready()) {
-                OpusDecoder decoder = server.createDecoder();
-                List<short[]> parts = new ArrayList<>();
-                int length = 0;
-                for (byte[] packet : phrase.audio) {
-                    short[] part = decoder.decode(packet);
-                    parts.add(part);
-                    length += part.length;
-                }
-                decoder.close();
-                short[] pcm = new short[length];
-                int at = 0;
-                for (short[] part : parts) {
-                    System.arraycopy(part, 0, pcm, at, part.length);
-                    at += part.length;
-                }
-                phrase.text = Ears.words(pcm);
-                            }
-            if (recordings.containsKey(speaker)) VoiceBridge.heard(speaker, phrase.text);
-        });
-    }
-
-    @Override
-    public void forget(UUID owner) {
-        recordings.remove(owner);
-    }
-
-    @Override
-    public void forgetAll() {
-        recordings.clear();
-    }
-
     /** Friends who are not in a group with the player: the game's other world is out of their earshot. */
     private void spoken(MicrophonePacketEvent event) {
         VoicechatServerApi server = api;
         UUID trapped = Trap.voiceListener();
         Vec3 where = Trap.voiceListenerAt();
         VoicechatConnection sender = event.getSenderConnection();
-        if (sender != null) remember(sender.getPlayer().getUuid(), event.getPacket().getOpusEncodedData());
         if (server == null || trapped == null || where == null || sender == null) return;
         UUID speaker = sender.getPlayer().getUuid();
         if (speaker.equals(trapped)) return;

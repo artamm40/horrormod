@@ -3,7 +3,6 @@ package com.horrormod.fear;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.command.HorrorCommands;
-import com.horrormod.compat.VoiceBridge;
 import com.horrormod.trap.Trap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,7 +36,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * It listens to what is said (chat, and voice when speech recognition is there) and now and then
+ * It reads what is said in the chat and now and then
  * leaves a sign nearby that answers. Twice a day at most.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
@@ -80,7 +79,6 @@ public class Whispers {
     private record Choice(String a, String b, long until) {
     }
 
-    private static final Map<UUID, Long> heard = new HashMap<>();
     private static final Map<UUID, Pending> pending = new HashMap<>();
     private static Choice asked;
 
@@ -92,13 +90,7 @@ public class Whispers {
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
-        long time = System.currentTimeMillis();
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            VoiceBridge.Heard last = VoiceBridge.latest(player.getUUID());
-            if (last != null && last.time() > heard.getOrDefault(player.getUUID(), 0L)) {
-                heard.put(player.getUUID(), last.time());
-                if (time - last.time() < 10_000 && !last.text().isEmpty()) hear(player, last.text());
-            }
             Pending next = pending.get(player.getUUID());
             if (next != null && event.getServer().getTickCount() >= next.due()) {
                 pending.remove(player.getUUID());
@@ -109,7 +101,6 @@ public class Whispers {
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
-        heard.clear();
         pending.clear();
         asked = null;
     }

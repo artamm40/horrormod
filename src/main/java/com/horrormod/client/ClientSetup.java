@@ -2,6 +2,11 @@ package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
 import com.mojang.math.Axis;
 import com.horrormod.entity.MonsterBase;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -50,10 +55,32 @@ public class ClientSetup {
         }
     }
 
+    /** The stock glow draws the whole beast a second time; this draws only the parts that shine. */
+    static class EyeGlow extends AutoGlowingGeoLayer<MonsterBase> {
+        EyeGlow(GeoEntityRenderer<MonsterBase> renderer) {
+            super(renderer);
+        }
+
+        @Override
+        public void render(PoseStack pose, MonsterBase entity, BakedGeoModel model, RenderType type,
+                           MultiBufferSource buffers, VertexConsumer buffer, float partial, int light, int overlay) {
+            model.topLevelBones().forEach(b -> only(b, true));
+            super.render(pose, entity, model, type, buffers, buffer, partial, light, overlay);
+            model.topLevelBones().forEach(b -> only(b, false));
+        }
+
+        private static void only(GeoBone bone, boolean hide) {
+            boolean shines = bone.getName().equals("eyes") || bone.getName().equals("heartglow");
+            bone.setHidden(hide && !shines);
+            bone.setChildrenHidden(false);
+            bone.getChildBones().forEach(child -> only(child, hide));
+        }
+    }
+
     static class MonsterRenderer extends GeoEntityRenderer<MonsterBase> {
         MonsterRenderer(EntityRendererProvider.Context ctx, String name) {
             super(ctx, new MonsterModel(name));
-            addRenderLayer(new AutoGlowingGeoLayer<>(this)); // glowing eyes
+            addRenderLayer(new EyeGlow(this)); // glowing eyes and heart
             shadowRadius = 0.6F;
             withScale(SIZE); // overall size of the beast
         }
