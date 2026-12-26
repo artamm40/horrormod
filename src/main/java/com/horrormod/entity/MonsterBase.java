@@ -140,7 +140,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
         return prey != null || stalking || peeking || atWindow || watching || scripted || shatterTicks > 0
-                || fright > 0 || sitting || onRoof || emerging > 0 || scared > 0;
+                || fright > 0 || sitting || onRoof || scared > 0;
     }
 
     /** Shows itself far off, standing or walking past. It never attacks: seen for long enough, it breaks apart. */
@@ -183,7 +183,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void shatter() {
         if (level().isClientSide || isRemoved() || shatterTicks > 0) return;
         shatterTicks = 1;
-        emerging = scared = move = 0;
+        scared = move = 0;
         temporary = true;
         learn();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
@@ -739,39 +739,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         playSound(ModSounds.ROAR.get(), 2.5F, 0.9F);
     }
 
-    // ---- coming out of the double
-
-    private int emerging, scared, wetTicks;
+    private int scared, wetTicks;
     private Vec3 dreaded; // where the water was
-
-    /** There is one wendigo: whatever it was doing elsewhere, it is here now. */
-    public static void emergeAt(ServerLevel level, Vec3 pos, float yaw) {
-        for (MonsterBase old : all(level.getServer())) {
-            if (old.scripted) continue; // a game in the trap keeps its own
-            old.discard();
-        }
-        MonsterBase m = HorrorMod.HOUND.get().create(level);
-        m.moveTo(pos.x, pos.y, pos.z, yaw, 0);
-        m.setYBodyRot(yaw);
-        m.setYHeadRot(yaw);
-        m.temporary = true;
-        m.emerging = 1;
-        m.setNoAi(true);
-        m.play("emerge", 0);
-        level.addFreshEntity(m);
-        m.playSound(ModSounds.BONES.get(), 3.0F, 0.7F);
-    }
-
-    private void tickEmerge() {
-        emerging++;
-        if (emerging == 22) playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
-        if (emerging < 44) return;
-        emerging = 0;
-        setNoAi(false);
-        play("", 0);
-        ServerPlayer seen = findPrey();
-        if (seen != null) hunt(seen);
-    }
 
     // ---- water, the one thing it fears
 
@@ -785,7 +754,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         dreaded = isInWater() ? position() : who.position();
         learn();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
-        fright = emerging = move = 0;
+        fright = move = 0;
         prey = null;
         victim = null;
         setTarget(null);
@@ -953,7 +922,6 @@ public class MonsterBase extends Monster implements GeoEntity {
         watchForWater();
         if (shatterTicks > 0) tickShatter();
         else if (scared > 0) tickScared();
-        else if (emerging > 0) tickEmerge();
         else if (fright > 0 || sitting || onRoof) {
             if (victim == null || !victim.isAlive() || victim.level() != level()) discard();
             else if (fright > 0) tickFright();

@@ -11,26 +11,17 @@ import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
 import de.maxhenkel.voicechat.api.events.StaticSoundPacketEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
-import de.maxhenkel.voicechat.api.audiochannel.EntityAudioChannel;
 import de.maxhenkel.voicechat.api.packets.LocationalSoundPacket;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.function.BiFunction;
 import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -41,34 +32,28 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @ForgeVoicechatPlugin
 public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
-    // phrases are kept in memory only, never written to disk
-    private static final int KEEP = 60, SHORTEST = 18, LONGEST = 300; // packets of 20 ms
+    // a phrase is turned into text and dropped: nothing is kept or written to disk
+    private static final int SHORTEST = 18, LONGEST = 300; // packets of 20 ms
     private static final long PAUSE = 600;                            // ms of quiet ends a phrase
 
     private static final class Phrase {
         final List<byte[]> audio;
-        final long start;
-        volatile String text = "", prompt = "";
-        long said; // when the double last used it
+        volatile String text = "";
 
-        Phrase(List<byte[]> audio, long start) {
+        Phrase(List<byte[]> audio) {
             this.audio = audio;
-            this.start = start;
         }
     }
 
     private static final class Recording {
         List<byte[]> now = new ArrayList<>();
-        long last, start;
-        final ArrayDeque<Phrase> phrases = new ArrayDeque<>();
+        long last;
 
         /** The phrase that has just ended, or null if it was only a noise. */
         Phrase finish() {
             Phrase done = null;
             if (now.size() >= SHORTEST) {
-                done = new Phrase(now, start);
-                phrases.add(done);
-                while (phrases.size() > KEEP) phrases.poll();
+                done = new Phrase(now);
             }
             now = new ArrayList<>();
             return done;
@@ -129,7 +114,6 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
             r.last = now;
             if (opus.length == 0) understand(speaker, r.finish()); // the key was let go
             else {
-                if (r.now.isEmpty()) r.start = now;
                 if (r.now.size() < LONGEST) r.now.add(opus.clone());
             }
         }
@@ -173,79 +157,9 @@ public class VoicePlugin implements VoicechatPlugin, VoiceBridge.Voices {
                     at += part.length;
                 }
                 phrase.text = Ears.words(pcm);
-                phrase.prompt = saidBefore(speaker, phrase.start);
-            }
+                            }
             if (recordings.containsKey(speaker)) VoiceBridge.heard(speaker, phrase.text);
         });
-    }
-
-    /** What somebody else said in the eight seconds before this moment: the question to this answer. */
-    private String saidBefore(UUID speaker, long moment) {
-        String text = "";
-        long closest = 8000;
-        for (Map.Entry<UUID, Recording> other : recordings.entrySet()) {
-            if (other.getKey().equals(speaker)) continue;
-            synchronized (other.getValue()) {
-                for (Phrase p : other.getValue().phrases) {
-                    long gap = moment - p.start;
-                    if (gap > 0 && gap < closest && !p.text.isEmpty()) {
-                        closest = gap;
-                        text = p.text;
-                    }
-                }
-            }
-        }
-        return text;
-    }
-
-    @Override
-    public boolean reply(Entity speaker, UUID owner, String heard) {
-        return choose(speaker, owner, (lines, skip) -> {
-            if (!heard.isEmpty()) return Speech.answer(heard, lines, skip);
-            // without recognition all it can do is say something
-            return lines.size() > skip.size() ? ThreadLocalRandom.current().nextInt(lines.size()) : -1;
-        });
-    }
-
-    @Override
-    public boolean remark(Entity speaker, UUID owner, String topic) {
-        return choose(speaker, owner, (lines, skip) -> Speech.remark(topic, lines, skip));
-    }
-
-    private boolean choose(Entity speaker, UUID owner, BiFunction<List<Speech.Line>, Set<Integer>, Integer> pick) {
-        VoicechatServerApi server = api;
-        Recording r = recordings.get(owner);
-        if (server == null || r == null) return false;
-        List<byte[]> phrase;
-        synchronized (r) {
-            List<Phrase> all = new ArrayList<>(r.phrases);
-            List<Speech.Line> lines = new ArrayList<>();
-            Set<Integer> skip = new HashSet<>();
-            long now = System.currentTimeMillis();
-            for (Phrase p : all) {
-                if (now - p.said < 90_000) skip.add(lines.size()); // never the same thing over and over
-                lines.add(new Speech.Line(p.text, p.prompt));
-            }
-            int i = pick.apply(lines, skip);
-            if (i < 0 || i >= all.size() || skip.contains(i)) return false;
-            all.get(i).said = now;
-            phrase = all.get(i).audio;
-        }
-        EntityAudioChannel channel = server.createEntityAudioChannel(UUID.randomUUID(), server.fromEntity(speaker));
-        if (channel == null) return false;
-        channel.setDistance(40.0F);
-        AtomicInteger next = new AtomicInteger();
-        AtomicReference<ScheduledFuture<?>> task = new AtomicReference<>();
-        task.set(player.scheduleAtFixedRate(() -> {
-            int i = next.getAndIncrement();
-            if (i < phrase.size() && !VoiceBridge.OPTED_OUT.contains(owner)) {
-                channel.send(phrase.get(i));
-            } else {
-                ScheduledFuture<?> running = task.get();
-                if (running != null) running.cancel(false);
-            }
-        }, 0, 20, TimeUnit.MILLISECONDS));
-        return true;
     }
 
     @Override

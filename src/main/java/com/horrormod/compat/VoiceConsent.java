@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import static net.minecraft.commands.Commands.literal;
 
-/** Everybody is told that voices are remembered, and anybody may say no: /horrorvoice off. */
+/** Everybody is told that speech is recognised, and anybody may say no: /horrorvoice off. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class VoiceConsent {
     private static final String OFF = "HorrorVoiceOff", TOLD = "HorrorVoiceTold";
@@ -39,8 +39,8 @@ public class VoiceConsent {
         } else {
             VoiceBridge.OPTED_OUT.remove(player.getUUID());
         }
-        source.sendSuccess(() -> Component.literal(off ? "Твой голос не запоминается, записанное стёрто."
-                : "Двойник снова может говорить твоим голосом."), false);
+        source.sendSuccess(() -> Component.literal(off ? "Твоя речь больше не распознаётся."
+                : "Твоя речь снова распознаётся."), false);
         return 1;
     }
 
@@ -79,8 +79,8 @@ public class VoiceConsent {
         else VoiceBridge.OPTED_OUT.remove(player.getUUID());
         if (ModList.get().isLoaded("voicechat") && !persisted(player).getBoolean(TOLD)) {
             persisted(player).putBoolean(TOLD, true); // said once, not at every login
-            player.sendSystemMessage(Component.literal("§8Хоррор-мод может запоминать и повторять голоса из "
-                    + "голосового чата. Отключить: /horrorvoice off"));
+            player.sendSystemMessage(Component.literal("§8Хоррор-мод распознаёт речь из голосового чата "
+                    + "в текст для табличек. Отключить: /horrorvoice off"));
         }
     }
 

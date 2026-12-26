@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "windup", "dash", "pounce", "emerge"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "windup", "dash", "pounce"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -152,18 +152,6 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Рядом нет закрытых дверей")))
                 .then(literal("hunt").executes(c -> charge(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
-                .then(literal("double").executes(c -> { // a copy of yourself, for trying it out
-                    com.horrormod.entity.DoubleEntity.of(c.getSource().getPlayerOrException());
-                    return 1;
-                }))
-                .then(literal("burst").executes(c -> { // no waiting a minute, for trying it out
-                    var player = c.getSource().getPlayerOrException();
-                    var near = player.serverLevel().getEntitiesOfClass(com.horrormod.entity.DoubleEntity.class,
-                            player.getBoundingBox().inflate(48));
-                    if (near.isEmpty()) return fail(c.getSource(), "Рядом нет двойника");
-                    near.get(0).burst();
-                    return 1;
-                }))
                 .then(literal("say").then(net.minecraft.commands.Commands.argument("words",
                                 com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                         .executes(c -> com.horrormod.fear.Whispers.test(c.getSource().getPlayerOrException(),

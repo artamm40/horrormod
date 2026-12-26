@@ -2,7 +2,6 @@ package com.horrormod.trap;
 
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
-import com.horrormod.entity.DoubleEntity;
 import com.horrormod.entity.MonsterBase;
 import com.horrormod.net.Net;
 import com.horrormod.net.TrapState;
@@ -74,7 +73,6 @@ public class Trap {
         BlockPos start;
         Arena arena;
         MonsterBase deer;
-        DoubleEntity copy;         // stands in for the player at home
         int ticks;
         // hide and seek
         int unseen;
@@ -112,7 +110,6 @@ public class Trap {
         s.start = s.arena.start();
         if (game == FIRE_GAME) s.fire = s.arena.campfire();
         player.stopRiding();
-        s.copy = DoubleEntity.of(player); // before the player is gone
         player.teleportTo(level, s.start.getX() + 0.5,
                 s.arena.ground(s.start.getX(), s.start.getZ()), s.start.getZ() + 0.5,
                 game == LIGHT_GAME ? 0 : player.getRandom().nextInt(360), 0); // the path leads towards +Z
@@ -157,7 +154,6 @@ public class Trap {
     public static void finish(ServerPlayer player, String message) {
         if (session != null && session.player.equals(player.getUUID())) {
             if (session.deer != null) session.deer.discard();
-            if (session.copy != null) session.copy.leave();
             session = null;
             voiceListener = null;
         }
@@ -415,7 +411,6 @@ public class Trap {
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (session != null && session.player.equals(event.getEntity().getUUID())) {
             if (session.deer != null) session.deer.discard();
-            if (session.copy != null) session.copy.leave();
             session = null;
             voiceListener = null; // they are sent home when they come back
         }
