@@ -342,7 +342,14 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** A wrench of the carried player or a friend's blow. */
     public void struggle(int strength) {
         struggle += strength;
-        if (struggle >= 12) letGo = true;
+        if (struggle >= grip() && !letGo) {
+            letGo = true;
+            if (victim != null) Learn.add(victim, Learn.Tactic.STRUGGLE);
+        }
+    }
+
+    private int grip() {
+        return 12 + (victim == null ? 0 : 3 * Learn.level(victim, Learn.Tactic.STRUGGLE));
     }
 
     public void release() {
@@ -365,7 +372,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (to != null) getNavigation().moveTo(to.x, to.y, to.z, 0.9);
         }
         if (carryTicks % 20 == 1) {
-            victim.displayClientMessage(Component.literal("§cВырывайся! Жми Shift или бей: " + struggle + "/12"), true);
+            victim.displayClientMessage(Component.literal("§cВырывайся! Жми Shift или бей: " + struggle + "/" + grip()), true);
         }
         if (carryTicks % 60 == 10) {
             victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false, false));
@@ -399,11 +406,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void observe() {
-        see(Learn.Tactic.PILLAR, prey.getY() - getY() > 2.5 && distanceTo(prey) < 10, 40);
+        see(Learn.Tactic.PILLAR, prey.getY() - getY() > 2.5 && distanceTo(prey) < 10, 20);
         see(Learn.Tactic.HOUSE, tickCount % 5 == 0 && !level().canSeeSky(prey.blockPosition().above())
-                && !hasLineOfSight(prey), 12);
-        see(Learn.Tactic.GAP, prey.getPose() == Pose.SWIMMING && !prey.isInWater(), 20);
-        see(Learn.Tactic.RUN, prey.isSprinting() && distanceTo(prey) > 10, 100);
+                && !hasLineOfSight(prey), 6);
+        see(Learn.Tactic.GAP, prey.getPose() == Pose.SWIMMING && !prey.isInWater(), 10);
+        see(Learn.Tactic.RUN, prey.isSprinting() && distanceTo(prey) > 10, 60);
     }
 
     private void learn() {
@@ -415,7 +422,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** What it does differently once it knows the trick. */
     private void outwit(double dy, double flat) {
         boolean grief = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
-        if (grief && learned(Learn.Tactic.PILLAR) > 0 && dy > 1.5 && dy < 4.5 && flat < 2.5 && tickCount % 25 == 0) {
+        if (grief && learned(Learn.Tactic.PILLAR) > 0 && dy > 1.5 && dy < 4.5 && flat < 2.5 && tickCount % (28 - 3 * learned(Learn.Tactic.PILLAR)) == 0) {
             BlockPos under = prey.getOnPos();
             BlockState state = level().getBlockState(under);
             if (Activity.cheap(state) || Activity.natural(state)) level().destroyBlock(under, true);
@@ -755,6 +762,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void hunt(ServerPlayer player) {
         if (prey == null && !scripted && Fear.stage(player) >= 3 && random.nextInt(4) == 0) dragNext = true;
+        if (prey != player && !scripted) Learn.meet(player);
         prey = player;
         farTicks = 0;
         chaseTicks = 0;
@@ -900,7 +908,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     // ---- the dash and the pounce
 
     private int move, moveTicks, dashWait = 60, pounceWait = 100, thrownTicks;
-    private Vec3 aim = Vec3.ZERO;
+    private Vec3 aim = Vec3.ZERO, preyStep = Vec3.ZERO, preyWas;
     private ServerPlayer thrown;
 
     private boolean startMove(double flat, double dy) {
@@ -930,8 +938,12 @@ public class MonsterBase extends Monster implements GeoEntity {
             setYRot(yaw);
             setYBodyRot(yaw);
             setYHeadRot(yaw);
-            if (moveTicks < (move == 1 ? 12 : 14)) return;
-            aim = new Vec3(dx / Math.max(0.1, flat), 0, dz / Math.max(0.1, flat));
+            int skill = learned(Learn.Tactic.DODGE);
+            if (moveTicks < (move == 1 ? 12 : 14) - skill) return;
+            // knows you step aside: aims where you are heading
+            double lead = Math.min(5, skill) * 1.6;
+            double ax = dx + preyStep.x * lead, az = dz + preyStep.z * lead, length = Math.max(0.1, Math.hypot(ax, az));
+            aim = new Vec3(ax / length, 0, az / length);
             if (move == 1) {
                 move = 2;
                 play("dash", 0);
@@ -958,6 +970,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 attackWait = 20;
                 endMove();
             } else if (moveTicks > 16 || horizontalCollision) {
+                if (moveTicks > 16) noticed.add(Learn.Tactic.DODGE);
                 endMove();
             }
             return;
@@ -969,6 +982,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             attackWait = 30;
             endMove();
         } else if (moveTicks > 4 && onGround() || moveTicks > 30) {
+            noticed.add(Learn.Tactic.DODGE);
             endMove();
         }
     }
@@ -1117,6 +1131,10 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (prey == null) return;
             getLookControl().setLookAt(prey, 60, 60);
             if (attackWait > 0) attackWait--;
+            // players' own speed is not known to the server: measure it
+            Vec3 now = prey.position();
+            preyStep = preyWas == null || preyWas.distanceToSqr(now) > 4 ? Vec3.ZERO : now.subtract(preyWas);
+            preyWas = now;
             if (dashWait > 0) dashWait--;
             if (pounceWait > 0) pounceWait--;
             double dx = prey.getX() - getX(), dz = prey.getZ() - getZ(), dy = prey.getY() - getY();
@@ -1173,11 +1191,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private double pace() {
-        return learned(Learn.Tactic.RUN) > 0 ? 1.36 : SPEED;
+        return SPEED + learned(Learn.Tactic.RUN) * 0.03;
     }
 
     private double creep() {
-        return learned(Learn.Tactic.GAP) > 0 ? 0.85 : 0.6;
+        return 0.6 + learned(Learn.Tactic.GAP) * 0.08;
     }
 
     /** Nothing in the way and solid ground all along: no need for a zigzag path. */
@@ -1205,7 +1223,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             BlockState state = level().getBlockState(p);
             if (!state.is(BlockTags.WOODEN_DOORS) || state.getValue(DoorBlock.OPEN)) continue;
             if (++doorTicks % 12 == 1) playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.5F, 0.7F);
-            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 15 : 45) && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 24 - 4 * learned(Learn.Tactic.HOUSE) : 45) && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
                 level().destroyBlock(p, true);
                 doorTicks = 0;
             }
@@ -1221,8 +1239,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         boolean sees = ((ServerLevel) level()).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
         sees |= climbing || crawlPath != null;
+        // it has lost you here before: this time it knows where to look
+        sees |= prey != null && distanceTo(prey) <= 32 && Learn.knows(prey);
         lostTicks = sees ? 0 : lostTicks + 5;
         if (lostTicks < 60) return false;
+        if (prey != null && huntable(prey)) Learn.escaped(prey, true);
         shatter();
         return true;
     }
@@ -1231,7 +1252,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     private void tickBehaviour() {
         if (!scripted) {
             // it does not kill on and on: one death, or half a minute of chasing, and it leaves
-            if (prey != null && (prey.isDeadOrDying() || ++huntTicks > 600)) {
+            // the more often you have got away, the longer it keeps at it
+            if (prey != null && (prey.isDeadOrDying()
+                    || ++huntTicks > 600 + 80 * Math.min(5, Learn.escapes(prey)))) {
+                if (prey.isDeadOrDying()) Learn.killed(prey);
+                else Learn.escaped(prey, false);
                 shatter();
                 return;
             }
