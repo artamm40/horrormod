@@ -23,8 +23,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 /**
- * Vanilla light has no colour, so the yellow is painted on: a soft beam in the air and a warm spot
- * where it lands, both added on top of the picture.
+ * Vanilla light has no colour, so the yellow is painted on: a warm spot where the light lands,
+ * added on top of the picture.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class FlashlightBeam {
@@ -38,22 +38,22 @@ public class FlashlightBeam {
         Vec3 camera = event.getCamera().getPosition();
         for (Player player : mc.level.players()) {
             if (!FlashlightItem.shines(player) || player.distanceToSqr(camera) > 2304) continue;
-            beam(event.getPoseStack(), camera, player, event.getPartialTick(),
-                    player == mc.player && mc.options.getCameraType().isFirstPerson());
+            spot(event.getPoseStack(), camera, player, event.getPartialTick());
         }
     }
 
-    private static void beam(PoseStack pose, Vec3 camera, Player player, float partial, boolean own) {
+    private static void spot(PoseStack pose, Vec3 camera, Player player, float partial) {
         Vec3 eye = player.getEyePosition(partial), look = player.getViewVector(partial);
         BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(18)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 end = hit.getType() == HitResult.Type.MISS ? eye.add(look.scale(18)) : hit.getLocation();
         double length = end.distanceTo(eye);
 
-        Vec3 side = look.cross(new Vec3(0, 1, 0));
-        side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
-        Vec3 up = side.cross(look).normalize();
-        Vec3 from = eye.add(side.scale(0.3)).add(up.scale(-0.28)).add(look.scale(0.5));
+        if (hit.getType() == HitResult.Type.MISS) return; // no beam in the air, only the spot where it lands
+        float charge = Math.max(FlashlightItem.isOn(player.getMainHandItem())
+                ? FlashlightItem.charge(player.getMainHandItem()) : 0, FlashlightItem.isOn(player.getOffhandItem())
+                ? FlashlightItem.charge(player.getOffhandItem()) : 0);
+        float power = 0.25F + 0.75F * charge;
 
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
@@ -67,23 +67,8 @@ public class FlashlightBeam {
         BufferBuilder buffer = tesselator.getBuilder();
         buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
-        // the beam: narrow and bright at the lens, wide and faint at the far end
-        double wide = 0.2 + length * 0.17;
-        float glow = own ? 0.05F : 0.14F; // your own must not fill the screen
-        for (int i = 0; i < SIDES; i++) {
-            Vec3 a = ring(side, up, i), b = ring(side, up, i + 1);
-            Vec3 n1 = from.add(a.scale(0.05)), n2 = from.add(b.scale(0.05));
-            Vec3 f1 = end.add(a.scale(wide)), f2 = end.add(b.scale(wide));
-            vertex(buffer, matrix, n1, glow);
-            vertex(buffer, matrix, f1, 0);
-            vertex(buffer, matrix, f2, 0);
-            vertex(buffer, matrix, n1, glow);
-            vertex(buffer, matrix, f2, 0);
-            vertex(buffer, matrix, n2, glow);
-        }
-
         // the yellow spot, lying flat on whatever the beam hits
-        if (hit.getType() != HitResult.Type.MISS) {
+        {
             Vec3 normal = Vec3.atLowerCornerOf(hit.getDirection().getNormal());
             Vec3 across = Math.abs(normal.y) > 0.5 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
             Vec3 along = normal.cross(across);
@@ -93,15 +78,15 @@ public class FlashlightBeam {
                 Vec3 a = ring(across, along, i), b = ring(across, along, i + 1);
                 Vec3 m1 = centre.add(a.scale(radius * 0.55)), m2 = centre.add(b.scale(radius * 0.55));
                 Vec3 o1 = centre.add(a.scale(radius)), o2 = centre.add(b.scale(radius));
-                vertex(buffer, matrix, centre, 0.42F);
-                vertex(buffer, matrix, m1, 0.3F);
-                vertex(buffer, matrix, m2, 0.3F);
-                vertex(buffer, matrix, m1, 0.3F);
+                vertex(buffer, matrix, centre, 0.3F * power);
+                vertex(buffer, matrix, m1, 0.2F * power);
+                vertex(buffer, matrix, m2, 0.2F * power);
+                vertex(buffer, matrix, m1, 0.2F * power);
                 vertex(buffer, matrix, o1, 0);
                 vertex(buffer, matrix, o2, 0);
-                vertex(buffer, matrix, m1, 0.3F);
+                vertex(buffer, matrix, m1, 0.2F * power);
                 vertex(buffer, matrix, o2, 0);
-                vertex(buffer, matrix, m2, 0.3F);
+                vertex(buffer, matrix, m2, 0.2F * power);
             }
         }
         tesselator.end();

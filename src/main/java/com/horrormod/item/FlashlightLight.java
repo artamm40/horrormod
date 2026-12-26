@@ -52,8 +52,12 @@ public class FlashlightLight {
         Vec3 end = hit.getType() == HitResult.Type.MISS ? eye.add(look.scale(12))
                 : hit.getLocation().subtract(look.scale(0.4));
         List<Lamp> want = new ArrayList<>();
-        light(player, want, BlockPos.containing(end), 15);
-        light(player, want, BlockPos.containing(eye), 9);
+        float charge = Math.max(FlashlightItem.charge(player.getMainHandItem()),
+                FlashlightItem.isOn(player.getOffhandItem()) ? FlashlightItem.charge(player.getOffhandItem()) : 0);
+        if (!FlashlightItem.isOn(player.getMainHandItem())) charge = FlashlightItem.charge(player.getOffhandItem());
+        // the less charge, the darker it is around
+        light(player, want, BlockPos.containing(end), 5 + Math.round(10 * charge));
+        light(player, want, BlockPos.containing(eye), 3 + Math.round(9 * charge));
         put(player.getUUID(), want);
     }
 
@@ -63,7 +67,7 @@ public class FlashlightLight {
         Lamp lamp = new Lamp(level, pos);
         // only into air, or into a lamp of our own: never over anything the world already has
         if (!state.isAir() && !(state.is(Blocks.LIGHT) && ours(lamp))) return;
-        if (!state.is(Blocks.LIGHT) || state.getValue(LightBlock.LEVEL) < strength) {
+        if (!state.is(Blocks.LIGHT) || state.getValue(LightBlock.LEVEL) != strength) {
             level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, strength), 2);
         }
         want.add(lamp);
