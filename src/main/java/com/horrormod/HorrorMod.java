@@ -42,6 +42,9 @@ public class HorrorMod {
 
     public static final RegistryObject<MobEffect> SILENCE = EFFECTS.register("silence", SilenceEffect::new);
 
+    public static final RegistryObject<MobEffect> DREAD = EFFECTS.register("dread",
+            com.horrormod.effect.DreadEffect::new);
+
     public static final RegistryObject<MobEffect> FOG = EFFECTS.register("fog", com.horrormod.effect.FogEffect::new);
 
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);

@@ -19,7 +19,6 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> FLEE = register("deer.flee");
     public static final RegistryObject<SoundEvent> DEATH = register("deer.death");
     public static final RegistryObject<SoundEvent> STEP = register("deer.step");
-    public static final RegistryObject<SoundEvent> CLIMB = register("deer.climb");
     public static final RegistryObject<SoundEvent> CIRCLE = register("deer.circle");
     public static final RegistryObject<SoundEvent> SCREAMER = register("deer.screamer");
     public static final RegistryObject<SoundEvent> TICK = register("deer.tick");

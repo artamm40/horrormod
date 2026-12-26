@@ -216,7 +216,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (fright == 30) { // as the skull comes forward
             playSound(ModSounds.ROAR.get(), 3.0F, 0.85F);
             playSound(ModSounds.SCREAMER.get(), 1.6F, 1.0F);
-            victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, false));
+            com.horrormod.fear.Together.effect(victim, new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, false));
         }
         if (fright++ > 64) shatter();
     }
@@ -418,25 +418,34 @@ public class MonsterBase extends Monster implements GeoEntity {
         setYBodyRot(yaw);
         fallDistance = 0;
         if (entityData.get(ANIM).isEmpty()) play("climb", 0);
-        if (tickCount % 8 == 0) {
-            if (onLadder()) playSound(SoundEvents.LADDER_STEP, 1.2F, 0.6F);
-            else playSound(ModSounds.CLIMB.get(), 1.5F, 0.85F + random.nextFloat() * 0.25F);
-        }
+        if (tickCount % 8 == 0) climbSound();
         return true;
+    }
+
+    @Override
+    protected float nextStep() {
+        return moveDist + 1.5F; // long strides: fewer, heavier steps
     }
 
     /** Heavy hooves. Much softer while it sneaks up. */
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(ModSounds.STEP.get(), stalking ? 0.3F : 1.4F, 0.6F + random.nextFloat() * 0.04F);
+        playSound(ModSounds.STEP.get(), stalking ? 0.3F : 1.4F, 0.94F + random.nextFloat() * 0.08F);
     }
 
-    private boolean onLadder() {
-        BlockPos at = blockPosition(), ahead = at.relative(getDirection());
-        for (BlockPos p : new BlockPos[]{at, at.above(), ahead, ahead.above()}) {
-            if (level().getBlockState(p).is(BlockTags.CLIMBABLE)) return true;
+    /** The sound of the block it is going up: the one it clings to, in front of it or beside it. */
+    private void climbSound() {
+        BlockPos at = blockPosition();
+        List<BlockPos> spots = new ArrayList<>(List.of(at, at.relative(getDirection()), at.above().relative(getDirection())));
+        for (Direction side : Direction.Plane.HORIZONTAL) spots.add(at.relative(side));
+        spots.add(at.below());
+        if (prey != null) spots.add(prey.getOnPos()); // the underside of what they stand on
+        for (BlockPos p : spots) {
+            BlockState state = level().getBlockState(p);
+            if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+            playSound(state.getSoundType(level(), p, this).getStepSound(), 1.6F, 0.7F + random.nextFloat() * 0.15F);
+            return;
         }
-        return false;
     }
 
     private boolean open(BlockPos p) {

@@ -41,7 +41,7 @@ import java.util.UUID;
 /** Longer scenes: dead silence, steps on the roof, the torches going out. One at a time per player. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Scares {
-    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT, FLASH, ORBIT, SCREAM }
+    private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT, FLASH, ORBIT, SCREAM, HAZE, VISIONS, CALL, HEART, FREEZE }
 
     private static final int SILENCE_TICKS = 400;
 
@@ -75,7 +75,7 @@ public class Scares {
     /** Every sound dies; twenty seconds later something clicks right behind. */
     public static boolean silence(ServerPlayer player) {
         if (!begin(player, Kind.SILENCE)) return false;
-        player.addEffect(new MobEffectInstance(HorrorMod.SILENCE.get(), SILENCE_TICKS, 0, false, false, false));
+        Together.effect(player, new MobEffectInstance(HorrorMod.SILENCE.get(), SILENCE_TICKS, 0, false, false, false));
         return true;
     }
 
@@ -127,7 +127,7 @@ public class Scares {
     /** The dark closes in and the heart beats faster and faster. */
     public static boolean dark(ServerPlayer player) {
         if (!begin(player, Kind.DARK)) return false;
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 320, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(MobEffects.DARKNESS, 320, 0, false, false, true));
         return true;
     }
 
@@ -195,8 +195,10 @@ public class Scares {
                 double x = player.getX() + Math.cos(a) * r, z = player.getZ() + Math.sin(a) * r;
                 double y = player.getY() + 1.9;
                 for (int eye = -1; eye <= 1; eye += 2) {
-                    level.sendParticles(player, red, true, x - Math.sin(a) * 0.17 * eye, y,
-                            z + Math.cos(a) * 0.17 * eye, 1, 0, 0, 0, 0);
+                    for (ServerPlayer p : Together.near(player)) {
+                        level.sendParticles(p, red, true, x - Math.sin(a) * 0.17 * eye, y,
+                                z + Math.cos(a) * 0.17 * eye, 1, 0, 0, 0, 0);
+                    }
                 }
             }
         }
@@ -210,7 +212,7 @@ public class Scares {
         int gap = Math.max(8, 30 - scene.ticks / 12);
         if (scene.ticks % gap == 0) heart(player, 1.5F);
         if (scene.ticks < 300) return false;
-        player.removeEffect(MobEffects.DARKNESS);
+        Together.clear(player, MobEffects.DARKNESS);
         HorrorCommands.strike(player);
         return true;
     }
@@ -229,10 +231,10 @@ public class Scares {
         if (scene.ticks == 5 || scene.ticks == 25 || scene.ticks == 39) heart(player, 2.0F);
         if (scene.ticks == 50) {
             if (!HorrorCommands.face(player)) return true;
-            player.playNotifySound(ModSounds.SCREAMER.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
+            Together.inside(player, ModSounds.SCREAMER.get(), 1.0F, 1.0F);
         }
         if (scene.ticks < 112) return false; // the face is seen first, then the haze falls
-        player.addEffect(new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
         return true;
     }
 
@@ -247,7 +249,7 @@ public class Scares {
 
     public static boolean fog(ServerPlayer player) {
         if (!begin(player, Kind.FOG)) return false;
-        player.addEffect(new MobEffectInstance(HorrorMod.FOG.get(), 600, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.FOG.get(), 600, 0, false, false, true));
         return true;
     }
 
@@ -259,7 +261,7 @@ public class Scares {
     public static boolean nightmare(ServerPlayer player) {
         if (!begin(player, Kind.NIGHTMARE)) return false;
         if (player.isSleeping()) player.stopSleepInBed(true, true);
-        player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false, true));
         return true;
     }
 
@@ -414,7 +416,7 @@ public class Scares {
     /** Sight fails for a moment. When it comes back, it is standing there. */
     public static boolean blackout(ServerPlayer player) {
         if (!begin(player, Kind.BLACKOUT)) return false;
-        player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 70, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(MobEffects.BLINDNESS, 70, 0, false, false, true));
         return true;
     }
 
@@ -645,8 +647,144 @@ public class Scares {
         return null;
     }
 
+    private static void morok(ServerPlayer player, int ticks) {
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), ticks, 0, false, false, true));
+    }
+
+    private static void dread(ServerPlayer player, int ticks) {
+        Together.effect(player, new MobEffectInstance(HorrorMod.DREAD.get(), ticks, 0, false, false, true));
+    }
+
+    private static void face(MonsterBase deer, ServerPlayer player) {
+        deer.lookAt(player, 30, 30);
+        deer.setYBodyRot(deer.getYRot());
+        deer.setYHeadRot(deer.getYRot());
+    }
+
+    private static void vanish(ServerPlayer player, MonsterBase deer) {
+        player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
+                25, 0.4, 0.8, 0.4, 0.01);
+        deer.discard();
+    }
+
+    /** Haze: heavy steps go round inside it, closer and closer. When it lifts, there it stands. */
+    public static boolean haze(ServerPlayer player) {
+        if (!begin(player, Kind.HAZE)) return false;
+        morok(player, 170);
+        return true;
+    }
+
+    private static boolean tickHaze(ServerPlayer player, Scene scene) {
+        if (scene.ticks < 140 && scene.ticks % 14 == 1) {
+            double a = scene.angle + scene.ticks * 0.05, r = 11 - scene.ticks / 18.0;
+            sound(player, player.getX() + Math.cos(a) * r, player.getY(), player.getZ() + Math.sin(a) * r,
+                    ModSounds.STEP.get(), 1.0F, 1.0F);
+        }
+        if (scene.ticks == 150) scene.deer = HorrorCommands.stand(player);
+        if (scene.deer != null) face(scene.deer, player);
+        if (scene.ticks < 215) return false;
+        if (scene.deer != null) scene.deer.shatter();
+        return true;
+    }
+
+    /** Haze: it is here, and there, and there, never for longer than a blink. */
+    public static boolean visions(ServerPlayer player) {
+        if (!begin(player, Kind.VISIONS)) return false;
+        morok(player, 180);
+        return true;
+    }
+
+    private static boolean tickVisions(ServerPlayer player, Scene scene) {
+        int t = scene.ticks % 40;
+        if (scene.deer != null) face(scene.deer, player);
+        if (t == 10) {
+            scene.deer = HorrorCommands.stand(player);
+            if (scene.deer != null) {
+                sound(player, scene.deer.getX(), scene.deer.getY() + 1, scene.deer.getZ(), ModSounds.RATTLE.get(), 1.0F, 0.8F);
+            }
+        }
+        if (t == 32 && scene.deer != null) {
+            vanish(player, scene.deer);
+            scene.deer = null;
+        }
+        return scene.ticks >= 170;
+    }
+
+    /** Haze, bones calling from one side, and the heads of all turn there by themselves. */
+    public static boolean call(ServerPlayer player) {
+        if (!begin(player, Kind.CALL)) return false;
+        morok(player, 130);
+        return true;
+    }
+
+    private static boolean tickCall(ServerPlayer player, Scene scene) {
+        double x = player.getX() + Math.cos(scene.angle) * 12, z = player.getZ() + Math.sin(scene.angle) * 12;
+        double y = player.getEyeY();
+        if (scene.ticks % 30 == 1) sound(player, x, y, z, ModSounds.RATTLE.get(), 1.6F, 0.6F);
+        if (scene.ticks > 25 && scene.ticks < 90 && scene.ticks % 2 == 0) {
+            for (ServerPlayer p : Together.near(player)) {
+                Vec3 eye = p.getEyePosition(), to = new Vec3(x, y, z).subtract(eye).normalize();
+                Vec3 next = p.getLookAngle().scale(0.88).add(to.scale(0.12)).normalize(); // a slow pull
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, eye.add(next.scale(8)));
+            }
+        }
+        if (scene.ticks < 120) return false;
+        sound(player, x, y, z, ModSounds.ROAR.get(), 2.0F, 0.8F);
+        return true;
+    }
+
+    /** Dread: the heart runs faster and faster, and then it roars right behind. */
+    public static boolean heartbeat(ServerPlayer player) {
+        if (!begin(player, Kind.HEART)) return false;
+        dread(player, 240);
+        return true;
+    }
+
+    private static boolean tickHeart(ServerPlayer player, Scene scene) {
+        if (scene.ticks % Math.max(7, 28 - scene.ticks / 10) == 0) heart(player, 2.0F);
+        if (scene.ticks < 220) return false;
+        Vec3 back = player.position().subtract(player.getLookAngle().multiply(2, 0, 2));
+        sound(player, back.x, player.getEyeY(), back.z, ModSounds.ROAR.get(), 2.0F, 0.85F);
+        if (Fear.stage(player) >= 3) HorrorCommands.strike(player);
+        return true;
+    }
+
+    /** Dread that roots to the spot, while it walks up slowly, looks, and breaks apart. */
+    public static boolean freeze(ServerPlayer player) {
+        if (!begin(player, Kind.FREEZE)) return false;
+        Scene scene = SCENES.get(player.getUUID());
+        scene.deer = HorrorCommands.stand(player);
+        if (scene.deer == null) {
+            SCENES.remove(player.getUUID());
+            return false;
+        }
+        dread(player, 130);
+        Together.effect(player, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 110, 5, false, false, false));
+        return true;
+    }
+
+    private static boolean tickFreeze(ServerPlayer player, Scene scene) {
+        MonsterBase deer = scene.deer;
+        if (deer == null || deer.isRemoved()) return true;
+        face(deer, player);
+        Vec3 way = player.position().subtract(deer.position()).multiply(1, 0, 1);
+        if (way.length() > 2.2 && scene.ticks > 20) {
+            Vec3 step = way.normalize().scale(0.07);
+            if (player.serverLevel().noCollision(deer, deer.getBoundingBox().move(step))) {
+                deer.setPos(deer.getX() + step.x, deer.getY(), deer.getZ() + step.z);
+                if (scene.ticks % 18 == 0) {
+                    sound(player, deer.getX(), deer.getY(), deer.getZ(), ModSounds.STEP.get(), 1.0F, 0.9F);
+                }
+            }
+        }
+        if (scene.ticks % 20 == 0) heart(player, 1.5F);
+        if (scene.ticks < 120) return false;
+        deer.shatter();
+        return true;
+    }
+
     private static void sound(ServerPlayer player, double x, double y, double z, SoundEvent s, float volume, float pitch) {
-        player.serverLevel().playSound(null, x, y, z, s, SoundSource.HOSTILE, volume, pitch);
+        Together.sound(player, x, y, z, s, volume, pitch);
     }
 
     @SubscribeEvent
@@ -685,6 +823,11 @@ public class Scares {
             case FLASH -> tickFlash(player, scene);
             case ORBIT -> tickOrbit(player, scene);
             case SCREAM -> tickScream(player, scene);
+            case HAZE -> tickHaze(player, scene);
+            case VISIONS -> tickVisions(player, scene);
+            case CALL -> tickCall(player, scene);
+            case HEART -> tickHeart(player, scene);
+            case FREEZE -> tickFreeze(player, scene);
         };
         if (over) SCENES.remove(player.getUUID());
     }

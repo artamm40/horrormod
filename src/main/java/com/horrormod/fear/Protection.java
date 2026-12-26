@@ -14,12 +14,10 @@ import net.minecraft.world.level.LightLayer;
  * in the dark often. The server and the indicator on screen use the same numbers.
  */
 public class Protection {
-    public static final int BRIGHT = 11, DIM = 5;
-
-    /** 2 bright, 1 half light, 0 dark. */
+    /** 0 dark, 1 dim, 2 half light, 3 bright. */
     public static int level(LivingEntity who) {
         int light = light(who);
-        return light >= BRIGHT ? 2 : light >= DIM ? 1 : 0;
+        return light >= 11 ? 3 : light >= 8 ? 2 : light >= 4 ? 1 : 0;
     }
 
     /** 0..15: lamps and fire, daylight, or a light source held in either hand. */

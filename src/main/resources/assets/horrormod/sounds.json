@@ -109,18 +109,10 @@
  "deer.step": {
   "subtitle": "subtitles.horrormod.step",
   "sounds": [
-   {
-    "name": "minecraft:entity.warden.step",
-    "type": "event"
-   }
-  ]
- },
- "deer.climb": {
-  "subtitle": "subtitles.horrormod.climb",
-  "sounds": [
-   "horrormod:deer/climb1",
-   "horrormod:deer/climb2",
-   "horrormod:deer/climb3"
+   "horrormod:deer/step1",
+   "horrormod:deer/step2",
+   "horrormod:deer/step3",
+   "horrormod:deer/step4"
   ]
  }
 }

@@ -92,7 +92,7 @@ public class Events {
         ServerLevel level = player.serverLevel();
         if (level.dimensionType().hasCeiling() || !level.dimensionType().hasSkyLight()) return;
         boolean night = level.isNight();
-        if (lure != null || Circle.active(player) || Scares.active(player)
+        if (lure != null || Circle.active(player) || Together.busy(player)
                 || MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return;
 
         // a far off sound, but seldom: it is the wendigo itself that should be noticed
@@ -108,7 +108,7 @@ public class Events {
             if (player.getRandom().nextInt(8) == 0 && first(player, List.of(() -> Mines.ceiling(player),
                     () -> Mines.ceiling(player), () -> Scares.knocks(player), () -> Scares.breath(player),
                     () -> Scares.steps(player)))) {
-                QUIET_UNTIL.put(id, now + 900 + player.getRandom().nextInt(900));
+                quiet(player, now + 900 + player.getRandom().nextInt(900));
             }
             return;
         }
@@ -121,7 +121,7 @@ public class Events {
                 else done = first(player, List.of(() -> HorrorCommands.watch(player), () -> HorrorCommands.cross(player),
                         () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()), () -> Scares.dash(player),
                         () -> Scares.branches(player)));
-                if (done) QUIET_UNTIL.put(id, now + 900);
+                if (done) quiet(player, now + 900);
             }
             return;
         }
@@ -140,12 +140,12 @@ public class Events {
                 () -> HorrorCommands.cross(player), () -> HorrorCommands.cross(player),
                 () -> HorrorCommands.peek(player, HorrorMod.HOUND.get()), () -> HorrorCommands.window(player),
                 () -> Scares.dash(player), () -> Scares.flash(player), () -> Scares.blackout(player),
-                () -> Scares.orbit(player));
+                () -> Scares.orbit(player), () -> Scares.visions(player), () -> Scares.freeze(player));
         // these may end with it coming for the player: eight minutes apart at least
         // these end with it coming for the player, or before that with a fright in the face
         List<BooleanSupplier> attacks = new ArrayList<>(List.of(() -> Scares.silence(player), () -> Scares.eyes(player),
                 () -> Scares.dark(player), () -> Scares.lights(player), () -> Scares.roof(player),
-                () -> Scares.knock(player), () -> Scares.slam(player)));
+                () -> Scares.knock(player), () -> Scares.slam(player), () -> Scares.heartbeat(player)));
         if (strong) {
             attacks.addAll(List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
                     () -> lure(player), () -> Circle.start(player),
@@ -158,7 +158,8 @@ public class Events {
                 () -> Scares.tracks(player), () -> Scares.mimic(player), () -> Scares.stare(player),
                 () -> Scares.breath(player), () -> Scares.knocks(player), () -> Scares.scratch(player),
                 () -> Scares.glass(player), () -> Scares.claw(player), () -> Scares.scream(player),
-                () -> Scares.doors(player));
+                () -> Scares.doors(player), () -> Scares.haze(player), () -> Scares.haze(player),
+                () -> Scares.call(player), () -> Scares.call(player), () -> Scares.heartbeat(player));
         boolean done;
         if (now - attacked > (strong ? 9600 : 4800) && player.getRandom().nextInt(6) == 0) {
             done = first(player, attacks);
@@ -169,9 +170,14 @@ public class Events {
             done = first(player, other);
         }
         if (done) { // a short calm, longer in the light
-            int calm = new int[]{350, 650, 1300}[Protection.level(player)]; // dark, half light, bright
-            QUIET_UNTIL.put(id, now + calm + player.getRandom().nextInt(600));
+            int calm = new int[]{350, 550, 850, 1300}[Protection.level(player)]; // darkest to brightest
+            quiet(player, now + calm + player.getRandom().nextInt(600));
         }
+    }
+
+    /** The whole company rests together, so two friends are not given two different scenes. */
+    private static void quiet(ServerPlayer player, long until) {
+        for (ServerPlayer p : Together.near(player)) QUIET_UNTIL.merge(p.getUUID(), until, Math::max);
     }
 
     /** Runs them in a random order until one of them can happen. */
