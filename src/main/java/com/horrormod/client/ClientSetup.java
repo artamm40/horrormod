@@ -28,6 +28,8 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
+                HorrorMod.FLASHLIGHT_MENU.get(), FlashlightScreen::new));
         // a lit flashlight has its own model, with a glowing lens
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(HorrorMod.FLASHLIGHT.get(),
                 new ResourceLocation(HorrorMod.ID, "on"),

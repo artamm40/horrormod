@@ -12,15 +12,14 @@ public class ModSounds {
 
     public static final RegistryObject<SoundEvent> BONES = register("deer.bones");
     public static final RegistryObject<SoundEvent> FAR = register("deer.far");
-    public static final RegistryObject<SoundEvent> FAWN = register("deer.fawn");
     public static final RegistryObject<SoundEvent> ROAR = register("deer.roar");
     public static final RegistryObject<SoundEvent> RATTLE = register("deer.rattle");
     public static final RegistryObject<SoundEvent> ATTACK = register("deer.attack");
     public static final RegistryObject<SoundEvent> HURT = register("deer.hurt");
     public static final RegistryObject<SoundEvent> FLEE = register("deer.flee");
     public static final RegistryObject<SoundEvent> DEATH = register("deer.death");
-    public static final RegistryObject<SoundEvent> LURE = register("deer.lure");
-    public static final RegistryObject<SoundEvent> SQUEAK = register("deer.squeak");
+    public static final RegistryObject<SoundEvent> STEP = register("deer.step");
+    public static final RegistryObject<SoundEvent> CLIMB = register("deer.climb");
     public static final RegistryObject<SoundEvent> CIRCLE = register("deer.circle");
     public static final RegistryObject<SoundEvent> SCREAMER = register("deer.screamer");
     public static final RegistryObject<SoundEvent> TICK = register("deer.tick");

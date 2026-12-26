@@ -25,7 +25,7 @@ public class ForestCalls {
         boolean night = level.isNight();
         if (random.nextInt(night ? 8 : 24) != 0) return; // about every 80 s at night, 4 min by day
 
-        SoundEvent sound = night && random.nextInt(5) == 0 ? ModSounds.FAWN.get() : ModSounds.FAR.get();
+        SoundEvent sound = ModSounds.FAR.get();
         double angle = random.nextDouble() * Math.PI * 2;
         double distance = 28 + random.nextInt(12);
         // volume 3 carries for 48 blocks, so it arrives quiet and from one side

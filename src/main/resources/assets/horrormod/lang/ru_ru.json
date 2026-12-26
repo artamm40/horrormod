@@ -3,15 +3,12 @@
  "item.horrormod.hound_spawn_egg": "Яйцо призыва Вендиго",
  "effect.horrormod.morok": "Морок",
  "subtitles.horrormod.far": "Вдалеке кричит олень",
- "subtitles.horrormod.fawn": "Где-то плачет оленёнок",
  "subtitles.horrormod.roar": "Вендиго ревёт",
  "subtitles.horrormod.rattle": "Тихое щёлканье",
  "subtitles.horrormod.attack": "Вендиго нападает",
  "subtitles.horrormod.hurt": "Вендиго ранен",
  "subtitles.horrormod.flee": "Вендиго убегает с криком",
  "subtitles.horrormod.death": "Вендиго умирает",
- "subtitles.horrormod.lure": "Оленёнок жалобно зовёт",
- "subtitles.horrormod.squeak": "Жалобный писк",
  "block.horrormod.scarred_log": "Ободранное дерево",
  "block.horrormod.carcass": "Прибитая туша",
  "subtitles.horrormod.circle": "Олени перекликаются вокруг тебя",
@@ -29,5 +26,8 @@
  "block.horrormod.hoofprint": "След копыта",
  "subtitles.horrormod.bones": "Хрустят кости",
  "key.horrormod.crawl": "Ползти",
- "item.horrormod.flashlight": "Фонарик"
+ "item.horrormod.flashlight": "Фонарик",
+ "item.horrormod.battery": "Батарейка",
+ "subtitles.horrormod.step": "Тяжёлые шаги",
+ "subtitles.horrormod.climb": "Когти скребут по камню"
 }

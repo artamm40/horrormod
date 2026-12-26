@@ -205,7 +205,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         victim = player;
         fright = 1;
         setNoAi(true);
-        play("howl", 0);
+        play("appear", 0);
     }
 
     private void tickFright() {
@@ -417,8 +417,25 @@ public class MonsterBase extends Monster implements GeoEntity {
         setYBodyRot(yaw);
         fallDistance = 0;
         if (entityData.get(ANIM).isEmpty()) play("climb", 0);
-        if (tickCount % 8 == 0) playSound(SoundEvents.LADDER_STEP, 1.2F, 0.6F);
+        if (tickCount % 8 == 0) {
+            if (onLadder()) playSound(SoundEvents.LADDER_STEP, 1.2F, 0.6F);
+            else playSound(ModSounds.CLIMB.get(), 1.5F, 0.85F + random.nextFloat() * 0.25F);
+        }
         return true;
+    }
+
+    /** Heavy hooves. Much softer while it sneaks up. */
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(ModSounds.STEP.get(), stalking ? 0.3F : 1.5F, 0.85F + random.nextFloat() * 0.2F);
+    }
+
+    private boolean onLadder() {
+        BlockPos at = blockPosition(), ahead = at.relative(getDirection());
+        for (BlockPos p : new BlockPos[]{at, at.above(), ahead, ahead.above()}) {
+            if (level().getBlockState(p).is(BlockTags.CLIMBABLE)) return true;
+        }
+        return false;
     }
 
     private boolean open(BlockPos p) {
@@ -667,7 +684,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void startAmbush(ServerPlayer player) {
         startStalk(player);
         windup = 25;
-        play("howl", 25);
+        play("appear", 25);
         playSound(ModSounds.ROAR.get(), 3.0F, 1.0F);
     }
 

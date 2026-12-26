@@ -14,10 +14,16 @@ public class Net {
     public static void register() {
         CHANNEL.registerMessage(0, TrapState.class, TrapState::write, TrapState::read, TrapState::handle);
         CHANNEL.registerMessage(1, CrawlState.class, CrawlState::write, CrawlState::read, CrawlState::handle);
+        CHANNEL.registerMessage(2, OpenFlashlight.class, OpenFlashlight::write, OpenFlashlight::read,
+                OpenFlashlight::handle);
     }
 
     public static void toServer(CrawlState state) {
         CHANNEL.sendToServer(state);
+    }
+
+    public static void toServer(OpenFlashlight packet) {
+        CHANNEL.sendToServer(packet);
     }
 
     public static void send(ServerPlayer player, TrapState state) {

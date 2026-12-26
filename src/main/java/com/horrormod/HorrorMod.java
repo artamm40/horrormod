@@ -74,6 +74,15 @@ public class HorrorMod {
     public static final RegistryObject<Item> FLASHLIGHT = ITEMS.register("flashlight",
             com.horrormod.item.FlashlightItem::new);
 
+    public static final RegistryObject<Item> BATTERY = ITEMS.register("battery",
+            com.horrormod.item.BatteryItem::new);
+
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS =
+            DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
+    public static final RegistryObject<net.minecraft.world.inventory.MenuType<com.horrormod.item.FlashlightMenu>>
+            FLASHLIGHT_MENU = MENUS.register("flashlight", () -> net.minecraftforge.common.extensions.IForgeMenuType
+                    .create((id, inventory, buf) -> new com.horrormod.item.FlashlightMenu(id, inventory, buf.readVarInt())));
+
     public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
             () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));
 
@@ -89,6 +98,7 @@ public class HorrorMod {
         com.horrormod.net.Net.register();
         ENTITIES.register(bus);
         ITEMS.register(bus);
+        MENUS.register(bus);
         EFFECTS.register(bus);
         ModSounds.SOUNDS.register(bus);
         bus.addListener(this::attributes);
@@ -100,7 +110,10 @@ public class HorrorMod {
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(FLASHLIGHT);
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(FLASHLIGHT);
+            event.accept(BATTERY);
+        }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(HOUND_EGG);
             event.accept(SCARRED_LOG_ITEM);

@@ -1,1 +1,70 @@
-{"variants": {"burn=0,lit=true": {"model": "horrormod:block/burning_torch"}, "burn=0,lit=false": {"model": "horrormod:block/burning_torch_off"}, "burn=1,lit=true": {"model": "horrormod:block/burning_torch"}, "burn=1,lit=false": {"model": "horrormod:block/burning_torch_off"}, "burn=2,lit=true": {"model": "horrormod:block/burning_torch"}, "burn=2,lit=false": {"model": "horrormod:block/burning_torch_off"}, "burn=3,lit=true": {"model": "horrormod:block/burning_torch"}, "burn=3,lit=false": {"model": "horrormod:block/burning_torch_off"}, "burn=4,lit=true": {"model": "horrormod:block/burning_torch"}, "burn=4,lit=false": {"model": "horrormod:block/burning_torch_off"}, "burn=5,lit=true": {"model": "horrormod:block/burning_torch_off"}, "burn=5,lit=false": {"model": "horrormod:block/burning_torch_off"}}}
+{
+ "variants": {
+  "burn=0,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=0,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=1,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=1,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=2,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=2,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=3,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=3,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=4,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=4,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=5,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=5,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=6,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=6,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=7,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=7,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=8,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=8,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=9,lit=true": {
+   "model": "horrormod:block/burning_torch"
+  },
+  "burn=9,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=10,lit=true": {
+   "model": "horrormod:block/burning_torch_off"
+  },
+  "burn=10,lit=false": {
+   "model": "horrormod:block/burning_torch_off"
+  }
+ }
+}

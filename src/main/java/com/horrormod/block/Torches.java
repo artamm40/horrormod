@@ -27,16 +27,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Torches last five minutes. A placed torch goes through five stages of one minute, each dimmer.
- * In the hand the item keeps its wear in the "Burn" tag (ten steps of half a minute).
+ * Torches last five minutes. A placed torch goes through ten stages of half a minute, growing dimmer.
+ * In the hand the item keeps its wear in the "Burn" tag (the same ten steps). They do not stack.
  */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Torches {
-    public static final int BURNT = 5;
-    public static final int STAGE_TICKS = 1200;
+    public static final int BURNT = 10;
+    public static final int STAGE_TICKS = 600;
     public static final int HAND_STEPS = 10;
     private static final int HAND_STEP_TICKS = 600;
-    private static final int[] LIGHT = {14, 13, 11, 10, 9, 0};
+    private static final int[] LIGHT = {14, 14, 13, 13, 11, 11, 10, 10, 9, 9, 0};
 
     public static final IntegerProperty BURN = IntegerProperty.create("burn", 0, BURNT);
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
@@ -88,25 +88,30 @@ public class Torches {
         return best;
     }
 
-    /** Empty hand relights a snuffed torch; coal renews a worn one; otherwise shows what is left. */
+    /** Flint or flint and steel relights a snuffed torch; coal renews a worn one; an empty hand shows what is left. */
     static InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         ItemStack held = player.getMainHandItem();
         int burn = state.getValue(BURN);
         boolean coal = (held.is(Items.COAL) || held.is(Items.CHARCOAL)) && burn > 0;
-        boolean flint = held.is(Items.FLINT_AND_STEEL) && !state.getValue(LIT) && burn < BURNT;
+        boolean flint = (held.is(Items.FLINT_AND_STEEL) || held.is(Items.FLINT))
+                && !state.getValue(LIT) && burn < BURNT;
         if (!coal && !flint && !held.isEmpty()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (coal) {
             if (!player.isCreative()) held.shrink(1);
             level.setBlock(pos, state.setValue(BURN, 0).setValue(LIT, true), 3);
             level.scheduleTick(pos, state.getBlock(), STAGE_TICKS);
-        } else if (!state.getValue(LIT) && burn < BURNT) {
+        } else if (flint) {
+            if (!player.isCreative()) {
+                if (held.is(Items.FLINT)) held.shrink(1);
+                else held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+            }
             level.setBlock(pos, state.setValue(LIT, true), 3);
             level.scheduleTick(pos, state.getBlock(), STAGE_TICKS);
         } else {
             player.displayClientMessage(Component.translatable("message.horrormod.torch",
-                    (BURNT - burn) * 100 / BURNT), true);
+                    (BURNT - burn) * 100 / BURNT), true); // a snuffed one needs flint
             return InteractionResult.SUCCESS;
         }
         level.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
@@ -114,16 +119,14 @@ public class Torches {
     }
 
     static ItemStack drop(BlockState state) {
-        int burn = state.getValue(BURN);
-        if (burn >= BURNT) return new ItemStack(Items.STICK);
+        int burn = state.getValue(BURN) + 1; // having stood at all costs a step: it never comes back new
+        if (burn >= HAND_STEPS) return new ItemStack(Items.STICK);
         ItemStack torch = new ItemStack(Items.TORCH);
-        if (burn > 0) torch.getOrCreateTag().putInt("Burn", burn * 2);
+        torch.getOrCreateTag().putInt("Burn", burn);
         return torch;
     }
 
-    private static final String FRESH = "HorrorFreshTorch";
-
-    /** An ordinary torch placed by hand or by a mob becomes a burning one. */
+    /** An ordinary torch placed by hand or by a mob becomes a burning one, as worn as it was. */
     @SubscribeEvent
     public static void placed(BlockEvent.EntityPlaceEvent event) {
         BlockState state = event.getPlacedBlock();
@@ -138,26 +141,33 @@ public class Torches {
                 ItemStack held = player.getItemInHand(hand);
                 if (!held.is(Items.TORCH)) continue;
                 int burn = held.hasTag() ? held.getTag().getInt("Burn") : 0;
-                if (burn > 0) { // the worn one has left the stack; the rest are new
-                    ours = ours.setValue(BURN, burn / 2);
-                    player.getPersistentData().putInt(FRESH, hand.ordinal() + 1);
-                }
+                ours = ours.setValue(BURN, Math.min(burn, BURNT - 1));
                 break;
             }
         }
         level.setBlock(event.getPos(), ours, 3);
     }
 
+    /** Torches that arrived as a pile are laid out one to a slot. */
+    private static void unstack(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.is(Items.TORCH)) continue;
+            while (stack.getCount() > 1) {
+                ItemStack one = stack.split(1);
+                int free = inventory.getFreeSlot();
+                if (free >= 0) inventory.setItem(free, one);
+                else player.drop(one, false);
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         var data = player.getPersistentData();
-        int fresh = data.getInt(FRESH);
-        if (fresh > 0) {
-            ItemStack stack = player.getItemInHand(InteractionHand.values()[fresh - 1]);
-            if (stack.is(Items.TORCH)) stack.removeTagKey("Burn");
-            data.remove(FRESH);
-        }
+        if (!player.isCreative() && player.tickCount % 10 == 0) unstack(player);
         if (player.isCreative() || player.isSpectator()) return;
         ItemStack torch = player.getMainHandItem().is(Items.TORCH) ? player.getMainHandItem() : player.getOffhandItem();
         if (!torch.is(Items.TORCH)) return;

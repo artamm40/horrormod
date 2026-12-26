@@ -13,7 +13,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** What everybody gets on entering the world: a flashlight, and once, the book about it. */
+/** What everybody gets the first time they enter the world: a flashlight and the book. Never again. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Welcome {
     private static final String BOOK = "HorrorBook";
@@ -32,7 +32,9 @@ public class Welcome {
                     + "как ты уходил.",
             "Одного он боится: §9воды§r.\n\nЗайди в воду, и он уйдёт.\n\nНо не сиди там вечно.",
             "Он читает всё, что вы пишете друг другу.\n\nИногда отвечает табличкой.\n\nНе отвечай ему.",
-            "§lФОНАРЬ§r\n\nСветит, пока в руке. Правая кнопка - выключить. Заряда на 8 минут; выключи, и он зарядится.\n\nВ шахтах есть узкие лазы: "
+            "§lКРАФТ§r\n\nФонарик: стекло сверху, под ним редстоун, по бокам и снизу железо (3 шт).\n\n"
+                    + "Батарейки (2 шт): столбиком самородок железа, редстоун, медный слиток.",
+            "§lФОНАРЬ§r\n\nСветит, пока в руке. Правая кнопка - выключить.\n\nРаботает на батарейках: Shift+ПКМ по фонарику в инвентаре.\n\nВ шахтах есть узкие лазы: "
                     + "клавиша C, чтобы ползти.",
             "Последняя запись.\n\nЯ выключил фонарь, чтобы он меня не нашёл.\n\nОн и не искал.\n\n"
                     + "§4Он стоял рядом всё это время.§r"};
@@ -40,26 +42,14 @@ public class Welcome {
     @SubscribeEvent
     public static void joined(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        flashlight(player);
         CompoundTag root = player.getPersistentData();
         CompoundTag kept = root.getCompound(Player.PERSISTED_NBT_TAG);
         root.put(Player.PERSISTED_NBT_TAG, kept);
         if (!kept.getBoolean(BOOK)) {
             kept.putBoolean(BOOK, true);
+            give(player, new ItemStack(HorrorMod.FLASHLIGHT.get()));
             give(player, book());
         }
-    }
-
-    @SubscribeEvent
-    public static void respawned(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) flashlight(player);
-    }
-
-    private static void flashlight(ServerPlayer player) {
-        boolean has = player.getInventory().contains(new ItemStack(HorrorMod.FLASHLIGHT.get()))
-                || player.getOffhandItem().is(HorrorMod.FLASHLIGHT.get())
-                || player.getInventory().items.stream().anyMatch(s -> s.is(HorrorMod.FLASHLIGHT.get()));
-        if (!has) give(player, new ItemStack(HorrorMod.FLASHLIGHT.get()));
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {

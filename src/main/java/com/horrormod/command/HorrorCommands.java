@@ -35,7 +35,7 @@ import static net.minecraft.commands.Commands.literal;
 /**
  * /horror spawn hound           - spawn one with AI disabled (to look at it)
  * /horror window                - a face in the window (stand indoors)
- * /horror lure                  - a fawn cries somewhere
+ * /horror lure                  - bones clack somewhere in the trees
  * /horror sign                  - scar a tree in front of you
  * /horror stage [0-5]           - show or set how far the horror has gone
  * /horror stalk                  - sneak up on you from behind

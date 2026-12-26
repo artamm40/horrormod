@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "X",
+  "#"
+ ],
+ "key": {
+  "X": [
+   {
+    "item": "minecraft:coal"
+   },
+   {
+    "item": "minecraft:charcoal"
+   }
+  ],
+  "#": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "item": "minecraft:torch"
+ }
+}

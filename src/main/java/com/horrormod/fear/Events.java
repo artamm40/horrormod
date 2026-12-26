@@ -43,10 +43,10 @@ public class Events {
         return false;
     }
 
-    /** A fawn starts crying out in the trees. */
+    /** Something starts clacking its bones out in the trees. */
     public static boolean lure(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (lureNear(player)) return false; // never two fawns crying over each other
+        if (lureNear(player)) return false; // never two at once
         double angle = player.getRandom().nextDouble() * Math.PI * 2;
         int x = (int) Math.floor(player.getX() + Math.cos(angle) * 42);
         int z = (int) Math.floor(player.getZ() + Math.sin(angle) * 42);
@@ -65,10 +65,10 @@ public class Events {
         ServerLevel level = player.serverLevel();
         lure.ticks++;
         if (lure.found < 0) {
-            if (lure.ticks % 180 == 1) sound(level, lure.pos, ModSounds.LURE.get(), 6.0F); // carries for 96 blocks
+            if (lure.ticks % 180 == 1) sound(level, lure.pos, ModSounds.RATTLE.get(), 6.0F); // bones clacking, carries for 96 blocks
             double dx = player.getX() - lure.pos.getX(), dz = player.getZ() - lure.pos.getZ();
             if (dx * dx + dz * dz < 36) {          // there is nobody here, only one last squeak
-                sound(level, lure.pos, ModSounds.SQUEAK.get(), 1.0F);
+                sound(level, lure.pos, ModSounds.BONES.get(), 1.0F);
                 lure.found = lure.ticks;
             }
             if (lure.ticks > 1800) LURES.remove(player.getUUID());

@@ -17,23 +17,6 @@
    "horrormod:deer/far5"
   ]
  },
- "deer.fawn": {
-  "subtitle": "subtitles.horrormod.fawn",
-  "sounds": [
-   {
-    "name": "horrormod:deer/fawn1",
-    "volume": 0.5
-   },
-   {
-    "name": "horrormod:deer/fawn2",
-    "volume": 0.5
-   },
-   {
-    "name": "horrormod:deer/fawn3",
-    "volume": 0.5
-   }
-  ]
- },
  "deer.roar": {
   "subtitle": "subtitles.horrormod.roar",
   "sounds": [
@@ -75,22 +58,6 @@
   "subtitle": "subtitles.horrormod.death",
   "sounds": [
    "horrormod:deer/death1"
-  ]
- },
- "deer.lure": {
-  "subtitle": "subtitles.horrormod.lure",
-  "sounds": [
-   "horrormod:deer/lure1",
-   "horrormod:deer/lure2"
-  ]
- },
- "deer.squeak": {
-  "subtitle": "subtitles.horrormod.squeak",
-  "sounds": [
-   {
-    "name": "horrormod:deer/squeak1",
-    "volume": 0.6
-   }
   ]
  },
  "deer.circle": {
@@ -137,6 +104,22 @@
   "subtitle": "subtitles.horrormod.light_green",
   "sounds": [
    "horrormod:deer/light_green1"
+  ]
+ },
+ "deer.step": {
+  "subtitle": "subtitles.horrormod.step",
+  "sounds": [
+   "horrormod:deer/step1",
+   "horrormod:deer/step2",
+   "horrormod:deer/step3"
+  ]
+ },
+ "deer.climb": {
+  "subtitle": "subtitles.horrormod.climb",
+  "sounds": [
+   "horrormod:deer/climb1",
+   "horrormod:deer/climb2",
+   "horrormod:deer/climb3"
   ]
  }
 }

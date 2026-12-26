@@ -3,15 +3,12 @@
  "item.horrormod.hound_spawn_egg": "Wendigo Spawn Egg",
  "effect.horrormod.morok": "Morok",
  "subtitles.horrormod.far": "A deer calls far away",
- "subtitles.horrormod.fawn": "A fawn cries somewhere",
  "subtitles.horrormod.roar": "Wendigo roars",
  "subtitles.horrormod.rattle": "Quiet clicking",
  "subtitles.horrormod.attack": "Wendigo attacks",
  "subtitles.horrormod.hurt": "Wendigo hurts",
  "subtitles.horrormod.flee": "Wendigo flees screaming",
  "subtitles.horrormod.death": "Wendigo dies",
- "subtitles.horrormod.lure": "A fawn calls pitifully",
- "subtitles.horrormod.squeak": "A mournful squeak",
  "block.horrormod.scarred_log": "Scarred Log",
  "block.horrormod.carcass": "Nailed Carcass",
  "subtitles.horrormod.circle": "Wendigo calling all around you",
@@ -29,5 +26,8 @@
  "block.horrormod.hoofprint": "Hoof Print",
  "subtitles.horrormod.bones": "Bones crack",
  "key.horrormod.crawl": "Crawl",
- "item.horrormod.flashlight": "Flashlight"
+ "item.horrormod.flashlight": "Flashlight",
+ "item.horrormod.battery": "Battery",
+ "subtitles.horrormod.step": "Heavy footsteps",
+ "subtitles.horrormod.climb": "Claws scrape stone"
 }
