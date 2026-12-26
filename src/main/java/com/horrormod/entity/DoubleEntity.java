@@ -4,6 +4,9 @@ import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.compat.Speech;
 import com.horrormod.compat.VoiceBridge;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.tags.DamageTypeTags;
+import org.joml.Vector3f;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -61,6 +64,12 @@ import java.util.UUID;
 public class DoubleEntity extends PathfinderMob {
     private static final EntityDataAccessor<Optional<UUID>> OWNER =
             SynchedEntityData.defineId(DoubleEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+
+    private static final EntityDataAccessor<Integer> BURST =
+            SynchedEntityData.defineId(DoubleEntity.class, EntityDataSerializers.INT);
+    private static final int BURST_AFTER = 1200, BURST_TIME = 50; // a minute in the world, then it comes out
+
+    private int airTicks;
 
     private static final double WALK = 1.05, SPRINT = 0.93; // with sprinting on: the pace of a player
 
@@ -137,6 +146,7 @@ public class DoubleEntity extends PathfinderMob {
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(OWNER, Optional.empty());
+        entityData.define(BURST, 0);
     }
 
     @Override
@@ -158,19 +168,16 @@ public class DoubleEntity extends PathfinderMob {
 
         @Override
         public void tick() {
+            if (me.replaying || me.burstTicks() > 0) return; // the recording moves the view itself
             float dy = Mth.wrapDegrees(me.wantYaw - me.yHeadRot);
             float dp = me.wantPitch - me.getXRot();
             me.yawSpeed = me.yawSpeed * 0.66F + dy * 0.055F;
             me.pitchSpeed = me.pitchSpeed * 0.66F + dp * 0.05F;
             me.yHeadRot += Mth.clamp(me.yawSpeed, -9, 9);
             me.setXRot(Mth.clamp(me.getXRot() + Mth.clamp(me.pitchSpeed, -5, 5), -80, 80));
-            // standing still, the body comes round only when the head has turned far enough
-            if (me.getNavigation().isDone() && !me.replaying) {
-                float off = Mth.wrapDegrees(me.yHeadRot - me.getYRot());
-                if (Math.abs(off) > 45) me.setYRot(me.getYRot() + (off - Math.signum(off) * 45) * 0.5F);
-            } else {
-                me.yHeadRot = Mth.rotateIfNecessary(me.yHeadRot, me.getYRot(), 70);
-            }
+            // standing still the view is the facing; on the move the head stays within reach of it
+            if (me.getNavigation().isDone()) me.setYRot(me.yHeadRot);
+            else me.yHeadRot = Mth.rotateIfNecessary(me.yHeadRot, me.getYRot(), 70);
         }
     }
 
@@ -187,6 +194,16 @@ public class DoubleEntity extends PathfinderMob {
             float turn = Mth.clamp(Mth.wrapDegrees(mob.getYRot() - before), -14, 14);
             mob.setYRot(before + turn);
         }
+    }
+
+    /** A player's neck, not a mob's: the body stays put until the view turns far, then is dragged along. */
+    @Override
+    protected float tickHeadTurn(float target, float step) {
+        yBodyRot += Mth.wrapDegrees(target - yBodyRot) * 0.3F;
+        float off = Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -75, 75);
+        yBodyRot = yHeadRot - off;
+        if (off * off > 2500) yBodyRot += off * 0.2F;
+        return step;
     }
 
     private void lookTo(Vec3 at) {
@@ -214,6 +231,8 @@ public class DoubleEntity extends PathfinderMob {
         if (isUsingItem()) stopUsingItem();
         if (replaying) {
             replaying = false;
+            setNoGravity(false);
+            setSprinting(false);
             setPose(Pose.STANDING);
         }
         setItemInHand(InteractionHand.MAIN_HAND, usual.copy());
@@ -252,6 +271,17 @@ public class DoubleEntity extends PathfinderMob {
 
     @Override
     protected void customServerAiStep() {
+        if (burstTicks() > 0) {
+            tickBurst();
+            return;
+        }
+        if (tickCount >= BURST_AFTER && tickCount % 10 == 0 && !isInWater()) {
+            Player watcher = level().getNearestPlayer(this, 40);
+            if (watcher != null && !watcher.isSpectator() && !watcher.isInWater()) {
+                burst();
+                return;
+            }
+        }
         actTicks++;
         if (talking > 0) talking--;
         if (swingCooldown > 0) swingCooldown--;
@@ -390,15 +420,15 @@ public class DoubleEntity extends PathfinderMob {
 
     /** Picks a stretch of the recorded route that starts close by and actually goes somewhere. */
     private boolean beginReplay() {
-        for (int i = 0; i < 40 && route.size() > 120; i++) {
-            int from = random.nextInt(route.size() - 100);
-            Activity.Frame a = route.get(from), b = route.get(from + 80);
+        for (int i = 0; i < 40 && route.size() > 240; i++) {
+            int from = random.nextInt(route.size() - 200);
+            Activity.Frame a = route.get(from), b = route.get(from + 160);
             double near = distanceToSqr(a.x(), a.y(), a.z());
             double moved = new Vec3(a.x(), a.y(), a.z()).distanceToSqr(b.x(), b.y(), b.z());
             if (near > 144 || moved < 9) continue;
-            start(Act.REPLAY, 900);
+            start(Act.REPLAY, 1200);
             frame = from;
-            frameEnd = Math.min(route.size(), from + 100 + random.nextInt(250));
+            frameEnd = Math.min(route.size(), from + 200 + random.nextInt(500));
             return true;
         }
         return false;
@@ -420,32 +450,71 @@ public class DoubleEntity extends PathfinderMob {
             }
             halt();
             replaying = true;
+            airTicks = 0;
+            setNoGravity(true);
         }
-        if (off > 25) { // the way is no longer there
+        // step for step and turn for turn, exactly as it was done
+        setPose(f.crouch() ? Pose.CROUCHING : Pose.STANDING);
+        Vec3 to = new Vec3(f.x(), f.y(), f.z());
+        AABB there = getBoundingBox().move(to.subtract(position())).deflate(0.05);
+        airTicks = level().noCollision(this, there.move(0, -1.2, 0)) ? airTicks + 1 : 0;
+        if (off > 25 || airTicks > 15 || !level().noCollision(this, there)) { // the way is no longer there
             start(Act.STAND, 10);
             return;
         }
-        Activity.Frame ahead = route.get(Math.min(frameEnd - 1, frame + 3));
-        if (distanceToSqr(ahead.x(), getY(), ahead.z()) > 0.12) {
-            setSprinting(f.sprint());
-            getMoveControl().setWantedPosition(ahead.x(), ahead.y(), ahead.z(), f.sprint() ? SPRINT : WALK);
-        } else {
-            setSprinting(false);
-        }
-        if (faceTime <= 0) {
-            wantYaw = f.yaw();
-            wantPitch = f.pitch();
-        }
-        setPose(f.crouch() ? Pose.CROUCHING : Pose.STANDING);
+        setDeltaMovement(Vec3.ZERO);
+        setPos(to.x, to.y, to.z);
+        fallDistance = 0;
+        setSprinting(f.sprint());
+        wantYaw = f.yaw();
+        wantPitch = f.pitch();
+        setYRot(f.yaw());
+        yHeadRot = f.yaw();
+        setXRot(f.pitch());
+        yawSpeed = pitchSpeed = 0;
         if (f.swing() && tickCount % 6 == 0) swing(InteractionHand.MAIN_HAND);
-        if (tickCount % 2 == 0) {
-            frame++;
-            // a long stand-still (away from the keyboard) is not worth repeating
-            if (frame + 60 < frameEnd) {
-                Activity.Frame later = route.get(frame + 60);
-                if (new Vec3(f.x(), f.y(), f.z()).distanceToSqr(later.x(), later.y(), later.z()) < 0.05) frame += 45;
-            }
+        frame++;
+        // a long stand-still (away from the keyboard) is not worth repeating
+        if (frame + 120 < frameEnd) {
+            Activity.Frame later = route.get(frame + 120);
+            if (to.distanceToSqr(later.x(), later.y(), later.z()) < 0.05
+                    && Math.abs(Mth.wrapDegrees(later.yaw() - f.yaw())) < 3) frame += 90;
         }
+    }
+
+    // ---- what was inside
+
+    public int burstTicks() {
+        return entityData.get(BURST);
+    }
+
+    public void burst() {
+        if (burstTicks() > 0 || isRemoved()) return;
+        start(Act.STAND, 9999);
+        entityData.set(BURST, 1);
+    }
+
+    private void tickBurst() {
+        int t = burstTicks() + 1;
+        entityData.set(BURST, t);
+        getNavigation().stop();
+        setPose(Pose.STANDING);
+        setXRot(Mth.clamp(-t * 1.6F + random.nextInt(30) - 15, -80, 40)); // head thrown back, jerking
+        yHeadRot = yBodyRot + random.nextInt(70) - 35;
+        ServerLevel server = (ServerLevel) level();
+        if (t == 2 || t == 16 || t == 28 || t == 40) sound(ModSounds.BONES.get(), 2.5F, 0.8F + t * 0.008F);
+        if (t == 30) sound(ModSounds.SCREAMER.get(), 2.0F, 0.8F);
+        if (t % 3 == 0) {
+            server.sendParticles(new DustParticleOptions(new Vector3f(0.45F, 0.0F, 0.0F), 1.4F),
+                    getX(), getY() + 1.1, getZ(), 4 + t / 3, 0.25, 0.35, 0.25, 0);
+        }
+        if (t < BURST_TIME) return;
+        server.sendParticles(new DustParticleOptions(new Vector3f(0.35F, 0.0F, 0.0F), 2.0F),
+                getX(), getY() + 1.0, getZ(), 90, 0.6, 0.6, 0.6, 0);
+        server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.6, getZ(), 30, 0.4, 0.5, 0.4, 0.02);
+        MonsterBase.emergeAt(server, position(), yBodyRot);
+        pack();
+        discard();
     }
 
     private boolean begin(Activity.Kind kind) {
@@ -856,6 +925,7 @@ public class DoubleEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (burstTicks() > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof Player attacker
                 && !attacker.isSpectator()) {
@@ -883,6 +953,7 @@ public class DoubleEntity extends PathfinderMob {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        setNoGravity(false);
         pack();
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 40, 0.3, 0.8, 0.3, 0.02);

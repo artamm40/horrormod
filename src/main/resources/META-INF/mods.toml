@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="horrormod"
-version="0.23.0"
+version="0.24.0"
 displayName="Horror Mod"
 description="Monsters in the woods"
 [[dependencies.horrormod]]

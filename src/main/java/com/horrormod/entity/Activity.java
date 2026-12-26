@@ -41,7 +41,7 @@ public class Activity {
     }
 
     private static final Map<UUID, Deque<Frame>> ROUTES = new HashMap<>();
-    private static final int THREE_MINUTES = 1800;
+    private static final int THREE_MINUTES = 3600;
 
     /** How the player moved and looked during the last three minutes. */
     public static List<Frame> route(ServerPlayer player) {
@@ -51,7 +51,7 @@ public class Activity {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
-        if (p.tickCount % 2 != 0 || p.isSpectator() || !p.isAlive() || p.isPassenger()
+        if (p.isSpectator() || !p.isAlive() || p.isPassenger()
                 || com.horrormod.trap.Trap.inTrap(p)) return;
         Deque<Frame> route = ROUTES.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>());
         route.addLast(new Frame(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.isCrouching(),

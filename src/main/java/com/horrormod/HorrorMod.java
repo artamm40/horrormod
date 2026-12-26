@@ -73,7 +73,7 @@ public class HorrorMod {
 
     public static final RegistryObject<EntityType<com.horrormod.entity.DoubleEntity>> DOUBLE = ENTITIES.register("double",
             () -> EntityType.Builder.<com.horrormod.entity.DoubleEntity>of(com.horrormod.entity.DoubleEntity::new,
-                    MobCategory.MISC).sized(0.6F, 1.8F).clientTrackingRange(10).build(ID + ":double"));
+                    MobCategory.MISC).sized(0.6F, 1.8F).clientTrackingRange(10).updateInterval(2).build(ID + ":double"));
 
     public static final RegistryObject<Item> HOUND_EGG = ITEMS.register("hound_spawn_egg",
             () -> new ForgeSpawnEggItem(HOUND, 0x465034, 0xB2A791, new Item.Properties()));

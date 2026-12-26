@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "drag"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "drag", "windup", "dash", "pounce", "emerge"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -158,6 +158,14 @@ public class HorrorCommands {
                     com.horrormod.entity.DoubleEntity.of(c.getSource().getPlayerOrException());
                     return 1;
                 }))
+                .then(literal("burst").executes(c -> { // no waiting a minute, for trying it out
+                    var player = c.getSource().getPlayerOrException();
+                    var near = player.serverLevel().getEntitiesOfClass(com.horrormod.entity.DoubleEntity.class,
+                            player.getBoundingBox().inflate(48));
+                    if (near.isEmpty()) return fail(c.getSource(), "Рядом нет двойника");
+                    near.get(0).burst();
+                    return 1;
+                }))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
@@ -226,7 +234,7 @@ public class HorrorCommands {
     private static MonsterBase place(ServerPlayer player, EntityType<MonsterBase> type, Vec3 pos, Vec3 facing) {
         ServerLevel level = player.serverLevel();
         List<MonsterBase> existing = MonsterBase.all(level.getServer());
-        if (existing.stream().anyMatch(MonsterBase::busy)) return null;
+        if (player.isInWater() || existing.stream().anyMatch(MonsterBase::busy)) return null;
         existing.forEach(MonsterBase::discard);
         MonsterBase m = type.create(level);
         float yaw = (float) Math.toDegrees(Math.atan2(-facing.x, facing.z));

@@ -69,13 +69,12 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     // hunting: once it has seen somebody it does not let go easily
     private static final int SIGHT = 48;
-    private static final double SPEED = 1.18; // a little faster than a sprint: get out of its sight
+    private static final double SPEED = 1.25; // faster than a sprint: get out of its sight
     private boolean hunted;
     private int lostTicks;
     private ServerPlayer prey;
     private int farTicks;
     private int attackWait;
-    private int leapWait;
     private int chaseTicks;
     private int stuckTicks;
     private int pathTicks;
@@ -142,7 +141,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
         return prey != null || stalking || peeking || atWindow || watching || scripted || shatterTicks > 0
-                || fright > 0 || sitting || onRoof || dragging;
+                || fright > 0 || sitting || onRoof || dragging || emerging > 0 || scared > 0;
     }
 
     /** Shows itself far off, standing or walking past. It never attacks: seen for long enough, it breaks apart. */
@@ -185,6 +184,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void shatter() {
         if (level().isClientSide || isRemoved() || shatterTicks > 0) return;
         shatterTicks = 1;
+        emerging = scared = move = 0;
         temporary = true;
         learn();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
@@ -400,7 +400,6 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void observe() {
         see(Learn.Tactic.PILLAR, prey.getY() - getY() > 2.5 && distanceTo(prey) < 10, 40);
-        see(Learn.Tactic.WATER, prey.isInWater(), 60);
         see(Learn.Tactic.HOUSE, tickCount % 5 == 0 && !level().canSeeSky(prey.blockPosition().above())
                 && !hasLineOfSight(prey), 12);
         see(Learn.Tactic.GAP, prey.getPose() == Pose.SWIMMING && !prey.isInWater(), 20);
@@ -415,10 +414,6 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** What it does differently once it knows the trick. */
     private void outwit(double dy, double flat) {
-        if (learned(Learn.Tactic.WATER) > 0 && isInWater() && flat > 0.5) {
-            Vec3 d = prey.position().subtract(position()).normalize().scale(0.09);
-            setDeltaMovement(getDeltaMovement().add(d.x, d.y * 0.5, d.z));
-        }
         boolean grief = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
         if (grief && learned(Learn.Tactic.PILLAR) > 0 && dy > 1.5 && dy < 4.5 && flat < 2.5 && tickCount % 25 == 0) {
             BlockPos under = prey.getOnPos();
@@ -498,7 +493,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         getNavigation().stop();
         double push = flat > 0.1 ? 0.1 / flat : 0;
-        setDeltaMovement(dx * push, dy > 1.0 ? 0.24 : 0.0, dz * push); // hangs just below and strikes
+        setDeltaMovement(dx * push, dy > 1.0 ? 0.13 : 0.0, dz * push); // hangs just below and strikes
         float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
         setYRot(yaw);
         setYBodyRot(yaw);
@@ -826,6 +821,202 @@ public class MonsterBase extends Monster implements GeoEntity {
         playSound(ModSounds.ROAR.get(), 2.5F, 0.9F);
     }
 
+    // ---- coming out of the double
+
+    private int emerging, scared, wetTicks;
+    private Vec3 dreaded; // where the water was
+
+    /** There is one wendigo: whatever it was doing elsewhere, it is here now. */
+    public static void emergeAt(ServerLevel level, Vec3 pos, float yaw) {
+        for (MonsterBase old : all(level.getServer())) {
+            if (old.scripted) continue; // a game in the trap keeps its own
+            if (old.dragging) old.release();
+            old.discard();
+        }
+        MonsterBase m = HorrorMod.HOUND.get().create(level);
+        m.moveTo(pos.x, pos.y, pos.z, yaw, 0);
+        m.setYBodyRot(yaw);
+        m.setYHeadRot(yaw);
+        m.temporary = true;
+        m.emerging = 1;
+        m.setNoAi(true);
+        m.play("emerge", 0);
+        level.addFreshEntity(m);
+        m.playSound(ModSounds.BONES.get(), 3.0F, 0.7F);
+    }
+
+    private void tickEmerge() {
+        emerging++;
+        if (emerging == 22) playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
+        if (emerging < 44) return;
+        emerging = 0;
+        setNoAi(false);
+        play("", 0);
+        ServerPlayer seen = findPrey();
+        if (seen != null) hunt(seen);
+    }
+
+    // ---- water, the one thing it fears
+
+    private boolean watchForWater() {
+        if (scripted || scared > 0 || shatterTicks > 0 || isDeadOrDying()) return false;
+        ServerPlayer who = prey != null ? prey : victim;
+        boolean wet = isInWater() || who != null && who.isAlive() && who.level() == level() && who.isInWater()
+                && distanceTo(who) < 48;
+        wetTicks = wet ? wetTicks + 1 : 0;
+        if (wetTicks < 8) return false;
+        dreaded = isInWater() ? position() : who.position();
+        learn();
+        if (dragging) release();
+        watching = stalking = peeking = atWindow = sitting = onRoof = false;
+        fright = emerging = move = 0;
+        prey = null;
+        victim = null;
+        setTarget(null);
+        setNoAi(false);
+        setNoGravity(false);
+        goalSelector.enableControlFlag(Goal.Flag.MOVE);
+        goalSelector.enableControlFlag(Goal.Flag.LOOK);
+        stopClimbing();
+        crawlPath = null;
+        standUp();
+        getNavigation().stop();
+        temporary = true;
+        scared = 1;
+        play("howl", 24);
+        playSound(ModSounds.HURT.get(), 3.0F, 0.7F);
+        return true;
+    }
+
+    private void tickScared() {
+        scared++;
+        if (scared > 20 && (scared % 10 == 1 || getNavigation().isDone())) {
+            Vec3 to = DefaultRandomPos.getPosAway(this, 20, 7, dreaded);
+            if (to != null) getNavigation().moveTo(to.x, to.y, to.z, pace());
+        }
+        if (scared > 80) shatter();
+    }
+
+    // ---- the dash and the pounce
+
+    private int move, moveTicks, dashWait = 60, pounceWait = 100, thrownTicks;
+    private Vec3 aim = Vec3.ZERO;
+    private ServerPlayer thrown;
+
+    private boolean startMove(double flat, double dy) {
+        if (scripted || !onGround() || getPose() == Pose.SWIMMING || Math.abs(dy) > 3 || !hasLineOfSight(prey)) return false;
+        if (pounceWait == 0 && flat > 4 && flat < 11) move = 3;
+        else if (dashWait == 0 && flat > 6 && flat < 16 && straightWayTo(prey)) move = 1;
+        else return false;
+        moveTicks = 0;
+        getNavigation().stop();
+        play("windup", 0);
+        playSound(ModSounds.ATTACK.get(), 2.0F, move == 1 ? 0.6F : 0.8F); // the warning
+        return true;
+    }
+
+    private void endMove() {
+        if (move == 1 || move == 2) dashWait = 160;
+        else pounceWait = 200;
+        move = 0;
+        play("", 0);
+    }
+
+    private void tickMove(double dx, double dz, double dy, double flat) {
+        moveTicks++;
+        getNavigation().stop();
+        if (move == 1 || move == 3) { // coiling up, eyes on the prey
+            float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+            setYRot(yaw);
+            setYBodyRot(yaw);
+            setYHeadRot(yaw);
+            if (moveTicks < (move == 1 ? 12 : 14)) return;
+            aim = new Vec3(dx / Math.max(0.1, flat), 0, dz / Math.max(0.1, flat));
+            if (move == 1) {
+                move = 2;
+                play("dash", 0);
+                playSound(ModSounds.ROAR.get(), 2.0F, 1.3F);
+            } else {
+                move = 4;
+                play("pounce", 0);
+                double speed = Math.max(0.45, Math.min(1.1, flat / 10));
+                aim = aim.scale(speed);
+                setDeltaMovement(aim.x, 0.5 + Math.max(0, Math.min(0.3, dy * 0.12)), aim.z);
+                playSound(ModSounds.SCREAMER.get(), 1.2F, 1.3F);
+            }
+            moveTicks = 0;
+            return;
+        }
+        boolean close = flat < 2.0 && Math.abs(dy) < 2.5;
+        if (move == 2) { // straight ahead: step aside and it goes past
+            setDeltaMovement(aim.x * 0.85, getDeltaMovement().y, aim.z * 0.85);
+            if (moveTicks % 3 == 0) playSound(SoundEvents.GRAVEL_BREAK, 1.5F, 0.6F);
+            if (close) {
+                prey.hurt(damageSources().mobAttack(this), 6);
+                prey.knockback(0.9, -aim.x, -aim.z);
+                prey.hurtMarked = true;
+                attackWait = 20;
+                endMove();
+            } else if (moveTicks > 16 || horizontalCollision) {
+                endMove();
+            }
+            return;
+        }
+        setDeltaMovement(aim.x, getDeltaMovement().y, aim.z); // in the air
+        if (close) {
+            throwPrey(prey);
+            setDeltaMovement(aim.x * 0.2, getDeltaMovement().y, aim.z * 0.2);
+            attackWait = 30;
+            endMove();
+        } else if (moveTicks > 4 && onGround() || moveTicks > 30) {
+            endMove();
+        }
+    }
+
+    /** Flings the prey into the nearest wall there is. */
+    private void throwPrey(ServerPlayer player) {
+        if (player.isPassenger()) player.stopRiding();
+        Vec3 best = null;
+        double near = 11;
+        for (int i = 0; i < 16; i++) {
+            Vec3 d = new Vec3(Math.cos(i * Math.PI / 8), 0, Math.sin(i * Math.PI / 8));
+            for (double r = 1; r < near; r += 0.5) {
+                Vec3 p = player.position().add(d.scale(r));
+                if (open(BlockPos.containing(p.x, p.y + 0.4, p.z)) && open(BlockPos.containing(p.x, p.y + 1.4, p.z))) continue;
+                best = d;
+                near = r;
+                break;
+            }
+        }
+        player.hurt(damageSources().mobAttack(this), 5);
+        if (best == null) { // open ground: simply thrown away from it
+            best = aim.normalize();
+            near = 6;
+        } else {
+            thrown = player;
+            thrownTicks = 0;
+        }
+        double speed = Math.min(2.2, 0.35 + near * 0.18);
+        player.setDeltaMovement(best.x * speed, 0.42, best.z * speed);
+        player.hurtMarked = true;
+        playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 2.0F, 0.6F);
+    }
+
+    private void tickThrown() {
+        if (thrown == null) return;
+        if (++thrownTicks > 25 || !thrown.isAlive() || thrown.level() != level()) {
+            thrown = null;
+            return;
+        }
+        if (level().noCollision(thrown, thrown.getBoundingBox().inflate(0.2, -0.15, 0.2))) return;
+        thrown.invulnerableTime = 0;
+        thrown.hurt(damageSources().mobAttack(this), 4);
+        level().playSound(null, thrown.blockPosition(), ModSounds.BONES.get(), getSoundSource(), 1.8F, 1.2F);
+        ((ServerLevel) level()).sendParticles(ParticleTypes.POOF, thrown.getX(), thrown.getY() + 1, thrown.getZ(),
+                20, 0.3, 0.5, 0.3, 0.05);
+        thrown = null;
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
@@ -836,7 +1027,11 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (!isNoAi()) standUp();
         }
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
+        tickThrown();
+        watchForWater();
         if (shatterTicks > 0) tickShatter();
+        else if (scared > 0) tickScared();
+        else if (emerging > 0) tickEmerge();
         else if (fright > 0 || sitting || onRoof) {
             if (victim == null || !victim.isAlive() || victim.level() != level()) discard();
             else if (fright > 0) tickFright();
@@ -860,7 +1055,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         ServerPlayer best = null;
         for (ServerPlayer p : ((ServerLevel) level()).players()) {
             double d = distanceTo(p);
-            if (!huntable(p) || d > SIGHT || !hasLineOfSight(p)) continue;
+            if (!huntable(p) || p.isInWater() || d > SIGHT || !hasLineOfSight(p)) continue;
             if (best == null || distanceToSqr(p) < distanceToSqr(best)) best = p;
         }
         return best;
@@ -914,6 +1109,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             getNavigation().stop();
             stopClimbing();
             crawlPath = null;
+            if (move != 0) endMove();
         }
 
         @Override
@@ -921,11 +1117,16 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (prey == null) return;
             getLookControl().setLookAt(prey, 60, 60);
             if (attackWait > 0) attackWait--;
-            if (leapWait > 0) leapWait--;
+            if (dashWait > 0) dashWait--;
+            if (pounceWait > 0) pounceWait--;
             double dx = prey.getX() - getX(), dz = prey.getZ() - getZ(), dy = prey.getY() - getY();
             double flat = Math.sqrt(dx * dx + dz * dz);
             if (entityData.get(ANIM).equals("howl")) { // stops to roar: the only breathing space
                 getNavigation().stop();
+                return;
+            }
+            if (move != 0) {
+                tickMove(dx, dz, dy, flat);
                 return;
             }
             if (++chaseTicks > 400 && flat > 8) {
@@ -951,11 +1152,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), creep());
                 return;
             }
-            if (leapWait == 0 && onGround() && flat > 2.5 && flat < 6 && dy < 4 && hasLineOfSight(prey)) {
-                leapWait = 45;
-                double up = dy > 1.2 ? Math.min(0.75, 0.3 + dy * 0.14) : 0.36;
-                setDeltaMovement(dx / flat * 0.75, up, dz / flat * 0.75);
-            }
+            if (startMove(flat, dy)) return;
             stuckTicks = flat > 2 && getDeltaMovement().horizontalDistanceSqr() < 0.002 ? stuckTicks + 1 : 0;
             if (stuckTicks > 12) {
                 stuckTicks = 0;
@@ -976,11 +1173,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private double pace() {
-        return learned(Learn.Tactic.RUN) > 0 ? 1.3 : SPEED;
+        return learned(Learn.Tactic.RUN) > 0 ? 1.36 : SPEED;
     }
 
     private double creep() {
-        return learned(Learn.Tactic.GAP) > 0 ? 1.15 : 0.8;
+        return learned(Learn.Tactic.GAP) > 0 ? 0.85 : 0.6;
     }
 
     /** Nothing in the way and solid ground all along: no need for a zigzag path. */
