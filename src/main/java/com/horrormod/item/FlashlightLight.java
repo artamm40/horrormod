@@ -15,12 +15,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** The light of the flashlight: an invisible light block that goes with whoever holds it. */
+/** The light of the flashlight: invisible light blocks that follow where its owner is looking. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class FlashlightLight {
     private record Lamp(ServerLevel level, BlockPos pos) {
@@ -31,7 +36,7 @@ public class FlashlightLight {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-                || player.tickCount % 2 != 0) return;
+                ||  false) return;
         if (!FlashlightItem.shines(player) || Trap.inTrap(player)) { // the games in the dark stay dark
             put(player.getUUID(), new ArrayList<>());
             return;
@@ -40,18 +45,30 @@ public class FlashlightLight {
         for (var stack : new net.minecraft.world.item.ItemStack[]{player.getMainHandItem(), player.getOffhandItem()}) {
             if (FlashlightItem.isOn(stack)) charge = Math.max(charge, FlashlightItem.charge(stack));
         }
-        // all around, as from a torch; the less charge, the darker
-        BlockPos head = BlockPos.containing(player.getEyePosition());
-        if (!player.serverLevel().getBlockState(head).isAir()
-                && !player.serverLevel().getBlockState(head).is(Blocks.LIGHT)) head = head.above(); // tall grass
+        // where the camera looks: lamps along the line of sight, the far end as bright as a lamp gets
+        ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
+        double reach = 18 + 14 * charge;
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, player));
+        double far = hit.getType() == HitResult.Type.MISS ? reach : Math.max(0, hit.getLocation().distanceTo(eye) - 0.4);
+        int strong = 11 + Math.round(4 * charge); // the less charge, the darker
+        Map<BlockPos, Integer> spots = new LinkedHashMap<>();
+        spots.put(BlockPos.containing(eye.add(look.scale(far))), strong);
+        for (double d = 4.5; d < far - 2; d += 4.5) spots.putIfAbsent(BlockPos.containing(eye.add(look.scale(d))), strong);
+        spots.putIfAbsent(BlockPos.containing(eye), strong - 4);
         List<Lamp> want = new ArrayList<>();
-        light(player, want, head, 6 + Math.round(8 * charge));
+        spots.forEach((pos, strength) -> light(player, want, pos, strength));
         put(player.getUUID(), want);
     }
 
     private static void light(ServerPlayer player, List<Lamp> want, BlockPos pos, int strength) {
         ServerLevel level = player.serverLevel();
         BlockState state = level.getBlockState(pos);
+        if (!state.isAir() && !state.is(Blocks.LIGHT)) { // grass, a fence, a flower: just above it
+            pos = pos.above();
+            state = level.getBlockState(pos);
+        }
         Lamp lamp = new Lamp(level, pos);
         // only into air, or into a lamp of our own: never over anything the world already has
         if (!state.isAir() && !(state.is(Blocks.LIGHT) && ours(lamp))) return;
