@@ -1,6 +1,7 @@
 package com.horrormod.compat;
 
 import com.horrormod.HorrorMod;
+import com.mojang.logging.LogUtils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -8,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -18,7 +20,7 @@ import static net.minecraft.commands.Commands.literal;
 /** Everybody is told that voices are remembered, and anybody may say no: /horrorvoice off. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class VoiceConsent {
-    private static final String OFF = "HorrorVoiceOff";
+    private static final String OFF = "HorrorVoiceOff", TOLD = "HorrorVoiceTold";
 
     private static CompoundTag persisted(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
@@ -44,36 +46,30 @@ public class VoiceConsent {
 
     private static volatile boolean downloading;
 
-    private static int download(CommandSourceStack source) {
-        if (Ears.ready()) {
-            source.sendSuccess(() -> Component.literal("Модель распознавания уже стоит."), false);
-            return 1;
-        }
-        if (downloading) return 0;
+    /** The speech model fetches itself in the background: nobody has to type anything. */
+    @SubscribeEvent
+    public static void started(ServerStartedEvent event) {
+        if (!ModList.get().isLoaded("voicechat") || downloading || Ears.ready()) return;
         downloading = true;
-        source.sendSuccess(() -> Component.literal("Качаю русскую модель распознавания (около 45 МБ)..."), false);
         Thread t = new Thread(() -> {
-            String result = "Готово: двойник теперь понимает речь.";
             try {
                 Ears.download();
-            } catch (java.io.IOException e) {
-                result = "Не удалось скачать модель: " + e.getMessage();
+                LogUtils.getLogger().info("Speech model downloaded");
+            } catch (java.io.IOException e) { // tried again at the next start
+                LogUtils.getLogger().warn("Speech model download failed", e);
             }
             downloading = false;
-            String text = result;
-            source.getServer().execute(() -> source.sendSuccess(() -> Component.literal(text), false));
         }, "horrormod-download");
         t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
         t.start();
-        return 1;
     }
 
     @SubscribeEvent
     public static void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("horrorvoice") // no cheats needed
                 .then(literal("off").executes(c -> choose(c.getSource(), true)))
-                .then(literal("on").executes(c -> choose(c.getSource(), false)))
-                .then(literal("download").requires(s -> s.hasPermission(2)).executes(c -> download(c.getSource()))));
+                .then(literal("on").executes(c -> choose(c.getSource(), false))));
     }
 
     @SubscribeEvent
@@ -81,12 +77,10 @@ public class VoiceConsent {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (persisted(player).getBoolean(OFF)) VoiceBridge.OPTED_OUT.add(player.getUUID());
         else VoiceBridge.OPTED_OUT.remove(player.getUUID());
-        if (ModList.get().isLoaded("voicechat")) {
-            player.sendSystemMessage(Component.literal("Хоррор-мод запоминает фразы из голосового чата (до выхода из игры) "
-                    + "и распознаёт их в текст на компьютере сервера, чтобы двойник повторял их. Отключить: /horrorvoice off"));
-            if (!Ears.ready() && player.hasPermissions(2)) {
-                player.sendSystemMessage(Component.literal("Чтобы двойник понимал речь, один раз напиши: /horrorvoice download"));
-            }
+        if (ModList.get().isLoaded("voicechat") && !persisted(player).getBoolean(TOLD)) {
+            persisted(player).putBoolean(TOLD, true); // said once, not at every login
+            player.sendSystemMessage(Component.literal("§8Хоррор-мод может запоминать и повторять голоса из "
+                    + "голосового чата. Отключить: /horrorvoice off"));
         }
     }
 
