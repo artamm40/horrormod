@@ -164,6 +164,11 @@ public class HorrorCommands {
                     near.get(0).burst();
                     return 1;
                 }))
+                .then(literal("say").then(net.minecraft.commands.Commands.argument("words",
+                                com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                        .executes(c -> com.horrormod.fear.Whispers.test(c.getSource().getPlayerOrException(),
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(c, "words"))
+                                ? 1 : fail(c.getSource(), "Ему нечего ответить или некуда поставить табличку"))))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
                 .then(literal("stage")
