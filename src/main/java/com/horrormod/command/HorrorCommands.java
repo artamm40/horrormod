@@ -52,7 +52,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "drag", "windup", "dash", "pounce", "emerge"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "windup", "dash", "pounce", "emerge"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -103,8 +103,6 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Негде показаться вдали (20-38 блоков), или Вендиго занят")))
                 .then(literal("cross").executes(c -> cross(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Негде пройти вдали, или Вендиго занят")))
-                .then(literal("drag").executes(c -> drag(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
                 .then(literal("fright").executes(c -> fright(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
                 .then(literal("sleep").executes(c -> com.horrormod.fear.Nights.visit(c.getSource().getPlayerOrException())
@@ -424,12 +422,6 @@ public class HorrorCommands {
     }
 
     /** It comes for the player, and instead of biting takes them away. */
-    public static boolean drag(ServerPlayer player) {
-        if (!charge(player)) return false;
-        MonsterBase.all(player.server).forEach(MonsterBase::forceDrag);
-        return true;
-    }
-
     /** It stands a long way off, in plain sight, and stares. */
     public static boolean watch(ServerPlayer player) {
         return omen(player, false);

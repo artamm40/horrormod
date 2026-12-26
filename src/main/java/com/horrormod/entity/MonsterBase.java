@@ -86,11 +86,10 @@ public class MonsterBase extends Monster implements GeoEntity {
     private int shatterTicks; // its bones are breaking: a moment later it is gone
     private int huntTicks;
 
-    // showing off: a scream in the face, sitting by the bed, the roof of a cave, carrying somebody away
+    // showing off: a scream in the face, sitting by the bed, the roof of a cave
     private int fright;
-    private boolean sitting, onRoof, dragging, dragNext;
-    private int roofFall, carryTicks, struggle;
-    private boolean letGo;
+    private boolean sitting, onRoof;
+    private int roofFall;
 
     // what the prey does to get away, noted during this hunt
     private final EnumSet<Learn.Tactic> noticed = EnumSet.noneOf(Learn.Tactic.class);
@@ -141,7 +140,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
         return prey != null || stalking || peeking || atWindow || watching || scripted || shatterTicks > 0
-                || fright > 0 || sitting || onRoof || dragging || emerging > 0 || scared > 0;
+                || fright > 0 || sitting || onRoof || emerging > 0 || scared > 0;
     }
 
     /** Shows itself far off, standing or walking past. It never attacks: seen for long enough, it breaks apart. */
@@ -189,7 +188,6 @@ public class MonsterBase extends Monster implements GeoEntity {
         learn();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
         fright = 0;
-        if (dragging) release();
         setNoGravity(false);
         prey = null;
         setTarget(null);
@@ -306,93 +304,6 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (peekTicks % 34 == 5) playSound(ModSounds.RATTLE.get(), 1.3F, 1.2F);
         if (seenTicks > 30 || flat < 4) roofFall = 1;
         else if (peekTicks > 500) discard();
-    }
-
-    // ---- carrying somebody off
-
-    public void forceDrag() {
-        dragNext = true;
-    }
-
-    public boolean isDragging() {
-        return dragging && entityData.get(ANIM).equals("drag");
-    }
-
-    private void startDrag(ServerPlayer player) {
-        dragNext = false;
-        temporary = true;
-        prey = null;
-        setTarget(null);
-        getNavigation().stop();
-        stopClimbing();
-        victim = player;
-        if (!player.startRiding(this, true)) {
-            hunt(player);
-            return;
-        }
-        dragging = true;
-        letGo = false;
-        carryTicks = 0;
-        struggle = 0;
-        goalSelector.disableControlFlag(Goal.Flag.MOVE);
-        play("drag", 0);
-        playSound(ModSounds.SCREAMER.get(), 1.6F, 0.8F);
-    }
-
-    /** A wrench of the carried player or a friend's blow. */
-    public void struggle(int strength) {
-        struggle += strength;
-        if (struggle >= grip() && !letGo) {
-            letGo = true;
-            if (victim != null) Learn.add(victim, Learn.Tactic.STRUGGLE);
-        }
-    }
-
-    private int grip() {
-        return 12 + (victim == null ? 0 : 3 * Learn.level(victim, Learn.Tactic.STRUGGLE));
-    }
-
-    public void release() {
-        if (!dragging) return;
-        dragging = false;
-        goalSelector.enableControlFlag(Goal.Flag.MOVE);
-        getNavigation().stop();
-        if (victim != null && victim.getVehicle() == this) victim.stopRiding();
-        play("", 0);
-    }
-
-    private void tickDrag() {
-        carryTicks++;
-        if (victim == null || !victim.isAlive() || victim.getVehicle() != this || letGo || carryTicks > 500) {
-            shatter(); // releases whoever it holds
-            return;
-        }
-        if (getNavigation().isDone()) {
-            Vec3 to = DefaultRandomPos.getPos(this, 24, 7);
-            if (to != null) getNavigation().moveTo(to.x, to.y, to.z, 0.9);
-        }
-        if (carryTicks % 20 == 1) {
-            victim.displayClientMessage(Component.literal("§cВырывайся! Жми Shift или бей: " + struggle + "/" + grip()), true);
-        }
-        if (carryTicks % 60 == 10) {
-            victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 50, 0, false, false, false));
-        }
-        if (carryTicks % 14 == 0) playSound(SoundEvents.GRAVEL_BREAK, 1.2F, 0.6F);
-    }
-
-    @Override
-    protected void positionRider(Entity rider, Entity.MoveFunction move) {
-        if (!entityData.get(ANIM).equals("drag")) {
-            super.positionRider(rider, move);
-            return;
-        }
-        double yaw = Math.toRadians(yBodyRot); // pulled along the ground behind it
-        move.accept(rider, getX() + Math.sin(yaw) * 1.0, getY() + 0.05, getZ() - Math.cos(yaw) * 1.0);
-    }
-
-    @Override
-    public LivingEntity getControllingPassenger() {
-        return null;
     }
 
     // ---- learning
@@ -761,7 +672,6 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void hunt(ServerPlayer player) {
-        if (prey == null && !scripted && Fear.stage(player) >= 3 && random.nextInt(4) == 0) dragNext = true;
         if (prey != player && !scripted) Learn.meet(player);
         prey = player;
         farTicks = 0;
@@ -838,7 +748,6 @@ public class MonsterBase extends Monster implements GeoEntity {
     public static void emergeAt(ServerLevel level, Vec3 pos, float yaw) {
         for (MonsterBase old : all(level.getServer())) {
             if (old.scripted) continue; // a game in the trap keeps its own
-            if (old.dragging) old.release();
             old.discard();
         }
         MonsterBase m = HorrorMod.HOUND.get().create(level);
@@ -875,7 +784,6 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (wetTicks < 8) return false;
         dreaded = isInWater() ? position() : who.position();
         learn();
-        if (dragging) release();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
         fright = emerging = move = 0;
         prey = null;
@@ -1051,8 +959,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             else if (fright > 0) tickFright();
             else if (sitting) tickSit();
             else tickRoof();
-        } else if (dragging) tickDrag();
-        else if (watching) tickWatch();
+        } else if (watching) tickWatch();
         else if (peeking) tickPeek();
         else if (atWindow) tickWindow();
         else if (isDeadOrDying()) return;
@@ -1155,10 +1062,6 @@ public class MonsterBase extends Monster implements GeoEntity {
             }
             if (flat < 2.3 && dy > -2 && dy < 3 && attackWait == 0 && hasLineOfSight(prey)) {
                 attackWait = 14;
-                if (dragNext && !scripted && prey.getHealth() > 4 && !prey.isPassenger()) {
-                    startDrag(prey); // does not bite: takes them
-                    return;
-                }
                 doHurtTarget(prey);
             }
             if (!scripted) outwit(dy, flat);
