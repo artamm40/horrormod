@@ -66,7 +66,7 @@ class Cunning {
     boolean outflank(ServerPlayer prey) {
         BlockPos post = Ward.totem(level(), prey.blockPosition());
         if (post != null) { // circles in the dark until the candles go out
-            circle(Vec3.atBottomCenterOf(post), WardTotemBlock.RADIUS + 3, 0.7);
+            circle(Vec3.atBottomCenterOf(post), WardTotemBlock.RADIUS + 3, 0.55);
             if (it.tickCount % 90 == 0) it.playSound(ModSounds.RATTLE.get(), 1.6F, 0.7F);
             return true;
         }
@@ -123,11 +123,13 @@ class Cunning {
                 return true;
             }
         }
-        circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.8);
+        circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.6);
         return true;
     }
 
     private void circle(Vec3 middle, double radius, double speed) {
+        it.prowled = true; // its own gait, not the chase run
+        if (it.animation().isEmpty()) it.play("prowl", 0);
         double angle = Math.atan2(it.getZ() - middle.z, it.getX() - middle.x) + side * 0.45;
         Vec3 to = new Vec3(middle.x + Math.cos(angle) * radius, it.getY(), middle.z + Math.sin(angle) * radius);
         if (it.horizontalCollision) {

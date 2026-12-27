@@ -302,6 +302,7 @@ public class HorrorCommands {
             if (m == null) return null;
             m.startScript();
             m.setNoAi(true);
+            m.expireIn(700); // whatever happens to the scene, it does not stay
             return m;
         }
         return null;

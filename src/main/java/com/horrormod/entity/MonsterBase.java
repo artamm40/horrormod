@@ -98,6 +98,8 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     // going up after somebody who builds upwards, and squeezing through one-block gaps
     private boolean climbing;
+    private int upTicks, downTicks; // client: going up or down a step
+    boolean prowled; // circling something this tick
     private final Cunning cunning = new Cunning(this);
     private int climbBan, underTicks;
     private List<BlockPos> crawlPath;
@@ -117,6 +119,12 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     public boolean scripted() {
         return scripted;
+    }
+
+    private int expiry;
+
+    public void expireIn(int ticks) {
+        expiry = ticks;
     }
 
     public boolean hunting() {
@@ -596,6 +604,10 @@ public class MonsterBase extends Monster implements GeoEntity {
         entityData.define(ANIM, "");
     }
 
+    String animation() {
+        return entityData.get(ANIM);
+    }
+
     /** ticks of 0 keeps the animation until it is replaced. */
     public void play(String name, int ticks) {
         entityData.set(ANIM, name);
@@ -1031,7 +1043,22 @@ public class MonsterBase extends Monster implements GeoEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            double rise = getY() - yo;
+            if (upTicks > 0) upTicks--;
+            if (downTicks > 0) downTicks--;
+            if (rise > 0.07) {
+                upTicks = 9;
+                downTicks = 0;
+            } else if (rise < -0.07) {
+                downTicks = 9;
+                upTicks = 0;
+            }
+            return;
+        }
+        if (expiry > 0 && --expiry == 0) shatter();
+        if (entityData.get(ANIM).equals("prowl") && !prowled) play("", 0);
+        prowled = false;
         if (!scripted && shatterTicks == 0 && !isNoAi()) wards();
         leavePrints();
         if (prey == null) {
@@ -1492,7 +1519,8 @@ public class MonsterBase extends Monster implements GeoEntity {
             } else if (isInWater()) {
                 anim.thenLoop(prefix + "swim");
             } else if (state.isMoving()) {
-                anim.thenLoop(prefix + (isAggressive() ? "run" : "walk"));
+                anim.thenLoop(prefix + (upTicks > 0 ? "step_up" : downTicks > 0 ? "step_down"
+                        : isAggressive() ? "run" : "walk"));
             } else {
                 anim.thenLoop(prefix + "idle");
             }

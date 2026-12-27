@@ -768,7 +768,7 @@ public class Scares {
     private static boolean tickVisions(ServerPlayer player, Scene scene) {
         int t = scene.ticks % 40;
         if (scene.deer != null) face(scene.deer, player);
-        if (t == 10) {
+        if (t == 10 && scene.ticks < 140) { // not on the very last tick: nobody would take it away
             scene.deer = HorrorCommands.stand(player);
             if (scene.deer != null) {
                 sound(player, scene.deer.getX(), scene.deer.getY() + 1, scene.deer.getZ(), ModSounds.RATTLE.get(), 1.0F, 0.8F);

@@ -43,6 +43,9 @@ public class Protection {
     }
 
     private static int glow(ItemStack stack) {
+        if (com.horrormod.item.FlashlightItem.isOn(stack)) {
+            return 9 + Math.round(5 * com.horrormod.item.FlashlightItem.charge(stack));
+        }
         return stack.getItem() instanceof BlockItem item
                 ? item.getBlock().defaultBlockState().getLightEmission() : 0;
     }
