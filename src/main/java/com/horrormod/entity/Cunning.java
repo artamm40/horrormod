@@ -78,7 +78,7 @@ class Cunning {
             way = around(prey.blockPosition());
         }
         if (way != null) { // there is a gap: go through it
-            while (!way.isEmpty() && Vec3.atBottomCenterOf(way.get(0)).subtract(it.position()).horizontalDistanceSqr() < 0.12) {
+            while (!way.isEmpty() && Vec3.atBottomCenterOf(way.get(0)).subtract(it.position()).horizontalDistanceSqr() < 0.04) {
                 way.remove(0);
             }
             if (way.isEmpty() || pathWait-- < -200) {
@@ -94,7 +94,7 @@ class Cunning {
         }
         // a closed ring: walks round it, and now and then throws itself at the line
         if (++pressTicks < 70) {
-            circle(prey.position(), Math.max(4.5, Math.min(9, it.distanceTo(prey))), 0.8);
+            circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.8);
         } else {
             BlockPos weak = weakest(prey.blockPosition());
             Vec3 to = weak == null ? prey.position() : Vec3.atBottomCenterOf(weak);
@@ -114,6 +114,17 @@ class Cunning {
         }
         it.getNavigation().stop();
         it.getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+    }
+
+    /** How far out the salt goes, square-wise. */
+    private int reach(BlockPos middle) {
+        int far = 2;
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-8, -2, -8), middle.offset(8, 2, 8))) {
+            if (level().getBlockState(p).getBlock() instanceof SaltBlock) {
+                far = Math.max(far, Math.max(Math.abs(p.getX() - middle.getX()), Math.abs(p.getZ() - middle.getZ())));
+            }
+        }
+        return far;
     }
 
     /** The salt nearest to giving way. */
@@ -149,6 +160,7 @@ class Cunning {
                     && Math.abs(at.getY() - goal.getY()) <= 1) {
                 List<BlockPos> found = new ArrayList<>();
                 for (BlockPos p = at; !p.equals(start); p = from.get(p)) found.add(p);
+                found.add(start); // from the middle of its own cell first
                 Collections.reverse(found);
                 return found;
             }
@@ -184,11 +196,14 @@ class Cunning {
         BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, it));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         BlockPos p = hit.getBlockPos();
-        return Vec3.atCenterOf(p).distanceToSqr(it.position().add(0, it.getBbHeight() * 0.6, 0)) <= 16 && breakable(p)
-                ? p : null;
+        return Vec3.atCenterOf(p).distanceToSqr(it.position().add(0, it.getBbHeight() * 0.6, 0)) <= 20 && breakable(p)
+                && p.getY() >= floor ? p : null;
     }
 
+    private int floor;
+
     private BlockPos obstacle(ServerPlayer prey) {
+        floor = prey.getY() > it.getY() + 2 ? prey.blockPosition().getY() : -10000; // climbs rather than fells
         Vec3 feet = it.position(), eye = feet.add(0, it.getBbHeight() * 0.85, 0);
         Vec3 low = prey.position().add(0, 0.4, 0);
         BlockPos p = inTheWay(eye, prey.getEyePosition());
@@ -249,6 +264,17 @@ class Cunning {
             stopDigging();
             stuck = 1; // the next one needs less thought
         }
+        return true;
+    }
+
+    /** Something over its head while it climbs: that goes first. */
+    boolean digAbove() {
+        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) return false;
+        BlockPos over = BlockPos.containing(it.getX(), it.getBoundingBox().maxY + 0.2, it.getZ());
+        if (!breakable(over)) return false;
+        digging = over;
+        digTicks = 0;
+        digNeed = Math.max(12, (int) (level().getBlockState(over).getDestroySpeed(level(), over) * 18));
         return true;
     }
 

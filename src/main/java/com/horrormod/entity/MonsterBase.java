@@ -413,6 +413,10 @@ public class MonsterBase extends Monster implements GeoEntity {
             underTicks = 0;
         }
         boolean roofed = verticalCollision && !verticalCollisionBelow && dy > 1.2;
+        if (roofed && !scripted && cunning.digAbove()) {
+            setDeltaMovement(0, 0, 0);
+            return true;
+        }
         if (roofed) climbBan = 100; // an overhang: try another way for a while
         if (roofed || flat > 4 || dy < -1.5 || onGround() && dy <= 0.6) {
             stopClimbing();
@@ -1078,7 +1082,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             return;
         }
         Vec3 before = new Vec3(xo, yo, zo);
-        double half = getBbWidth() / 2 + 0.15;
+        double half = 0.25;
         BlockPos salt = com.horrormod.fear.Ward.saltUnder(level(), position(), half);
         if (salt != null && com.horrormod.fear.Ward.saltUnder(level(), before, half) == null) {
             setPos(xo, getY(), zo);
@@ -1353,6 +1357,8 @@ public class MonsterBase extends Monster implements GeoEntity {
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
         sees |= climbing || crawlPath != null || cunning.working();
         sees |= prey != null && distanceTo(prey) < 24 && besieging();
+        sees |= prey != null && distanceTo(prey) < 14
+                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
         // it has lost you here before: this time it knows where to look
         sees |= prey != null && distanceTo(prey) <= 32 && Learn.knows(prey);
         lostTicks = sees ? 0 : lostTicks + 5;
