@@ -1085,8 +1085,14 @@ public class MonsterBase extends Monster implements GeoEntity {
         double half = 0.25;
         BlockPos salt = com.horrormod.fear.Ward.saltUnder(level(), position(), half);
         if (salt != null && com.horrormod.fear.Ward.saltUnder(level(), before, half) == null) {
-            setPos(xo, getY(), zo);
-            stay();
+            if (com.horrormod.fear.Ward.saltUnder(level(), new Vec3(getX(), getY(), zo), half) == null) {
+                setPos(getX(), getY(), zo);
+            } else if (com.horrormod.fear.Ward.saltUnder(level(), new Vec3(xo, getY(), getZ()), half) == null) {
+                setPos(xo, getY(), getZ());
+            } else {
+                setPos(xo, getY(), zo);
+                stay();
+            }
             BlockState line = level().getBlockState(salt);
             if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
                 saltWait = 80; // three tries and this spot is open
