@@ -29,7 +29,7 @@ public class DreadClient {
     }
 
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static class Overlay {
+    public static class DreadOverlay {
         @SubscribeEvent
         public static void register(RegisterGuiOverlaysEvent event) {
             event.registerBelowAll("dread", (gui, graphics, partialTick, width, height) -> {
