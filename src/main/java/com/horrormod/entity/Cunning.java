@@ -32,7 +32,7 @@ class Cunning {
 
     private final MonsterBase it;
     private BlockPos digging;
-    private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait, siege;
+    private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait, siege, charge;
     private double best = 999;
     private int side;
     private List<BlockPos> way;
@@ -98,15 +98,32 @@ class Cunning {
             it.shatter();
             return true;
         }
-        if (++pressTicks < 70) {
-            circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.8);
-        } else {
-            BlockPos weak = weakest(prey.blockPosition());
-            Vec3 to = weak == null ? prey.position() : Vec3.atBottomCenterOf(weak);
-            it.getNavigation().stop();
-            it.getMoveControl().setWantedPosition(to.x, to.y, to.z, it.pace());
-            if (pressTicks > 110) pressTicks = 0;
+        BlockPos weak = ++pressTicks < 40 ? null : weakest(prey.blockPosition());
+        if (weak != null) {
+            // comes round to stand square in front of the weak spot, then goes straight at it
+            Vec3 spot = Vec3.atBottomCenterOf(weak);
+            Vec3 out = spot.subtract(Vec3.atBottomCenterOf(prey.blockPosition()));
+            out = Math.abs(out.x) > Math.abs(out.z) ? new Vec3(Math.signum(out.x), 0, 0) : new Vec3(0, 0, Math.signum(out.z));
+            Vec3 front = spot.add(out.scale(1.6));
+            double off = front.subtract(it.position()).horizontalDistanceSqr();
+            boolean lined = Math.abs((it.getX() - spot.x) * out.z) + Math.abs((it.getZ() - spot.z) * out.x) < 0.3
+                    && it.position().subtract(spot).dot(out) > 0 && off < 4;
+            if (lined || off < 0.1) {
+                it.getNavigation().stop();
+                it.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, it.pace());
+                if (++charge > 20) {
+                    charge = 0;
+                    pressTicks = 0;
+                }
+                return true;
+            }
+            if (off < 6) { // nearly there
+                it.getNavigation().stop();
+                it.getMoveControl().setWantedPosition(front.x, front.y, front.z, 0.8);
+                return true;
+            }
         }
+        circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.8);
         return true;
     }
 

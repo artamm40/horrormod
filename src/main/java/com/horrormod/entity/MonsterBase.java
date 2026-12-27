@@ -1095,7 +1095,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             }
             BlockState line = level().getBlockState(salt);
             if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
-                saltWait = 80; // three tries and this spot is open
+                saltWait = 60; // three tries and this spot is open
                 com.horrormod.block.SaltBlock.wear((ServerLevel) level(), salt, line);
                 playSound(ModSounds.HURT.get(), 1.5F, 1.3F);
             }
