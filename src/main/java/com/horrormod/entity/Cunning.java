@@ -1,0 +1,310 @@
+package com.horrormod.entity;
+
+import com.horrormod.HorrorMod;
+import com.horrormod.ModSounds;
+import com.horrormod.block.SaltBlock;
+import com.horrormod.block.WardTotemBlock;
+import com.horrormod.fear.Noise;
+import com.horrormod.fear.Ward;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** The hunting tricks: getting round salt, waiting out a ward post, digging, high leaps, flanking. */
+class Cunning {
+    /** Anything harder than this holds it: iron blocks, obsidian. */
+    private static final float TOO_HARD = 3.5F;
+
+    private final MonsterBase it;
+    private BlockPos digging;
+    private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait;
+    private double best = 999;
+    private int side;
+    private List<BlockPos> way;
+    private Vec3 homeAim;
+    private Vec3 preyWas;
+
+    Cunning(MonsterBase it) {
+        this.it = it;
+    }
+
+    void reset() {
+        stopDigging();
+        way = null;
+        best = 999;
+        stuck = 0;
+        side = it.getRandom().nextBoolean() ? 1 : -1;
+    }
+
+    boolean working() {
+        return digging != null;
+    }
+
+    private Level level() {
+        return it.level();
+    }
+
+    // ---- what keeps it off
+
+    /** Salt or a ward post between it and the prey: walks round instead of butting into it. */
+    boolean outflank(ServerPlayer prey) {
+        BlockPos post = Ward.totem(level(), prey.blockPosition());
+        if (post != null) { // circles in the dark until the candles go out
+            circle(Vec3.atBottomCenterOf(post), WardTotemBlock.RADIUS + 3, 0.7);
+            if (it.tickCount % 90 == 0) it.playSound(ModSounds.RATTLE.get(), 1.6F, 0.7F);
+            return true;
+        }
+        if (!Ward.saltBetween(level(), it.position(), prey.position())) {
+            way = null;
+            return false;
+        }
+        if (way == null && --pathWait <= 0) {
+            pathWait = 20;
+            way = around(prey.blockPosition());
+        }
+        if (way != null) { // there is a gap: go through it
+            while (!way.isEmpty() && Vec3.atBottomCenterOf(way.get(0)).subtract(it.position()).horizontalDistanceSqr() < 0.12) {
+                way.remove(0);
+            }
+            if (way.isEmpty() || pathWait-- < -200) {
+                way = null;
+                pathWait = 0;
+                return true;
+            }
+            BlockPos next = way.get(0);
+            it.getNavigation().stop();
+            it.getMoveControl().setWantedPosition(next.getX() + 0.5, next.getY(), next.getZ() + 0.5, it.pace() * 0.8);
+            if (next.getY() > it.getY() + 0.5 && it.onGround()) it.getJumpControl().jump();
+            return true;
+        }
+        // a closed ring: walks round it, and now and then throws itself at the line
+        if (++pressTicks < 70) {
+            circle(prey.position(), Math.max(4.5, Math.min(9, it.distanceTo(prey))), 0.8);
+        } else {
+            BlockPos weak = weakest(prey.blockPosition());
+            Vec3 to = weak == null ? prey.position() : Vec3.atBottomCenterOf(weak);
+            it.getNavigation().stop();
+            it.getMoveControl().setWantedPosition(to.x, to.y, to.z, it.pace());
+            if (pressTicks > 110) pressTicks = 0;
+        }
+        return true;
+    }
+
+    private void circle(Vec3 middle, double radius, double speed) {
+        double angle = Math.atan2(it.getZ() - middle.z, it.getX() - middle.x) + side * 0.45;
+        Vec3 to = new Vec3(middle.x + Math.cos(angle) * radius, it.getY(), middle.z + Math.sin(angle) * radius);
+        if (it.horizontalCollision) {
+            if (it.onGround()) it.getJumpControl().jump();
+            if (it.tickCount % 30 == 0) side = -side;
+        }
+        it.getNavigation().stop();
+        it.getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+    }
+
+    /** The salt nearest to giving way. */
+    private BlockPos weakest(BlockPos middle) {
+        BlockPos found = null;
+        double score = -1e9;
+        for (BlockPos p : BlockPos.betweenClosed(middle.offset(-8, -2, -8), middle.offset(8, 2, 8))) {
+            BlockState state = level().getBlockState(p);
+            if (!(state.getBlock() instanceof SaltBlock)) continue;
+            double s = state.getValue(SaltBlock.WEAR) * 100 - Math.sqrt(p.distSqr(it.blockPosition()));
+            if (s > score) {
+                score = s;
+                found = p.immutable();
+            }
+        }
+        return found;
+    }
+
+    private boolean clear(BlockPos p) {
+        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && level().getFluidState(p).isEmpty();
+    }
+
+    /** A walk to the prey that never touches salt, or null. */
+    private List<BlockPos> around(BlockPos goal) {
+        BlockPos start = it.blockPosition();
+        Map<BlockPos, BlockPos> from = new HashMap<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        from.put(start, start);
+        queue.add(start);
+        while (!queue.isEmpty() && from.size() < 1500) {
+            BlockPos at = queue.poll();
+            if (Math.abs(at.getX() - goal.getX()) + Math.abs(at.getZ() - goal.getZ()) <= 1
+                    && Math.abs(at.getY() - goal.getY()) <= 1) {
+                List<BlockPos> found = new ArrayList<>();
+                for (BlockPos p = at; !p.equals(start); p = from.get(p)) found.add(p);
+                Collections.reverse(found);
+                return found;
+            }
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos next = at.relative(d);
+                BlockPos to = null;
+                for (BlockPos p : new BlockPos[]{next, next.below(), next.above()}) {
+                    if (clear(p) && clear(p.above()) && !clear(p.below())) {
+                        to = p;
+                        break;
+                    }
+                }
+                if (to == null || from.containsKey(to) || to.distSqr(goal) > 900
+                        || Ward.salt(level(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5) != null) continue;
+                from.put(to, at);
+                queue.add(to);
+            }
+        }
+        return null;
+    }
+
+    // ---- digging
+
+    private boolean breakable(BlockPos p) {
+        BlockState state = level().getBlockState(p);
+        if (state.getCollisionShape(level(), p).isEmpty() || !state.getFluidState().isEmpty()) return false;
+        if (state.hasBlockEntity() || state.getBlock() instanceof WardTotemBlock) return false;
+        float hard = state.getDestroySpeed(level(), p);
+        return hard >= 0 && hard <= TOO_HARD;
+    }
+
+    private BlockPos inTheWay(Vec3 from, Vec3 to) {
+        BlockHitResult hit = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, it));
+        if (hit.getType() != HitResult.Type.BLOCK) return null;
+        BlockPos p = hit.getBlockPos();
+        return Vec3.atCenterOf(p).distanceToSqr(it.position().add(0, it.getBbHeight() * 0.6, 0)) <= 16 && breakable(p)
+                ? p : null;
+    }
+
+    private BlockPos obstacle(ServerPlayer prey) {
+        Vec3 feet = it.position(), eye = feet.add(0, it.getBbHeight() * 0.85, 0);
+        Vec3 low = prey.position().add(0, 0.4, 0);
+        BlockPos p = inTheWay(eye, prey.getEyePosition());
+        if (p == null) p = inTheWay(feet.add(0, 0.4, 0), low);
+        if (p == null) {
+            Vec3 to = new Vec3(prey.getX() - feet.x, 0, prey.getZ() - feet.z);
+            if (to.lengthSqr() > 0.01) {
+                Vec3 ahead = to.normalize().scale(1.3);
+                p = inTheWay(feet.add(0, 0.4, 0), feet.add(ahead.x, 0.4, ahead.z));
+                if (p == null && it.getBbHeight() > 1) p = inTheWay(feet.add(0, 1.5, 0), feet.add(ahead.x, 1.5, ahead.z));
+            }
+        }
+        if (p == null && prey.getY() > it.getY() + 1.5) p = inTheWay(eye, eye.add(0, 2.0, 0));
+        return p;
+    }
+
+    /** When it gets no closer it tears its way through. True while it is busy with a block. */
+    boolean dig(ServerPlayer prey) {
+        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) return false;
+        if (digging == null) {
+            if (++checkTicks < 10) return false;
+            checkTicks = 0;
+            double now = it.distanceTo(prey);
+            if (now < 2.3 && it.hasLineOfSight(prey)) {
+                stuck = 0;
+                return false;
+            }
+            if (now < best - 0.7) {
+                best = now;
+                stuck = 0;
+                return false;
+            }
+            best = Math.min(best, now);
+            if (++stuck < 2 || now > 12) return false;
+            digging = obstacle(prey);
+            if (digging == null) return false;
+            digTicks = 0;
+            digNeed = Math.max(12, (int) (level().getBlockState(digging).getDestroySpeed(level(), digging) * 18));
+        }
+        if (!breakable(digging) || Vec3.atCenterOf(digging).distanceToSqr(it.position().add(0, 1, 0)) > 20) {
+            stopDigging();
+            return false;
+        }
+        BlockState state = level().getBlockState(digging);
+        it.getNavigation().stop();
+        it.getLookControl().setLookAt(Vec3.atCenterOf(digging));
+        Vec3 v = it.getDeltaMovement(); // clings where it is while it works
+        if (!it.onGround()) it.setDeltaMovement(0, Math.max(0, v.y), 0);
+        it.fallDistance = 0;
+        if (digTicks % 8 == 0) {
+            level().playSound(null, digging, state.getSoundType(level(), digging, it).getHitSound(),
+                    SoundSource.HOSTILE, 1.6F, 0.7F);
+            if (it.getPose() == net.minecraft.world.entity.Pose.STANDING) it.play("attack", 7);
+        }
+        level().destroyBlockProgress(it.getId(), digging, Math.min(9, digTicks * 10 / digNeed));
+        if (++digTicks >= digNeed) {
+            level().destroyBlock(digging, true, it);
+            stopDigging();
+            stuck = 1; // the next one needs less thought
+        }
+        return true;
+    }
+
+    void stopDigging() {
+        if (digging != null) level().destroyBlockProgress(it.getId(), digging, -1);
+        digging = null;
+    }
+
+    // ---- leaping up
+
+    /** Straight up at somebody standing high. */
+    boolean leap(ServerPlayer prey, double dx, double dy, double dz, double flat) {
+        if (leapWait > 0) leapWait--;
+        if (leapWait > 0 || !it.onGround() || it.getPose() != net.minecraft.world.entity.Pose.STANDING
+                || dy < 2.2 || dy > 9 || flat > 6 || !it.hasLineOfSight(prey)) return false;
+        for (int up = 1; up <= dy; up++) {
+            if (!level().noCollision(it, it.getBoundingBox().move(0, up, 0))) return false;
+        }
+        leapWait = 70;
+        double length = Math.max(0.1, flat), push = Math.min(0.5, flat / 14);
+        it.getNavigation().stop();
+        it.setDeltaMovement(dx / length * push, 0.42 + 0.11 * dy, dz / length * push);
+        it.hasImpulse = true;
+        it.play("pounce", 20);
+        it.playSound(ModSounds.SCREAMER.get(), 1.3F, 1.2F);
+        return true;
+    }
+
+    // ---- the line of attack
+
+    /** Comes in from the side while not watched, and heads off somebody running for home. */
+    Vec3 aim(ServerPlayer prey) {
+        Vec3 at = prey.position();
+        Vec3 moved = preyWas == null ? Vec3.ZERO : at.subtract(preyWas);
+        preyWas = at;
+        double far = it.distanceTo(prey);
+        if (far < 9) return null;
+        BlockPos home = prey.getRespawnPosition();
+        if (home != null && prey.getRespawnDimension() == level().dimension() && prey.isSprinting()) {
+            Vec3 way = new Vec3(home.getX() + 0.5 - at.x, 0, home.getZ() + 0.5 - at.z);
+            if (way.length() > 14 && moved.horizontalDistanceSqr() > 0.01 && moved.normalize().dot(way.normalize()) > 0.7) {
+                return at.add(way.normalize().scale(9));
+            }
+        }
+        Vec3 to = it.position().subtract(at).multiply(1, 0, 1).normalize();
+        if (prey.getLookAngle().multiply(1, 0, 1).normalize().dot(to) > 0.5) return null; // seen: straight at them
+        Vec3 across = new Vec3(-to.z, 0, to.x).scale(side * Math.min(7, far * 0.35));
+        return at.add(across);
+    }
+
+    /** The one furthest from friends is the easiest to take. */
+    static double score(MonsterBase it, ServerPlayer p, List<ServerPlayer> everybody) {
+        double alone = 24;
+        for (ServerPlayer other : everybody) {
+            if (other != p && other.isAlive() && !other.isSpectator()) alone = Math.min(alone, other.distanceTo(p));
+        }
+        return it.distanceTo(p) - 1.5 * alone;
+    }
+}

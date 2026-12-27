@@ -133,6 +133,7 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Вокруг негде оставить следы")))
                 .then(literal("blood").executes(c -> com.horrormod.fear.Scares.blood(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("marks").executes(c -> com.horrormod.fear.Scares.marks(c.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(literal("shadow").executes(c -> shadow(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("mimic").executes(c -> com.horrormod.fear.Scares.mimic(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("stare").executes(c -> com.horrormod.fear.Scares.stare(c.getSource().getPlayerOrException())
@@ -363,6 +364,28 @@ public class HorrorCommands {
                 MonsterBase m = place(player, type, spot, dir.scale(-1));
                 if (m == null) return false;
                 m.startStalk(player);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** It trails the player from far behind. */
+    public static boolean shadow(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        EntityType<MonsterBase> type = HorrorMod.HOUND.get();
+        Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
+        for (float turn : new float[]{0, 30, -30, 60, -60, 90, -90}) {
+            Vec3 dir = back.yRot((float) Math.toRadians(turn));
+            Vec3 flat = player.position().add(dir.scale(20));
+            for (int dy = 5; dy >= -6; dy--) {
+                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                Vec3 spot = Vec3.atBottomCenterOf(s);
+                if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
+                if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
+                MonsterBase m = place(player, type, spot, dir.scale(-1));
+                if (m == null) return false;
+                m.startShadow(player);
                 return true;
             }
         }

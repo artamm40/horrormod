@@ -148,6 +148,7 @@ public class Events {
                 () -> Scares.knock(player), () -> Scares.slam(player), () -> Scares.heartbeat(player)));
         if (strong) {
             attacks.addAll(List.of(() -> HorrorCommands.stalk(player), () -> HorrorCommands.charge(player),
+                    () -> HorrorCommands.shadow(player), () -> HorrorCommands.shadow(player),
                     () -> lure(player), () -> Circle.start(player),
                     () -> Scares.face(player)));
         } else {

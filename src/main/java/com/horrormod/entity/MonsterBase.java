@@ -98,6 +98,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     // going up after somebody who builds upwards, and squeezing through one-block gaps
     private boolean climbing;
+    private final Cunning cunning = new Cunning(this);
     private int climbBan, underTicks;
     private List<BlockPos> crawlPath;
     private int crawlStep, crawlTicks;
@@ -144,7 +145,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** In the middle of something: an event must not take it away. */
     public boolean busy() {
         return prey != null || stalking || peeking || atWindow || watching || scripted || shatterTicks > 0
-                || fright > 0 || sitting || onRoof || scared > 0;
+                || fright > 0 || sitting || onRoof || scared > 0 || shadowing;
     }
 
     /** Shows itself far off, standing or walking past. It never attacks: seen for long enough, it breaks apart. */
@@ -186,6 +187,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** The way it leaves: bone after bone snaps and it folds into the ground. */
     public void shatter() {
         if (level().isClientSide || isRemoved() || shatterTicks > 0) return;
+        cunning.stopDigging();
+        shadowing = false;
         shatterTicks = 1;
         scared = move = 0;
         temporary = true;
@@ -604,7 +607,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return stalking || peeking || atWindow || watching || shatterTicks > 0 ? null : ModSounds.RATTLE.get();
+        return stalking || shadowing || peeking || atWindow || watching || shatterTicks > 0 ? null : ModSounds.RATTLE.get();
     }
 
     @Override
@@ -682,6 +685,78 @@ public class MonsterBase extends Monster implements GeoEntity {
         setTarget(null);
     }
 
+    private boolean shadowing;
+    private int shadowTicks, watched;
+
+    public boolean shadowing() {
+        return shadowing;
+    }
+
+    /** Follows far behind, hides when looked at, and closes in when the player is busy. */
+    public void startShadow(ServerPlayer player) {
+        temporary = true;
+        shadowing = true;
+        shadowTicks = 0;
+        watched = 0;
+        victim = player;
+        goalSelector.disableControlFlag(Goal.Flag.MOVE);
+        goalSelector.disableControlFlag(Goal.Flag.LOOK);
+        setTarget(null);
+    }
+
+    private void tickShadow() {
+        if (victim == null || !victim.isAlive() || victim.level() != level() || ++shadowTicks > 1800
+                || victim.isCreative() || victim.isSpectator()) {
+            shatter();
+            return;
+        }
+        double far = distanceTo(victim);
+        boolean seen = lookedAtBy(victim);
+        watched = seen ? watched + 1 : Math.max(0, watched - 1);
+        if (far < 7 || watched > 70) { // no hiding from that
+            shatter();
+            return;
+        }
+        getLookControl().setLookAt(victim);
+        if (seen) { // behind something, quickly
+            if (watched > 8 && (getNavigation().isDone() || watched % 20 == 9)) {
+                Vec3 spot = cover();
+                if (spot != null) getNavigation().moveTo(spot.x, spot.y, spot.z, 1.3);
+            }
+            return;
+        }
+        if (shadowTicks % 10 == 1) {
+            if (far > 22) getNavigation().moveTo(victim, far > 34 ? 1.1 : 0.6);
+            else if (far < 14) {
+                Vec3 away = DefaultRandomPos.getPosAway(this, 10, 4, victim.position());
+                if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 0.7);
+            } else getNavigation().stop();
+        }
+        if (shadowTicks % 200 == 100) playSound(ModSounds.RATTLE.get(), 0.8F, 0.8F);
+        // head down over a chest or a block: that is the moment
+        boolean busy = victim.containerMenu != victim.inventoryMenu || com.horrormod.fear.Noise.working(victim);
+        if (shadowTicks > 100 && (busy || shadowTicks > 900) && Fear.stage(victim) >= 2) {
+            shadowing = false;
+            startStalk(victim);
+        }
+    }
+
+    /** A spot close by that the player cannot see. */
+    private Vec3 cover() {
+        for (int i = 0; i < 30; i++) {
+            Vec3 spot = DefaultRandomPos.getPos(this, 8, 3);
+            if (spot == null || spot.distanceTo(victim.position()) < 10) continue;
+            if (level().clip(new ClipContext(victim.getEyePosition(), spot.add(0, 1.6, 0), ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) return spot;
+        }
+        return null;
+    }
+
+    /** Something made a noise: it goes to look. */
+    public void hear(Vec3 at) {
+        if (!busy() && !isNoAi()) getNavigation().moveTo(at.x, at.y, at.z, 0.9);
+    }
+
     /** Comes running straight at the player. */
     public void startHunt(ServerPlayer player) {
         temporary = true;
@@ -705,6 +780,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void hunt(ServerPlayer player) {
         if (prey != player && !scripted) Learn.meet(player);
+        if (prey != player) cunning.reset();
         prey = player;
         farTicks = 0;
         chaseTicks = 0;
@@ -787,6 +863,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         learn();
         watching = stalking = peeking = atWindow = sitting = onRoof = false;
         fright = move = 0;
+        shadowing = false;
+        cunning.stopDigging();
         prey = null;
         victim = null;
         setTarget(null);
@@ -972,6 +1050,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         else if (atWindow) tickWindow();
         else if (isDeadOrDying()) return;
         else if (stalking) tickStalk();
+        else if (shadowing) tickShadow();
         else if (!isNoAi()) tickBehaviour();
     }
 
@@ -1024,7 +1103,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 wardTicks++;
             }
         }
-        if (wardTicks > 160) { // it has had enough
+        if (wardTicks > 900) { // three quarters of a minute, and it has had enough
             wardTicks = 0;
             shatter();
         }
@@ -1067,10 +1146,16 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** The nearest player it can see; light does not stop it. */
     private ServerPlayer findPrey() {
         ServerPlayer best = null;
-        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+        double score = 1e9;
+        List<ServerPlayer> everybody = ((ServerLevel) level()).players();
+        for (ServerPlayer p : everybody) {
             double d = distanceTo(p);
-            if (!huntable(p) || p.isInWater() || d > SIGHT || !hasLineOfSight(p)) continue;
-            if (best == null || distanceToSqr(p) < distanceToSqr(best)) best = p;
+            if (!huntable(p) || p.isInWater() || d > (p.isCrouching() ? 14 : SIGHT) || !hasLineOfSight(p)) continue;
+            double s = Cunning.score(this, p, everybody);
+            if (s < score) {
+                score = s;
+                best = p;
+            }
         }
         return best;
     }
@@ -1084,6 +1169,12 @@ public class MonsterBase extends Monster implements GeoEntity {
                 else if (temporary && tickCount % 200 == 0 && level().getNearestPlayer(this, 48) == null) discard();
             }
             return;
+        }
+        if (tickCount % 100 == 0 && !cunning.working()) { // somebody has strayed from the others
+            ServerPlayer other = findPrey();
+            List<ServerPlayer> everybody = ((ServerLevel) level()).players();
+            if (other != null && other != prey
+                    && Cunning.score(this, other, everybody) < Cunning.score(this, prey, everybody) - 12) hunt(other);
         }
         farTicks = distanceTo(prey) > 80 ? farTicks + 1 : 0;
         if (!huntable(prey) || farTicks >= 200) {
@@ -1122,6 +1213,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             setAggressive(false);
             getNavigation().stop();
             stopClimbing();
+            cunning.stopDigging();
             crawlPath = null;
             if (move != 0) endMove();
         }
@@ -1143,6 +1235,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 getNavigation().stop();
                 return;
             }
+            if (entityData.get(ANIM).equals("pounce") && move == 0 && !onGround()) return;
             if (move != 0) {
                 tickMove(dx, dz, dy, flat);
                 return;
@@ -1160,6 +1253,18 @@ public class MonsterBase extends Monster implements GeoEntity {
             }
             if (!scripted) outwit(dy, flat);
             breakDoor();
+            if (!scripted) {
+                if (cunning.outflank(prey)) {
+                    stopClimbing();
+                    crawlPath = null;
+                    return;
+                }
+                if (cunning.dig(prey)) {
+                    if (climbing) setDeltaMovement(0, 0, 0);
+                    return;
+                }
+                if (!climbing && cunning.leap(prey, dx, dy, dz, flat)) return;
+            }
             if (crawlPath == null && getPose() != Pose.SWIMMING && climb(dx, dy, dz, flat)) return;
             if (!climbing && crawl(flat, dy)) return;
             standUp();
@@ -1175,7 +1280,12 @@ public class MonsterBase extends Monster implements GeoEntity {
                 if (onGround()) getJumpControl().jump();
             }
             if (pathTicks > 0) pathTicks--;
-            if (pathTicks == 0 && straightWayTo(prey)) {
+            Vec3 round = scripted ? null : cunning.aim(prey);
+            if (round != null && pathTicks == 0 && straightWayTo(prey)) {
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(round.x, round.y, round.z, pace());
+                if (horizontalCollision && onGround()) getJumpControl().jump();
+            } else if (pathTicks == 0 && straightWayTo(prey)) {
                 getNavigation().stop();
                 getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), pace());
                 if (horizontalCollision && onGround()) getJumpControl().jump();
@@ -1187,7 +1297,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
     }
 
-    private double pace() {
+    double pace() {
         return SPEED + learned(Learn.Tactic.RUN) * 0.03;
     }
 
@@ -1229,13 +1339,20 @@ public class MonsterBase extends Monster implements GeoEntity {
         doorTicks = 0;
     }
 
+    /** Kept off by salt or a ward post, and waiting. */
+    private boolean besieging() {
+        return prey != null && (com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) != null && wardTicks > 0
+                || com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position()));
+    }
+
     /** Once it has hunted: three seconds without seeing anybody near, and it is gone. */
     private boolean gaveUp() {
         if (prey != null) hunted = true;
         if (!hunted || tickCount % 5 != 0) return false;
         boolean sees = ((ServerLevel) level()).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
-        sees |= climbing || crawlPath != null;
+        sees |= climbing || crawlPath != null || cunning.working();
+        sees |= prey != null && distanceTo(prey) < 24 && besieging();
         // it has lost you here before: this time it knows where to look
         sees |= prey != null && distanceTo(prey) <= 32 && Learn.knows(prey);
         lostTicks = sees ? 0 : lostTicks + 5;
@@ -1251,7 +1368,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             // it does not kill on and on: one death, or half a minute of chasing, and it leaves
             // the more often you have got away, the longer it keeps at it
             if (prey != null && (prey.isDeadOrDying()
-                    || ++huntTicks > 600 + 80 * Math.min(5, Learn.escapes(prey)))) {
+                    || !besieging() && ++huntTicks > 600 + 80 * Math.min(5, Learn.escapes(prey)))) {
                 if (prey.isDeadOrDying()) Learn.killed(prey);
                 else Learn.escaped(prey, false);
                 shatter();
@@ -1334,7 +1451,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Peeking", peeking || watching);
-        tag.putBoolean("Stalking", stalking);
+        tag.putBoolean("Stalking", stalking || shadowing);
         tag.putBoolean("AtWindow", atWindow);
         tag.putBoolean("Temporary", temporary);
     }
