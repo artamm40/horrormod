@@ -32,7 +32,7 @@ class Cunning {
 
     private final MonsterBase it;
     private BlockPos digging;
-    private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait;
+    private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait, siege;
     private double best = 999;
     private int side;
     private List<BlockPos> way;
@@ -48,6 +48,7 @@ class Cunning {
         way = null;
         best = 999;
         stuck = 0;
+        siege = 0;
         side = it.getRandom().nextBoolean() ? 1 : -1;
     }
 
@@ -93,6 +94,10 @@ class Cunning {
             return true;
         }
         // a closed ring: walks round it, and now and then throws itself at the line
+        if (++siege > 1100) { // the salt held long enough
+            it.shatter();
+            return true;
+        }
         if (++pressTicks < 70) {
             circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.8);
         } else {
@@ -133,7 +138,9 @@ class Cunning {
         double score = -1e9;
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-8, -2, -8), middle.offset(8, 2, 8))) {
             BlockState state = level().getBlockState(p);
-            if (!(state.getBlock() instanceof SaltBlock)) continue;
+            // a corner gives him nothing: only a piece of straight line is a way in
+            if (!(state.getBlock() instanceof SaltBlock) || !(state.getValue(SaltBlock.NORTH) && state.getValue(SaltBlock.SOUTH)
+                    || state.getValue(SaltBlock.EAST) && state.getValue(SaltBlock.WEST))) continue;
             double s = state.getValue(SaltBlock.WEAR) * 100 - Math.sqrt(p.distSqr(it.blockPosition()));
             if (s > score) {
                 score = s;
