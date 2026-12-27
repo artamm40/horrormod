@@ -106,7 +106,7 @@ public class Events {
         if (Mines.underground(player)) {
             if (player.getRandom().nextInt(6) == 0) Mines.dig(player, false);
             if (player.getRandom().nextInt(8) == 0 && first(player, List.of(() -> Mines.ceiling(player),
-                    () -> Mines.ceiling(player), () -> Scares.knocks(player), () -> Scares.breath(player),
+                    () -> Mines.ceiling(player), () -> Scares.knocks(player),
                     () -> Scares.steps(player)))) {
                 quiet(player, now + 900 + player.getRandom().nextInt(900));
             }
@@ -158,7 +158,7 @@ public class Events {
                 () -> Scares.steps(player), () -> Scares.branches(player), () -> Scares.fog(player),
                 () -> Scares.tracks(player), () -> Scares.mimic(player),
                 () -> Scares.blood(player), () -> Scares.marks(player), () -> Scares.stare(player),
-                () -> Scares.breath(player), () -> Scares.knocks(player), () -> Scares.scratch(player),
+                () -> Scares.knocks(player), () -> Scares.scratch(player),
                 () -> Scares.glass(player), () -> Scares.claw(player), () -> Scares.scream(player),
                 () -> Scares.doors(player), () -> Scares.haze(player), () -> Scares.haze(player),
                 () -> Scares.call(player), () -> Scares.call(player), () -> Scares.heartbeat(player));

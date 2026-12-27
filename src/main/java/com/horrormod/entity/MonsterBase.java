@@ -113,7 +113,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         return reaching;
     }
 
-    /** Hunting or sneaking: nothing to hear but its breath. */
+    /** Hunting or sneaking: it keeps its voice down. */
     private boolean quiet() {
         return prey != null || stalking || shadowing || peeking || atWindow || watching;
     }
@@ -127,13 +127,14 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void breathe() {
-        if (!quiet() || shatterTicks > 0 || isDeadOrDying()) {
+        // heard only while it digs its way to somebody, and from where it is
+        if (!burrow.active() && !cunning.working() || shatterTicks > 0 || isDeadOrDying()) {
             breathIn = 0;
             return;
         }
         if (--breathIn > 0) return;
         boolean near = prey != null && distanceTo(prey) < 10;
-        playSound(ModSounds.BREATH.get(), 1.3F, (near ? 1.05F : 0.93F) + random.nextFloat() * 0.05F);
+        playSound(ModSounds.BREATH.get(), 1.0F, (near ? 1.05F : 0.93F) + random.nextFloat() * 0.05F);
         breathIn = near ? 52 : 68;
     }
 

@@ -36,6 +36,13 @@ public class ClientSetup {
                 (stack, level, entity, seed) -> com.horrormod.item.FlashlightItem.isOn(stack) ? 1 : 0));
     }
 
+    /** The game's own book, turned to our colours: green for the notes, dried blood for the craft book. */
+    @SubscribeEvent
+    public static void bookColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? 0x88A468 : -1, HorrorMod.FOREST_NOTES.get());
+        event.register((stack, layer) -> layer == 0 ? 0xC07058 : -1, HorrorMod.CRAFT_BOOK.get());
+    }
+
     private static final float SIZE = 0.5F;
 
     static class MonsterModel extends GeoModel<MonsterBase> {

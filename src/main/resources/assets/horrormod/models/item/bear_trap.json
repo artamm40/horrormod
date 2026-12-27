@@ -1,6 +1,1 @@
-{
- "parent": "minecraft:item/generated",
- "textures": {
-  "layer0": "horrormod:item/bear_trap"
- }
-}
+{"parent": "horrormod:block/bear_trap"}

@@ -43,5 +43,7 @@
  "item.horrormod.ward_totem": "Обережный столб",
  "item.horrormod.bear_trap": "Капкан",
  "subtitles.horrormod.salt": "Шуршит соль",
- "subtitles.horrormod.breath": "Кто-то тихо дышит"
+ "subtitles.horrormod.breath": "Кто-то тихо дышит",
+ "item.horrormod.forest_notes": "Записки лесника",
+ "item.horrormod.craft_book": "Книга ремесла"
 }

@@ -104,6 +104,11 @@ public class HorrorMod {
     public static final RegistryObject<Item> BATTERY = ITEMS.register("battery",
             com.horrormod.item.BatteryItem::new);
 
+    public static final RegistryObject<Item> FOREST_NOTES = ITEMS.register("forest_notes",
+            () -> new com.horrormod.item.ForestBookItem(false));
+    public static final RegistryObject<Item> CRAFT_BOOK = ITEMS.register("craft_book",
+            () -> new com.horrormod.item.ForestBookItem(true));
+
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS =
             DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
     public static final RegistryObject<net.minecraft.world.inventory.MenuType<com.horrormod.item.FlashlightMenu>>
@@ -144,6 +149,8 @@ public class HorrorMod {
             event.accept(AMULET);
             event.accept(WARD_TOTEM_ITEM);
             event.accept(BEAR_TRAP_ITEM);
+            event.accept(FOREST_NOTES);
+            event.accept(CRAFT_BOOK);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(HOUND_EGG);

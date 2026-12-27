@@ -855,7 +855,7 @@ public class Scares {
     }
 
     private static void sound(ServerPlayer player, double x, double y, double z, SoundEvent s, float volume, float pitch) {
-        if (s == ModSounds.RATTLE.get()) s = ModSounds.BREATH.get();
+        if (s == ModSounds.RATTLE.get()) s = ModSounds.STEP.get();
         Together.sound(player, x, y, z, s, volume, pitch);
     }
 

@@ -140,8 +140,6 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Рядом нужно хотя бы два животных, и чтобы не шёл другой ивент")))
                 .then(literal("dash").executes(c -> com.horrormod.fear.Scares.dash(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нет места, чтобы он пробежал, или идёт другой ивент")))
-                .then(literal("breath").executes(c -> com.horrormod.fear.Scares.breath(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("knocks").executes(c -> com.horrormod.fear.Scares.knocks(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("blackout").executes(c -> com.horrormod.fear.Scares.blackout(c.getSource().getPlayerOrException())
