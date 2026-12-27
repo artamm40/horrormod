@@ -1,0 +1,145 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "wear": "0"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_dot_0"
+   }
+  },
+  {
+   "when": {
+    "wear": "0",
+    "north": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_0"
+   }
+  },
+  {
+   "when": {
+    "wear": "0",
+    "east": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "wear": "0",
+    "south": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "wear": "0",
+    "west": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "wear": "1"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_dot_1"
+   }
+  },
+  {
+   "when": {
+    "wear": "1",
+    "north": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_1"
+   }
+  },
+  {
+   "when": {
+    "wear": "1",
+    "east": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "wear": "1",
+    "south": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "wear": "1",
+    "west": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "wear": "2"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_dot_2"
+   }
+  },
+  {
+   "when": {
+    "wear": "2",
+    "north": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_2"
+   }
+  },
+  {
+   "when": {
+    "wear": "2",
+    "east": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "wear": "2",
+    "south": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "wear": "2",
+    "west": "true"
+   },
+   "apply": {
+    "model": "horrormod:block/salt_arm_2",
+    "y": 270
+   }
+  }
+ ]
+}

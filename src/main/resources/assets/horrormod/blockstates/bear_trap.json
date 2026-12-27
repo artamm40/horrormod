@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,armed=true": {
+   "model": "horrormod:block/bear_trap"
+  },
+  "facing=north,armed=false": {
+   "model": "horrormod:block/bear_trap_sprung"
+  },
+  "facing=east,armed=true": {
+   "model": "horrormod:block/bear_trap",
+   "y": 90
+  },
+  "facing=east,armed=false": {
+   "model": "horrormod:block/bear_trap_sprung",
+   "y": 90
+  },
+  "facing=south,armed=true": {
+   "model": "horrormod:block/bear_trap",
+   "y": 180
+  },
+  "facing=south,armed=false": {
+   "model": "horrormod:block/bear_trap_sprung",
+   "y": 180
+  },
+  "facing=west,armed=true": {
+   "model": "horrormod:block/bear_trap",
+   "y": 270
+  },
+  "facing=west,armed=false": {
+   "model": "horrormod:block/bear_trap_sprung",
+   "y": 270
+  }
+ }
+}

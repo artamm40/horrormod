@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " S ",
+  "BGB",
+  " B "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "B": {
+   "item": "minecraft:bone"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  }
+ },
+ "result": {
+  "item": "horrormod:bone_amulet",
+  "count": 1
+ }
+}

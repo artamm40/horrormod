@@ -114,6 +114,10 @@ public class MonsterBase extends Monster implements GeoEntity {
                 || g instanceof WaterAvoidingRandomStrollGoal);
     }
 
+    public boolean scripted() {
+        return scripted;
+    }
+
     public boolean hunting() {
         return prey != null;
     }
@@ -344,7 +348,8 @@ public class MonsterBase extends Monster implements GeoEntity {
             BlockState state = level().getBlockState(glass);
             if (state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES)) level().destroyBlock(glass, false);
         }
-        if (!ambushed && learned(Learn.Tactic.RUN) > 0 && prey.isSprinting() && distanceTo(prey) > 18
+        if (!ambushed && learned(Learn.Tactic.RUN) > 0 && !com.horrormod.fear.Ward.guarded(prey)
+                && prey.isSprinting() && distanceTo(prey) > 18
                 && !hasLineOfSight(prey)) {
             Vec3 ahead = prey.position().add(Vec3.directionFromRotation(0, prey.getYRot()).scale(14));
             for (int up = 4; up >= -4; up--) {
@@ -863,14 +868,17 @@ public class MonsterBase extends Monster implements GeoEntity {
             moveTicks = 0;
             return;
         }
-        boolean close = flat < 2.0 && Math.abs(dy) < 2.5;
+        boolean close = flat < 2.0 && Math.abs(dy) < 2.5
+                && !com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position())
+                && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) == null;
         if (move == 2) { // straight ahead: step aside and it goes past
             setDeltaMovement(aim.x * 0.85, getDeltaMovement().y, aim.z * 0.85);
             if (moveTicks % 3 == 0) playSound(SoundEvents.GRAVEL_BREAK, 1.5F, 0.6F);
             if (close) {
-                prey.hurt(damageSources().mobAttack(this), 6);
-                prey.knockback(0.9, -aim.x, -aim.z);
-                prey.hurtMarked = true;
+                if (prey.hurt(damageSources().mobAttack(this), 6)) {
+                    prey.knockback(0.9, -aim.x, -aim.z);
+                    prey.hurtMarked = true;
+                }
                 attackWait = 20;
                 endMove();
             } else if (moveTicks > 16 || horizontalCollision) {
@@ -893,6 +901,8 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** Flings the prey into the nearest wall there is. */
     private void throwPrey(ServerPlayer player) {
+        // the amulet takes the blow: nothing is thrown anywhere
+        if (!player.hurt(damageSources().mobAttack(this), 5) || shatterTicks > 0) return;
         if (player.isPassenger()) player.stopRiding();
         Vec3 best = null;
         double near = 11;
@@ -906,7 +916,6 @@ public class MonsterBase extends Monster implements GeoEntity {
                 break;
             }
         }
-        player.hurt(damageSources().mobAttack(this), 5);
         if (best == null) { // open ground: simply thrown away from it
             best = aim.normalize();
             near = 6;
@@ -939,6 +948,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (!scripted && shatterTicks == 0 && !isNoAi()) wards();
         leavePrints();
         if (prey == null) {
             if (climbing) stopClimbing();
@@ -961,6 +971,68 @@ public class MonsterBase extends Monster implements GeoEntity {
         else if (isDeadOrDying()) return;
         else if (stalking) tickStalk();
         else if (!isNoAi()) tickBehaviour();
+    }
+
+    private int saltWait, wardTicks, trapped;
+
+    /** Salt and the ward post stop it where it is; a trap holds it. */
+    private void wards() {
+        if (saltWait > 0) saltWait--;
+        if (trapped > 0) {
+            trapped--;
+            stay();
+            return;
+        }
+        BlockPos jaws = blockPosition();
+        BlockState there = level().getBlockState(jaws);
+        if (there.getBlock() instanceof com.horrormod.block.BearTrapBlock
+                && there.getValue(com.horrormod.block.BearTrapBlock.ARMED)) {
+            com.horrormod.block.BearTrapBlock.snap(level(), jaws, there);
+            trapped = 100;
+            if (move != 0) endMove();
+            stopClimbing();
+            play("howl", 60);
+            playSound(ModSounds.HURT.get(), 3.0F, 0.8F);
+            stay();
+            return;
+        }
+        Vec3 before = new Vec3(xo, yo, zo);
+        double half = getBbWidth() / 2 + 0.15;
+        BlockPos salt = com.horrormod.fear.Ward.saltUnder(level(), position(), half);
+        if (salt != null && com.horrormod.fear.Ward.saltUnder(level(), before, half) == null) {
+            setPos(xo, getY(), zo);
+            stay();
+            BlockState line = level().getBlockState(salt);
+            if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
+                saltWait = 60; // three tries and this spot is open
+                com.horrormod.block.SaltBlock.wear((ServerLevel) level(), salt, line);
+                playSound(ModSounds.HURT.get(), 1.5F, 1.3F);
+            }
+        }
+        if (tickCount % 5 == 0) {
+            warded = com.horrormod.fear.Ward.totem(level(), blockPosition());
+            if (prey != null && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) != null) wardTicks += 5;
+        }
+        if (warded != null) {
+            Vec3 post = Vec3.atBottomCenterOf(warded);
+            double now = position().subtract(post).horizontalDistanceSqr();
+            if (now < before.subtract(post).horizontalDistanceSqr()) { // not one step closer
+                setPos(xo, getY(), zo);
+                stay();
+                wardTicks++;
+            }
+        }
+        if (wardTicks > 160) { // it has had enough
+            wardTicks = 0;
+            shatter();
+        }
+    }
+
+    private BlockPos warded;
+
+    private void stay() {
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        getNavigation().stop();
     }
 
     private Vec3 lastPrint;

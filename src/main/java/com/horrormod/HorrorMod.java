@@ -63,6 +63,24 @@ public class HorrorMod {
     public static final RegistryObject<Block> CLAW_MARKS = BLOCKS.register("claw_marks",
             () -> new com.horrormod.block.ClawMarkBlock(BlockBehaviour.Properties.of().noCollission().instabreak()
                     .replaceable().sound(SoundType.WOOD)));
+    public static final RegistryObject<Block> SALT_LINE = BLOCKS.register("salt_line",
+            () -> new com.horrormod.block.SaltBlock(BlockBehaviour.Properties.of().noCollission().instabreak()
+                    .sound(SoundType.SAND)));
+    public static final RegistryObject<Block> WARD_TOTEM = BLOCKS.register("ward_totem",
+            () -> new com.horrormod.block.WardTotemBlock(BlockBehaviour.Properties.of().strength(1.5F)
+                    .sound(SoundType.WOOD).noOcclusion()
+                    .lightLevel(s -> s.getValue(com.horrormod.block.WardTotemBlock.FUEL) > 0 ? 9 : 0)));
+    public static final RegistryObject<Block> BEAR_TRAP = BLOCKS.register("bear_trap",
+            () -> new com.horrormod.block.BearTrapBlock(BlockBehaviour.Properties.of().strength(1.5F)
+                    .sound(SoundType.METAL).noOcclusion()));
+    public static final RegistryObject<Item> SALT = ITEMS.register("salt", () -> new net.minecraft.world.item
+            .ItemNameBlockItem(SALT_LINE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> AMULET = ITEMS.register("bone_amulet",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> WARD_TOTEM_ITEM = ITEMS.register("ward_totem",
+            () -> new BlockItem(WARD_TOTEM.get(), new Item.Properties()));
+    public static final RegistryObject<Item> BEAR_TRAP_ITEM = ITEMS.register("bear_trap",
+            () -> new BlockItem(BEAR_TRAP.get(), new Item.Properties().stacksTo(4)));
     public static final RegistryObject<Block> TORCH = BLOCKS.register("burning_torch",
             () -> new BurningTorchBlock(torchProperties()));
     public static final RegistryObject<Block> WALL_TORCH = BLOCKS.register("burning_wall_torch",
@@ -122,6 +140,10 @@ public class HorrorMod {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(FLASHLIGHT);
             event.accept(BATTERY);
+            event.accept(SALT);
+            event.accept(AMULET);
+            event.accept(WARD_TOTEM_ITEM);
+            event.accept(BEAR_TRAP_ITEM);
         }
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(HOUND_EGG);

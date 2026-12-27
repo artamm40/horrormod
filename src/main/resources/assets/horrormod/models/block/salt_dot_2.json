@@ -1,0 +1,33 @@
+{
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": false,
+ "textures": {
+  "s": "horrormod:block/salt_2",
+  "particle": "horrormod:block/salt_2"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    0.4,
+    5
+   ],
+   "to": [
+    11,
+    0.4,
+    11
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      5,
+      5,
+      11,
+      11
+     ],
+     "texture": "#s"
+    }
+   }
+  }
+ ]
+}

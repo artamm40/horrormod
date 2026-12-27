@@ -31,5 +31,15 @@
  "subtitles.horrormod.step": "Heavy footsteps",
  "effect.horrormod.dread": "Dread",
  "block.horrormod.blood": "Blood",
- "block.horrormod.claw_marks": "Claw marks"
+ "block.horrormod.claw_marks": "Claw marks",
+ "item.horrormod.salt": "Salt",
+ "block.horrormod.salt_line": "Salt line",
+ "item.horrormod.bone_amulet": "Bone amulet",
+ "block.horrormod.ward_totem": "Ward post",
+ "block.horrormod.bear_trap": "Bear trap",
+ "message.horrormod.amulet": "The amulet crumbled to dust",
+ "message.horrormod.ward_left": "Burns for %s more min.",
+ "message.horrormod.ward_cold": "It needs salt to light",
+ "item.horrormod.ward_totem": "Ward post",
+ "item.horrormod.bear_trap": "Bear trap"
 }

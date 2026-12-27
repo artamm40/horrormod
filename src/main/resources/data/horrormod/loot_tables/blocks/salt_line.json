@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "horrormod:salt"
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:block_state_property",
+     "block": "horrormod:salt_line",
+     "properties": {
+      "wear": "0"
+     }
+    }
+   ]
+  }
+ ]
+}

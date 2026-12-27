@@ -1,0 +1,94 @@
+{
+ "variants": {
+  "facing=north,fuel=0": {
+   "model": "horrormod:block/ward_totem"
+  },
+  "facing=north,fuel=1": {
+   "model": "horrormod:block/ward_totem_lit"
+  },
+  "facing=north,fuel=2": {
+   "model": "horrormod:block/ward_totem_lit"
+  },
+  "facing=north,fuel=3": {
+   "model": "horrormod:block/ward_totem_lit"
+  },
+  "facing=north,fuel=4": {
+   "model": "horrormod:block/ward_totem_lit"
+  },
+  "facing=north,fuel=5": {
+   "model": "horrormod:block/ward_totem_lit"
+  },
+  "facing=east,fuel=0": {
+   "model": "horrormod:block/ward_totem",
+   "y": 90
+  },
+  "facing=east,fuel=1": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 90
+  },
+  "facing=east,fuel=2": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 90
+  },
+  "facing=east,fuel=3": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 90
+  },
+  "facing=east,fuel=4": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 90
+  },
+  "facing=east,fuel=5": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 90
+  },
+  "facing=south,fuel=0": {
+   "model": "horrormod:block/ward_totem",
+   "y": 180
+  },
+  "facing=south,fuel=1": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 180
+  },
+  "facing=south,fuel=2": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 180
+  },
+  "facing=south,fuel=3": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 180
+  },
+  "facing=south,fuel=4": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 180
+  },
+  "facing=south,fuel=5": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 180
+  },
+  "facing=west,fuel=0": {
+   "model": "horrormod:block/ward_totem",
+   "y": 270
+  },
+  "facing=west,fuel=1": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 270
+  },
+  "facing=west,fuel=2": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 270
+  },
+  "facing=west,fuel=3": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 270
+  },
+  "facing=west,fuel=4": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 270
+  },
+  "facing=west,fuel=5": {
+   "model": "horrormod:block/ward_totem_lit",
+   "y": 270
+  }
+ }
+}

@@ -482,6 +482,7 @@ public class HorrorCommands {
 
     /** Right in front of the player's face. */
     public static boolean face(ServerPlayer player) {
+        if (com.horrormod.fear.Ward.guarded(player)) return false;
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
@@ -498,6 +499,7 @@ public class HorrorCommands {
 
     /** Drops from above just in front of somebody who has stepped outside. */
     public static void pounce(ServerPlayer player) {
+        if (com.horrormod.fear.Ward.guarded(player)) return;
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();

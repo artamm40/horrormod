@@ -31,5 +31,15 @@
  "subtitles.horrormod.step": "Тяжёлые шаги",
  "effect.horrormod.dread": "Ужас",
  "block.horrormod.blood": "Кровь",
- "block.horrormod.claw_marks": "Следы когтей"
+ "block.horrormod.claw_marks": "Следы когтей",
+ "item.horrormod.salt": "Соль",
+ "block.horrormod.salt_line": "Линия соли",
+ "item.horrormod.bone_amulet": "Костяной оберег",
+ "block.horrormod.ward_totem": "Обережный столб",
+ "block.horrormod.bear_trap": "Капкан",
+ "message.horrormod.amulet": "Оберег рассыпался в пыль",
+ "message.horrormod.ward_left": "Горит ещё %s мин.",
+ "message.horrormod.ward_cold": "Нужна соль, чтобы зажечь",
+ "item.horrormod.ward_totem": "Обережный столб",
+ "item.horrormod.bear_trap": "Капкан"
 }
