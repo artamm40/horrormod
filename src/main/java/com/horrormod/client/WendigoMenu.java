@@ -18,4 +18,33 @@ public class WendigoMenu {
         event.setNewScreen(introduced ? new WendigoMenuScreen() : new WendigoIntroScreen());
         introduced = true;
     }
+
+    /** Every screen outside a world gets the same forest behind it. */
+    private static boolean ours(net.minecraft.client.gui.screens.Screen screen) {
+        return net.minecraft.client.Minecraft.getInstance().level == null
+                && !(screen instanceof WendigoMenuScreen) && !(screen instanceof WendigoIntroScreen);
+    }
+
+    @SubscribeEvent
+    public static void wendigoBehind(ScreenEvent.Render.Pre event) {
+        var screen = event.getScreen();
+        if (ours(screen)) MenuScene.draw(event.getGuiGraphics(), screen.width, screen.height, false);
+    }
+
+    @SubscribeEvent
+    public static void wendigoOverDirt(ScreenEvent.BackgroundRendered event) {
+        var screen = event.getScreen();
+        if (ours(screen)) MenuScene.draw(event.getGuiGraphics(), screen.width, screen.height, false);
+    }
+
+    @SubscribeEvent
+    public static void wendigoLists(ScreenEvent.Init.Post event) {
+        if (!ours(event.getScreen())) return;
+        for (var child : event.getScreen().children()) { // lists paint their own dirt: not any more
+            if (child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list) {
+                list.setRenderBackground(false);
+                list.setRenderTopAndBottom(false);
+            }
+        }
+    }
 }

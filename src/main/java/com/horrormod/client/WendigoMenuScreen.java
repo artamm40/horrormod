@@ -15,10 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.gui.ModListScreen;
 
-/** The main menu: the beast in the pines, moss, old planks to press. */
+/** The main menu: the beast in the forest, moss, old planks to press. */
 public class WendigoMenuScreen extends Screen {
-    private static final ResourceLocation BACK = art("background"), EYES = art("eyes"), FOG = art("fog"),
-            LOGO = art("logo"), BUTTON = art("button");
+    private static final ResourceLocation LOGO = art("logo"), BUTTON = art("button");
     private static long fadeFrom;
 
     private static ResourceLocation art(String name) {
@@ -59,18 +58,7 @@ public class WendigoMenuScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000F;
-        // the picture fills the window and keeps to the right, where the beast is
-        float scale = Math.max(width / 960F, height / 540F);
-        int w = Mth.ceil(960 * scale), h = Mth.ceil(540 * scale), left = width - w, up = (height - h) / 2;
-        g.fill(0, 0, width, height, 0xFF000000);
-        g.blit(BACK, left, up, w, h, 0, 0, 960, 540, 960, 540);
-        RenderSystem.enableBlend();
-        g.setColor(1, 1, 1, 0.45F + 0.55F * Math.max(0, Mth.sin(t * 1.3F)));
-        g.blit(EYES, left, up, w, h, 0, 0, 960, 540, 960, 540);
-        g.setColor(1, 1, 1, 1);
-        int band = height / 3, drift = (int) (t * 9) % width;
-        for (int i = -1; i <= 0; i++) g.blit(FOG, drift + i * width, height - band, width, band, 0, 0, 512, 128, 512, 128);
+        MenuScene.draw(g, width, height, true);
         RenderSystem.enableBlend();
         int lw = logoWidth(), x = Math.max(8, width / 32), y = Math.max(8, height / 12);
         g.blit(LOGO, x, y, lw, lw * 56 / 220, 0, 0, 220, 56, 220, 56);
