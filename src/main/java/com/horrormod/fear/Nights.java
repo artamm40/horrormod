@@ -55,7 +55,7 @@ public class Nights {
         Scares.tracks(player);
         MonsterBase it = HorrorCommands.stand(player);
         if (it == null) {
-            level.playSound(null, at, ModSounds.RATTLE.get(), SoundSource.HOSTILE, 1.5F, 0.6F);
+            level.playSound(null, at, ModSounds.BREATH.get(), SoundSource.HOSTILE, 1.5F, 0.6F);
             return false;
         }
         it.startSit(player);

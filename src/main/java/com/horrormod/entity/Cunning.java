@@ -32,6 +32,7 @@ class Cunning {
 
     private final MonsterBase it;
     private BlockPos digging;
+    private int detours;
     private int digTicks, digNeed, checkTicks, stuck, leapWait, pressTicks, pathWait, siege, charge;
     private double best = 999;
     private int side;
@@ -49,6 +50,7 @@ class Cunning {
         best = 999;
         stuck = 0;
         siege = 0;
+        detours = 0;
         side = it.getRandom().nextBoolean() ? 1 : -1;
     }
 
@@ -74,6 +76,7 @@ class Cunning {
             way = null;
             return false;
         }
+        if (atTheEdge(prey)) return true;
         if (way == null && --pathWait <= 0) {
             pathWait = 20;
             way = around(prey.blockPosition());
@@ -125,6 +128,28 @@ class Cunning {
         }
         circle(prey.position(), reach(prey.blockPosition()) * 1.45 + 1.8, 0.6);
         return true;
+    }
+
+    /** Somebody right beside the line: it comes up to the other side of it, within arm's length. */
+    private boolean atTheEdge(ServerPlayer prey) {
+        if (it.distanceTo(prey) > 8) return false;
+        BlockPos at = prey.blockPosition();
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
+            if (!(level().getBlockState(p).getBlock() instanceof SaltBlock)) continue;
+            double ox = p.getX() + 0.5 - prey.getX(), oz = p.getZ() + 0.5 - prey.getZ();
+            if (ox * ox + oz * oz > 2.25) continue;
+            Vec3 out = Math.abs(ox) > Math.abs(oz) ? new Vec3(Math.signum(ox), 0, 0) : new Vec3(0, 0, Math.signum(oz));
+            Vec3 spot = new Vec3(p.getX() + 0.5 + out.x * 0.85, p.getY(), p.getZ() + 0.5 + out.z * 0.85);
+            if (Ward.saltUnder(level(), spot, 0.25) != null || !clear(BlockPos.containing(spot))
+                    || Ward.saltBetween(level(), it.position(), spot)) continue;
+            it.getNavigation().stop();
+            it.getLookControl().setLookAt(prey, 60, 60);
+            if (spot.subtract(it.position()).horizontalDistanceSqr() > 0.05) {
+                it.getMoveControl().setWantedPosition(spot.x, spot.y, spot.z, 0.7);
+            }
+            return true;
+        }
+        return false;
     }
 
     private void circle(Vec3 middle, double radius, double speed) {
@@ -260,10 +285,22 @@ class Cunning {
             if (now < best - 0.7) {
                 best = now;
                 stuck = 0;
+                detours = 0;
                 return false;
             }
             best = Math.min(best, now);
-            if (++stuck < 2 || now > 12) return false;
+            if (++stuck < 2 || now > 24) return false;
+            // a way under or round first: no point pulling down a tree it can slip under
+            if (detours < 3 && it.takeWay(prey)) {
+                detours++;
+                stuck = 0;
+                return false;
+            }
+            if (it.burrow.start(prey)) {
+                stuck = 0;
+                return true;
+            }
+            if (now > 12) return false;
             digging = obstacle(prey);
             if (digging == null) return false;
             digTicks = 0;

@@ -200,7 +200,7 @@ public class Whispers {
         }, true);
         sign.setWaxed(true);
         sign.getPersistentData().putBoolean("horrorWhisper", true);
-        level.playSound(null, at, ModSounds.RATTLE.get(), SoundSource.HOSTILE, 0.7F, 0.7F);
+        level.playSound(null, at, ModSounds.BREATH.get(), SoundSource.HOSTILE, 0.7F, 0.7F);
 
         Log log = log(level);
         if (!test) {

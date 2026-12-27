@@ -30,6 +30,8 @@ public class ModSounds {
 
     public static final RegistryObject<SoundEvent> SALT = register("salt");
 
+    public static final RegistryObject<SoundEvent> BREATH = register("breath");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,
                 () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HorrorMod.ID, name)));

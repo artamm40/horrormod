@@ -104,6 +104,64 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean stepUp;
     private float stepRise, lift, liftOld;
     private int stepSlow; // server: it does not sprint while pulling itself up
+    final Burrow burrow = new Burrow(this);
+    private boolean reaching;
+    private int breathIn;
+
+    /** A swipe over the salt line is going on. */
+    public boolean reaching() {
+        return reaching;
+    }
+
+    /** Hunting or sneaking: nothing to hear but its breath. */
+    private boolean quiet() {
+        return prey != null || stalking || shadowing || peeking || atWindow || watching;
+    }
+
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        if (!level().isClientSide && quiet() && (sound == ModSounds.RATTLE.get() || sound == ModSounds.ROAR.get()
+                || sound == ModSounds.HURT.get() || sound == ModSounds.ATTACK.get()
+                || sound == ModSounds.SCREAMER.get())) return;
+        super.playSound(sound, volume, pitch);
+    }
+
+    private void breathe() {
+        if (!quiet() || shatterTicks > 0 || isDeadOrDying()) {
+            breathIn = 0;
+            return;
+        }
+        if (--breathIn > 0) return;
+        boolean near = prey != null && distanceTo(prey) < 10;
+        playSound(ModSounds.BREATH.get(), 1.3F, (near ? 1.05F : 0.93F) + random.nextFloat() * 0.05F);
+        breathIn = near ? 52 : 68;
+    }
+
+    @Override
+    public void makeStuckInBlock(BlockState state, Vec3 slow) {
+        if (!state.is(Blocks.COBWEB)) super.makeStuckInBlock(state, slow); // webs do not hold it
+    }
+
+    private void tearWebs() {
+        if (tickCount % 3 != 0 || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        var box = getBoundingBox().inflate(0.5, 0.1, 0.5);
+        boolean torn = false;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (level().getBlockState(p).is(Blocks.COBWEB)) torn |= level().destroyBlock(p, true, this);
+        }
+        if (torn && entityData.get(ANIM).isEmpty()) play("attack", 9);
+    }
+
+    /** A way on foot or on its belly, without breaking anything. */
+    boolean takeWay(ServerPlayer player) {
+        List<BlockPos> way = findWay(player, false);
+        if (way == null || way.isEmpty()) return false;
+        crawlPath = way;
+        crawlStep = 0;
+        crawlTicks = 0;
+        return true;
+    }
     boolean prowled; // circling something this tick
     private final Cunning cunning = new Cunning(this);
     private int climbBan, underTicks;
@@ -391,11 +449,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         return level().noCollision(this, STANDING.makeBoundingBox(position()).deflate(1.0E-4));
     }
 
-    private void standUp() {
+    void standUp() {
         if (getPose() == Pose.SWIMMING && canStand()) setPose(Pose.STANDING);
     }
 
-    private void stopClimbing() {
+    void stopClimbing() {
         climbing = false;
         if (entityData.get(ANIM).equals("climb")) play("", 0);
     }
@@ -482,7 +540,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     /** A way to the prey that leads through at least one gap only one block high; null if there is none. */
-    private List<BlockPos> findGapWay(ServerPlayer player) {
+    private List<BlockPos> findWay(ServerPlayer player, boolean onlyGaps) {
         BlockPos start = blockPosition(), goal = player.blockPosition();
         Map<BlockPos, BlockPos> from = new HashMap<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -499,7 +557,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                     low |= !open(p.above());
                 }
                 Collections.reverse(way);
-                return low ? way : null;
+                return low || !onlyGaps ? way : null;
             }
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 BlockPos next = at.relative(side);
@@ -522,7 +580,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean crawl(double flat, double dy) {
         if (crawlPath == null) {
             if (tickCount % 10 != 0 || flat > 16 || Math.abs(dy) > 5 || straightWayTo(prey)) return false;
-            crawlPath = findGapWay(prey);
+            crawlPath = findWay(prey, true);
             crawlStep = 0;
             crawlTicks = 0;
             if (crawlPath == null) return false;
@@ -826,14 +884,21 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         ServerPlayer witness = findWitness();
         if (witness != null) {
+            burrow.stop();
             noticed(witness);
             return;
         }
-        if (distanceTo(victim) < 2.8) { // got there unnoticed: bite, then fight normally
+        if (distanceTo(victim) < 2.8 && hasLineOfSight(victim)) { // got there unnoticed: bite, then fight normally
+            burrow.stop();
             endStalk();
             hunt(victim);
             doHurtTarget(victim);
             return;
+        }
+        if (burrow.active()) return;
+        if (stalkTicks % 20 == 11) {
+            var route = getNavigation().createPath(victim, 1);
+            if ((route == null || !route.canReach()) && burrow.start(victim)) return;
         }
         if (!entityData.get(ANIM).equals("stalk")) play("stalk", 0);
         if (stalkTicks % 90 == 30) playSound(ModSounds.RATTLE.get(), 0.6F, 1.0F);
@@ -1096,11 +1161,17 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (entityData.get(ANIM).equals("prowl") && !prowled) play("", 0);
         prowled = false;
         if (!scripted && shatterTicks == 0 && !isNoAi()) wards();
+        breathe();
+        tearWebs();
+        if (burrow.active()) {
+            if (shatterTicks > 0 || isNoAi() || prey == null && !stalking) burrow.stop();
+            else burrow.tick(prey != null ? prey : victim);
+        }
         leavePrints();
         if (prey == null) {
             if (climbing) stopClimbing();
             crawlPath = null;
-            if (!isNoAi()) standUp();
+            if (!isNoAi() && !burrow.active()) standUp();
         }
         if (animTicks > 0 && --animTicks == 0 && !peeking && !atWindow) entityData.set(ANIM, "");
         tickThrown();
@@ -1292,7 +1363,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
         @Override
         public void tick() {
-            if (prey == null) return;
+            if (prey == null || burrow.active()) return;
             getLookControl().setLookAt(prey, 60, 60);
             if (attackWait > 0) attackWait--;
             // players' own speed is not known to the server: measure it
@@ -1318,6 +1389,16 @@ public class MonsterBase extends Monster implements GeoEntity {
                 playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
                 return;
             }
+            if (!scripted && attackWait == 0 && flat < 2.6 && Math.abs(dy) < 1.5 && hasLineOfSight(prey)
+                    && com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position())
+                    && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) == null) {
+                attackWait = 35; // only its fingertips get there: less than a full bite
+                reaching = true;
+                play("attack", 14);
+                prey.hurt(damageSources().mobAttack(this), 3);
+                reaching = false;
+                if (prey == null || shatterTicks > 0) return;
+            }
             if (flat < 2.3 && dy > -2 && dy < 3 && attackWait == 0 && hasLineOfSight(prey)) {
                 attackWait = 14;
                 doHurtTarget(prey);
@@ -1331,7 +1412,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                     crawlPath = null;
                     return;
                 }
-                if (cunning.dig(prey)) {
+                if (crawlPath == null && cunning.dig(prey)) {
                     if (climbing) setDeltaMovement(0, 0, 0);
                     return;
                 }
@@ -1423,7 +1504,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (!hunted || tickCount % 5 != 0) return false;
         boolean sees = ((ServerLevel) level()).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
-        sees |= climbing || crawlPath != null || cunning.working();
+        sees |= climbing || crawlPath != null || cunning.working() || burrow.active();
         sees |= prey != null && distanceTo(prey) < 24 && besieging();
         sees |= prey != null && distanceTo(prey) < 14
                 && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
@@ -1524,6 +1605,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("Burrowing", burrow.active());
         tag.putBoolean("Peeking", peeking || watching);
         tag.putBoolean("Stalking", stalking || shadowing);
         tag.putBoolean("AtWindow", atWindow);
@@ -1533,6 +1615,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.getBoolean("Burrowing")) setNoGravity(false);
         if (tag.getBoolean("Peeking") || tag.getBoolean("Stalking") || tag.getBoolean("AtWindow") || tag.getBoolean("Temporary")) discard(); // events do not survive a reload
     }
 

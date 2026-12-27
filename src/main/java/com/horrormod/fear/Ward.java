@@ -102,7 +102,7 @@ public class Ward {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getSource().getEntity() instanceof MonsterBase wendigo) || wendigo.scripted()) return;
         Level level = player.level();
-        if (totem(level, player.blockPosition()) != null || saltBetween(level, wendigo.position(), player.position())) {
+        if (totem(level, player.blockPosition()) != null || !wendigo.reaching() && saltBetween(level, wendigo.position(), player.position())) {
             event.setCanceled(true);
             return;
         }

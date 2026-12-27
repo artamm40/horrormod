@@ -121,5 +121,15 @@
    "horrormod:salt/touch1",
    "horrormod:salt/touch2"
   ]
+ },
+ "breath": {
+  "subtitle": "subtitles.horrormod.breath",
+  "sounds": [
+   "horrormod:breath/breath1",
+   "horrormod:breath/breath2",
+   "horrormod:breath/breath3",
+   "horrormod:breath/breath4",
+   "horrormod:breath/breath5"
+  ]
  }
 }
