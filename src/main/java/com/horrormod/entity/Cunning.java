@@ -132,7 +132,7 @@ class Cunning {
 
     /** Somebody right beside the line: it comes up to the other side of it, within arm's length. */
     private boolean atTheEdge(ServerPlayer prey) {
-        if (it.distanceTo(prey) > 8) return false;
+        if (it.distanceTo(prey) > 16) return false;
         BlockPos at = prey.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
             if (!(level().getBlockState(p).getBlock() instanceof SaltBlock)) continue;
