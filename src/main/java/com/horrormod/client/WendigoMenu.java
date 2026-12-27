@@ -1,9 +1,12 @@
 package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -35,6 +38,24 @@ public class WendigoMenu {
     public static void wendigoOverDirt(ScreenEvent.BackgroundRendered event) {
         var screen = event.getScreen();
         if (ours(screen)) MenuScene.draw(event.getGuiGraphics(), screen.width, screen.height, false);
+    }
+
+    /**
+     * The new world screen paints its dirt without telling anyone, so it is drawn by us: our forest, then
+     * its own widgets on top.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void wendigoNewWorld(ScreenEvent.Render.Pre event) {
+        var screen = event.getScreen();
+        if (!ours(screen) || !(screen instanceof CreateWorldScreen)) return;
+        event.setCanceled(true);
+        var g = event.getGuiGraphics();
+        MenuScene.draw(g, screen.width, screen.height, false);
+        for (var child : screen.children()) {
+            if (child instanceof Renderable widget) {
+                widget.render(g, event.getMouseX(), event.getMouseY(), event.getPartialTick());
+            }
+        }
     }
 
     @SubscribeEvent

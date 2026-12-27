@@ -52,7 +52,7 @@ public final class MenuScene {
         RenderSystem.enableBlend();
         g.setColor(0, 0, 0, 1);
         g.blit(VIGNETTE, 0, 0, width, height, 0, 0, 480, 270, 480, 270);
-        g.setColor(0.6F, 0.02F, 0.02F, pulse * 0.55F);
+        g.setColor(0.6F, 0.02F, 0.02F, pulse * (main ? 0.55F : 0.25F));
         g.blit(VIGNETTE, 0, 0, width, height, 0, 0, 480, 270, 480, 270);
         g.setColor(1, 1, 1, 1);
         if (main) { // calm ground under the buttons
