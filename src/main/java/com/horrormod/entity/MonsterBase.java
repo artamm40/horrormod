@@ -98,7 +98,12 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     // going up after somebody who builds upwards, and squeezing through one-block gaps
     private boolean climbing;
-    private int upTicks, downTicks; // client: going up or down a step
+    // client: climbing onto or off a block, spread over STEP ticks instead of the game's instant hop
+    private static final int STEP = 12;
+    private int stepAge = STEP, stepCount, stepShown;
+    private boolean stepUp;
+    private float stepRise, lift, liftOld;
+    private int stepSlow; // server: it does not sprint while pulling itself up
     boolean prowled; // circling something this tick
     private final Cunning cunning = new Cunning(this);
     private int climbBan, underTicks;
@@ -1040,22 +1045,53 @@ public class MonsterBase extends Monster implements GeoEntity {
         thrown = null;
     }
 
+    private void stepVisual() {
+        double rise = getY() - yo;
+        liftOld = lift;
+        if (stepAge < STEP) stepAge++;
+        if (!entityData.get(ANIM).isEmpty() || isInWater() || isDeadOrDying()) {
+            stepAge = STEP;
+        } else if (Math.abs(rise) > 0.07 && Math.abs(rise) <= 1.2) {
+            boolean up = rise > 0;
+            if (stepAge < STEP && up == stepUp && stepAge <= 4) {
+                stepRise += (float) rise;
+            } else {
+                if (stepAge >= STEP || up != stepUp) stepCount++;
+                stepRise = lift + (float) rise;
+                stepAge = 0;
+                stepUp = up;
+            }
+            stepRise = Math.max(-1.2F, Math.min(1.2F, stepRise));
+        }
+        lift = stepAge < STEP ? stepRise * held(stepAge / (float) STEP) : 0;
+    }
+
+    /** How much of the step the body has not made yet. */
+    private static float held(float p) {
+        float x = Math.max(0, Math.min(1, (p - 0.15F) / 0.7F));
+        return 1 - x * x * (3 - 2 * x);
+    }
+
+    /** How far below its real place the client draws it, in blocks. */
+    public float lift(float partial) {
+        return liftOld + (lift - liftOld) * partial;
+    }
+
+    @Override
+    public void move(net.minecraft.world.entity.MoverType type, Vec3 by) {
+        if (stepSlow > 0 && !level().isClientSide && !climbing) by = new Vec3(by.x * 0.35, by.y, by.z * 0.35);
+        super.move(type, by);
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) {
-            double rise = getY() - yo;
-            if (upTicks > 0) upTicks--;
-            if (downTicks > 0) downTicks--;
-            if (rise > 0.07) {
-                upTicks = 9;
-                downTicks = 0;
-            } else if (rise < -0.07) {
-                downTicks = 9;
-                upTicks = 0;
-            }
+            stepVisual();
             return;
         }
+        if (stepSlow > 0) stepSlow--;
+        if (!climbing && entityData.get(ANIM).isEmpty() && getY() - yo > 0.6 && getY() - yo <= 1.2) stepSlow = 9;
         if (expiry > 0 && --expiry == 0) shatter();
         if (entityData.get(ANIM).equals("prowl") && !prowled) play("", 0);
         prowled = false;
@@ -1124,7 +1160,6 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
                 saltWait = 60; // three tries and this spot is open
                 com.horrormod.block.SaltBlock.wear((ServerLevel) level(), salt, line);
-                playSound(ModSounds.HURT.get(), 1.5F, 1.3F);
             }
         }
         if (tickCount % 5 == 0) {
@@ -1503,7 +1538,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> {
+        controllers.add(new AnimationController<>(this, "main", 5, state -> {
             String prefix = "animation.hound.";
             String forced = entityData.get(ANIM);
             RawAnimation anim = RawAnimation.begin();
@@ -1518,9 +1553,14 @@ public class MonsterBase extends Monster implements GeoEntity {
                 anim.thenPlay(prefix + forced);
             } else if (isInWater()) {
                 anim.thenLoop(prefix + "swim");
+            } else if (stepAge < STEP) {
+                if (stepShown != stepCount) { // a second block: start the pull again
+                    stepShown = stepCount;
+                    state.getController().forceAnimationReset();
+                }
+                anim.thenPlayAndHold(prefix + (stepUp ? "step_up" : "step_down"));
             } else if (state.isMoving()) {
-                anim.thenLoop(prefix + (upTicks > 0 ? "step_up" : downTicks > 0 ? "step_down"
-                        : isAggressive() ? "run" : "walk"));
+                anim.thenLoop(prefix + (isAggressive() ? "run" : "walk"));
             } else {
                 anim.thenLoop(prefix + "idle");
             }

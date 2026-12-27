@@ -41,5 +41,6 @@
  "message.horrormod.ward_left": "Горит ещё %s мин.",
  "message.horrormod.ward_cold": "Нужна соль, чтобы зажечь",
  "item.horrormod.ward_totem": "Обережный столб",
- "item.horrormod.bear_trap": "Капкан"
+ "item.horrormod.bear_trap": "Капкан",
+ "subtitles.horrormod.salt": "Шуршит соль"
 }

@@ -114,5 +114,12 @@
    "horrormod:deer/step3",
    "horrormod:deer/step4"
   ]
+ },
+ "salt": {
+  "subtitle": "subtitles.horrormod.salt",
+  "sounds": [
+   "horrormod:salt/touch1",
+   "horrormod:salt/touch2"
+  ]
  }
 }

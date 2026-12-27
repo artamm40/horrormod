@@ -41,5 +41,6 @@
  "message.horrormod.ward_left": "Burns for %s more min.",
  "message.horrormod.ward_cold": "It needs salt to light",
  "item.horrormod.ward_totem": "Ward post",
- "item.horrormod.bear_trap": "Bear trap"
+ "item.horrormod.bear_trap": "Bear trap",
+ "subtitles.horrormod.salt": "Salt rustles"
 }

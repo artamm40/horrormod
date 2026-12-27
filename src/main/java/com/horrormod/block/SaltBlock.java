@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -105,7 +104,7 @@ public class SaltBlock extends Block {
     public static void wear(ServerLevel level, BlockPos pos, BlockState state) {
         level.sendParticles(ParticleTypes.WHITE_ASH, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5,
                 18, 0.3, 0.1, 0.3, 0.02);
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.8F, 1.4F);
+        level.playSound(null, pos, com.horrormod.ModSounds.SALT.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         if (state.getValue(WEAR) >= 2) level.removeBlock(pos, false);
         else level.setBlock(pos, state.setValue(WEAR, state.getValue(WEAR) + 1), 3);
     }

@@ -28,6 +28,8 @@ public class ModSounds {
     public static final RegistryObject<SoundEvent> LIGHT_RED = register("deer.light_red");
     public static final RegistryObject<SoundEvent> LIGHT_GREEN = register("deer.light_green");
 
+    public static final RegistryObject<SoundEvent> SALT = register("salt");
+
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,
                 () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HorrorMod.ID, name)));

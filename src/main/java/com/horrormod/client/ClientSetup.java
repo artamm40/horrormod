@@ -105,6 +105,11 @@ public class ClientSetup {
         }
 
         @Override
+        public net.minecraft.world.phys.Vec3 getRenderOffset(MonsterBase entity, float partial) {
+            return new net.minecraft.world.phys.Vec3(0, -entity.lift(partial), 0);
+        }
+
+        @Override
         protected float getDeathMaxRotation(MonsterBase entity) {
             return 0; // the death animation does the falling
         }
