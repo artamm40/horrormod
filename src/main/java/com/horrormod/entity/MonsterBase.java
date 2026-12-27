@@ -1395,7 +1395,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 attackWait = 35; // only its fingertips get there: less than a full bite
                 reaching = true;
                 play("attack", 14);
-                prey.hurt(damageSources().mobAttack(this), 3);
+                prey.hurt(damageSources().mobAttack(MonsterBase.this), 3);
                 reaching = false;
                 if (prey == null || shatterTicks > 0) return;
             }
