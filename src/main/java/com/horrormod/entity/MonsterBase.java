@@ -879,6 +879,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                     prey.knockback(0.9, -aim.x, -aim.z);
                     prey.hurtMarked = true;
                 }
+                if (prey == null || shatterTicks > 0) return;
                 attackWait = 20;
                 endMove();
             } else if (moveTicks > 16 || horizontalCollision) {
@@ -890,6 +891,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         setDeltaMovement(aim.x, getDeltaMovement().y, aim.z); // in the air
         if (close) {
             throwPrey(prey);
+            if (prey == null || shatterTicks > 0) return;
             setDeltaMovement(aim.x * 0.2, getDeltaMovement().y, aim.z * 0.2);
             attackWait = 30;
             endMove();
@@ -1004,7 +1006,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             stay();
             BlockState line = level().getBlockState(salt);
             if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
-                saltWait = 60; // three tries and this spot is open
+                saltWait = 80; // three tries and this spot is open
                 com.horrormod.block.SaltBlock.wear((ServerLevel) level(), salt, line);
                 playSound(ModSounds.HURT.get(), 1.5F, 1.3F);
             }
@@ -1154,6 +1156,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (flat < 2.3 && dy > -2 && dy < 3 && attackWait == 0 && hasLineOfSight(prey)) {
                 attackWait = 14;
                 doHurtTarget(prey);
+                if (prey == null || shatterTicks > 0) return; // the amulet sent it away
             }
             if (!scripted) outwit(dy, flat);
             breakDoor();
