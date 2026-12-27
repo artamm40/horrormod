@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "horrormod:block/claw_marks"
+  },
+  "facing=east": {
+   "model": "horrormod:block/claw_marks",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "horrormod:block/claw_marks",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "horrormod:block/claw_marks",
+   "y": 270
+  }
+ }
+}

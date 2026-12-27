@@ -39,6 +39,7 @@ import static net.minecraft.commands.Commands.literal;
  * /horror sign                  - scar a tree in front of you
  * /horror stage [0-5]           - show or set how far the horror has gone
  * /horror stalk                  - sneak up on you from behind
+ * /horror blood, /horror marks   - a blood trail; claw marks on a wall behind you
  * /horror silence                - every sound dies
  * /horror roof                   - steps on the roof (be indoors)
  * /horror lights                 - the torches go out one by one
@@ -130,6 +131,8 @@ public class HorrorCommands {
                         })))
                 .then(literal("tracks").executes(c -> com.horrormod.fear.Scares.tracks(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Вокруг негде оставить следы")))
+                .then(literal("blood").executes(c -> com.horrormod.fear.Scares.blood(c.getSource().getPlayerOrException()) ? 1 : 0))
+                .then(literal("marks").executes(c -> com.horrormod.fear.Scares.marks(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("mimic").executes(c -> com.horrormod.fear.Scares.mimic(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
                 .then(literal("stare").executes(c -> com.horrormod.fear.Scares.stare(c.getSource().getPlayerOrException())

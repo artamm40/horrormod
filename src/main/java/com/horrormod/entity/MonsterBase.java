@@ -939,6 +939,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        leavePrints();
         if (prey == null) {
             if (climbing) stopClimbing();
             crawlPath = null;
@@ -960,6 +961,29 @@ public class MonsterBase extends Monster implements GeoEntity {
         else if (isDeadOrDying()) return;
         else if (stalking) tickStalk();
         else if (!isNoAi()) tickBehaviour();
+    }
+
+    private Vec3 lastPrint;
+    private boolean leftFoot;
+
+    /** A print every couple of blocks, left and right in turn. */
+    private void leavePrints() {
+        if (!onGround() || isInWater() || isInvisible() || isDeadOrDying()) return;
+        if (lastPrint == null) { lastPrint = position(); return; }
+        double dx = getX() - lastPrint.x, dz = getZ() - lastPrint.z;
+        double length = Math.sqrt(dx * dx + dz * dz);
+        if (length < 1.8) return;
+        lastPrint = position();
+        if (length > 6) return; // it was moved, not walking
+        leftFoot = !leftFoot;
+        double side = leftFoot ? 0.4 : -0.4;
+        BlockPos p = BlockPos.containing(getX() - dz / length * side, getY() + 0.1, getZ() + dx / length * side);
+        var there = level().getBlockState(p);
+        var print = HorrorMod.HOOFPRINT.get().defaultBlockState().setValue(
+                net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
+                net.minecraft.core.Direction.getNearest(dx, 0, dz));
+        if ((there.isAir() || there.is(net.minecraft.world.level.block.Blocks.GRASS))
+                && print.canSurvive(level(), p)) level().setBlock(p, print, 3);
     }
 
     private boolean huntable(Player p) {

@@ -57,6 +57,12 @@ public class HorrorMod {
     public static final RegistryObject<Block> HOOFPRINT = BLOCKS.register("hoofprint",
             () -> new com.horrormod.block.HoofPrintBlock(BlockBehaviour.Properties.of().noCollission().instabreak()
                     .replaceable().sound(SoundType.GRAVEL)));
+    public static final RegistryObject<Block> BLOOD = BLOCKS.register("blood",
+            () -> new com.horrormod.block.HoofPrintBlock(BlockBehaviour.Properties.of().noCollission().instabreak()
+                    .replaceable().sound(SoundType.SLIME_BLOCK)));
+    public static final RegistryObject<Block> CLAW_MARKS = BLOCKS.register("claw_marks",
+            () -> new com.horrormod.block.ClawMarkBlock(BlockBehaviour.Properties.of().noCollission().instabreak()
+                    .replaceable().sound(SoundType.WOOD)));
     public static final RegistryObject<Block> TORCH = BLOCKS.register("burning_torch",
             () -> new BurningTorchBlock(torchProperties()));
     public static final RegistryObject<Block> WALL_TORCH = BLOCKS.register("burning_wall_torch",

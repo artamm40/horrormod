@@ -29,5 +29,7 @@
  "item.horrormod.flashlight": "Фонарик",
  "item.horrormod.battery": "Батарейка",
  "subtitles.horrormod.step": "Тяжёлые шаги",
- "effect.horrormod.dread": "Ужас"
+ "effect.horrormod.dread": "Ужас",
+ "block.horrormod.blood": "Кровь",
+ "block.horrormod.claw_marks": "Следы когтей"
 }

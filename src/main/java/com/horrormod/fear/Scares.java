@@ -310,6 +310,77 @@ public class Scares {
         return true;
     }
 
+    /** A string of drops leading off into the dark, a pool at the far end. */
+    public static boolean blood(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        for (int tryNo = 0; tryNo < 6; tryNo++) {
+            double a = player.getRandom().nextDouble() * Math.PI * 2;
+            double ox = Math.cos(a), oz = Math.sin(a);
+            List<BlockPos> spots = new ArrayList<>();
+            double y = player.getY();
+            for (int i = 0; i < 14; i++) {
+                double r = 2.5 + i * 1.2, side = (player.getRandom().nextDouble() - 0.5) * 0.8;
+                BlockPos p = floor(level, player.getX() + ox * r - oz * side, y, player.getZ() + oz * r + ox * side,
+                        HorrorMod.BLOOD.get().defaultBlockState());
+                if (p == null) break;
+                spots.add(p);
+                y = p.getY();
+            }
+            if (spots.size() < 6) continue;
+            for (BlockPos p : spots) drop(level, p, player);
+            BlockPos end = spots.get(spots.size() - 1);
+            for (Direction d : Direction.Plane.HORIZONTAL) {          // the pool
+                BlockPos p = end.relative(d);
+                if (free(level.getBlockState(p))
+                        && HorrorMod.BLOOD.get().defaultBlockState().canSurvive(level, p)) drop(level, p, player);
+            }
+            sound(player, end.getX(), end.getY(), end.getZ(), ModSounds.BONES.get(), 1.6F, 0.8F);
+            return true;
+        }
+        return false;
+    }
+
+    private static void drop(ServerLevel level, BlockPos p, ServerPlayer player) {
+        level.setBlock(p, HorrorMod.BLOOD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING,
+                Direction.Plane.HORIZONTAL.getRandomDirection(player.getRandom())), 3);
+    }
+
+    /** Only air and grass: never over torches, prints or water. */
+    private static boolean free(BlockState there) {
+        return there.isAir() || there.is(net.minecraft.world.level.block.Blocks.GRASS);
+    }
+
+    private static BlockPos floor(ServerLevel level, double x, double y, double z, BlockState decal) {
+        for (int dy = 2; dy >= -3; dy--) {
+            BlockPos p = BlockPos.containing(x, y + dy, z);
+            if (free(level.getBlockState(p)) && decal.canSurvive(level, p)) return p;
+        }
+        return null;
+    }
+
+    /** Something drags its claws down a wall behind the player's back. */
+    public static boolean marks(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        for (int attempt = 0; attempt < 300; attempt++) {
+            BlockPos p = player.blockPosition().offset(player.getRandom().nextInt(17) - 8,
+                    player.getRandom().nextInt(3), player.getRandom().nextInt(17) - 8);
+            Vec3 to = Vec3.atCenterOf(p).subtract(player.position()).multiply(1, 0, 1);
+            // by itself it happens behind the back
+            if (to.length() < 2.5 || to.normalize().dot(look) > 0.2 || !free(level.getBlockState(p))) continue;
+            Direction facing = Direction.Plane.HORIZONTAL.getRandomDirection(player.getRandom());
+            // the marked side must be turned to the player
+            if (to.x * facing.getStepX() + to.z * facing.getStepZ() >= 0) continue;
+            BlockState mark = HorrorMod.CLAW_MARKS.get().defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, facing);
+            if (!mark.canSurvive(level, p)) continue;
+            level.setBlock(p, mark, 3);
+            sound(player, p.getX(), p.getY(), p.getZ(), SoundEvents.AXE_STRIP, 1.6F, 0.5F);
+            return true;
+        }
+        return false;
+    }
+
     /** It copies the sounds a friend would make somewhere behind the player. */
     public static boolean mimic(ServerPlayer player) {
         return begin(player, Kind.MIMIC);

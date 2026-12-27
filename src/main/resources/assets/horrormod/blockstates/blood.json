@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "horrormod:block/blood"
+  },
+  "facing=east": {
+   "model": "horrormod:block/blood",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "horrormod:block/blood",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "horrormod:block/blood",
+   "y": 270
+  }
+ }
+}

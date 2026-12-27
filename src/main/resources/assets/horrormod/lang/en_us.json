@@ -29,5 +29,7 @@
  "item.horrormod.flashlight": "Flashlight",
  "item.horrormod.battery": "Battery",
  "subtitles.horrormod.step": "Heavy footsteps",
- "effect.horrormod.dread": "Dread"
+ "effect.horrormod.dread": "Dread",
+ "block.horrormod.blood": "Blood",
+ "block.horrormod.claw_marks": "Claw marks"
 }
