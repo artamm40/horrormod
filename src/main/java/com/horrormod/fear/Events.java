@@ -120,6 +120,7 @@ public class Events {
             return;
         }
         long attacked = ATTACKED.computeIfAbsent(id, k -> now - 3600);
+        if (!night && player.getRandom().nextInt(8) == 0 && Grave.offer(player)) return;
         if (!night) { // by day too, and on the very first one
             if (level.canSeeSky(player.blockPosition().above()) && player.getRandom().nextInt(24) == 0) {
                 boolean done = !strong && now - attacked > 9600 && player.getRandom().nextInt(4) == 0

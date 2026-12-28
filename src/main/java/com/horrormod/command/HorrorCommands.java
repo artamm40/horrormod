@@ -85,6 +85,8 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
                 .then(literal("panic").executes(c -> com.horrormod.fear.Scares.panic(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("grave").executes(c -> com.horrormod.fear.Grave.dig(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужна открытая земля рядом, и чтобы прошлая могила уже сыграла")))
                 .then(literal("procession").executes(c -> com.horrormod.fear.Procession.start(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Нужно быть под открытым небом, и чтобы не шёл другой ивент")))
                 .then(literal("changeling").executes(c -> com.horrormod.fear.Changeling.start(c.getSource().getPlayerOrException())
