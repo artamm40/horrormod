@@ -16,6 +16,7 @@ public class Net {
         CHANNEL.registerMessage(1, CrawlState.class, CrawlState::write, CrawlState::read, CrawlState::handle);
         CHANNEL.registerMessage(2, OpenFlashlight.class, OpenFlashlight::write, OpenFlashlight::read,
                 OpenFlashlight::handle);
+        CHANNEL.registerMessage(3, GlassCrack.class, GlassCrack::write, GlassCrack::read, GlassCrack::handle);
     }
 
     public static void toServer(CrawlState state) {
@@ -24,6 +25,10 @@ public class Net {
 
     public static void toServer(OpenFlashlight packet) {
         CHANNEL.sendToServer(packet);
+    }
+
+    public static void near(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, GlassCrack packet) {
+        CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(pos)), packet);
     }
 
     public static void send(ServerPlayer player, TrapState state) {

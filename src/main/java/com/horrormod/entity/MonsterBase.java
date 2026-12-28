@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.util.Mth;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
@@ -416,7 +417,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (grief && learned(Learn.Tactic.HOUSE) > 1 && horizontalCollision && tickCount % 20 == 0) {
             BlockPos glass = blockPosition().relative(getDirection()).above();
             BlockState state = level().getBlockState(glass);
-            if (state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES)) level().destroyBlock(glass, false);
+            if (com.horrormod.fear.Glass.is(state)) com.horrormod.fear.Glass.hit((ServerLevel) level(), glass, this);
         }
         if (!ambushed && learned(Learn.Tactic.RUN) > 0 && !com.horrormod.fear.Ward.guarded(prey)
                 && prey.isSprinting() && distanceTo(prey) > 18
@@ -723,8 +724,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         peekTicks++;
         if (peekTicks == 20) playSound(ModSounds.RATTLE.get(), 1.2F, 0.9F);
         if (peekTicks == 80 || peekTicks == 88 || peekTicks == 96) {
-            level().playSound(null, BlockPos.containing(pane), SoundEvents.GLASS_HIT,
-                    getSoundSource(), 1.4F, 0.6F);
+            if (peekTicks == 88) {
+                level().playSound(null, BlockPos.containing(pane), SoundEvents.GLASS_HIT, getSoundSource(), 1.4F, 0.6F);
+            } else {
+                com.horrormod.fear.Glass.tap((ServerLevel) level(), BlockPos.containing(pane), this);
+            }
         }
         Vec3 eye = victim.getEyePosition();
         if (victim.getLookAngle().dot(pane.subtract(eye).normalize()) > 0.93) seenTicks++;
@@ -734,14 +738,15 @@ public class MonsterBase extends Monster implements GeoEntity {
                 shatter();
                 return;
             }
-            BlockPos glass = BlockPos.containing(pane);
-            if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
-                level().destroyBlock(glass, false);
-            }
             atWindow = false;
             setNoAi(false);
             play("", 0);
             startHunt(victim);
+            if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+                smashing = BlockPos.containing(pane); // straight through it
+                smashTicks = 0;
+                breaching = 200;
+            }
         } else if (peekTicks > 400) {
             discard();
         }
@@ -1413,6 +1418,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 doHurtTarget(prey);
                 if (prey == null || shatterTicks > 0) return; // the amulet sent it away
             }
+            if (!scripted && breach(dy, flat)) return;
             if (!scripted) outwit(dy, flat);
             breakDoor();
             if (!scripted) {
@@ -1486,6 +1492,108 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     /** A wooden door holds it for a couple of seconds. */
+    // ---- when something is really in the way, it goes through it
+    private int noReach, breaching, smashTicks;
+    private BlockPos smashing;
+
+    /**
+     * A few seconds close by without getting at them - running round the walls, in and out of windows - and it
+     * stops looking for a way: straight at them, breaking whatever stands in the line.
+     */
+    private boolean breach(double dy, double flat) {
+        if (flat < 2.4 && Math.abs(dy) < 2.5 && hasLineOfSight(prey)) {
+            noReach = breaching = 0;
+            stopSmashing();
+            return false;
+        }
+        if (besieging() || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return false;
+        if (breaching == 0) {
+            if (distanceTo(prey) > 16 || Math.abs(dy) > 2.5) {
+                noReach = Math.max(0, noReach - 1);
+                return false;
+            }
+            if (++noReach < 70 || inTheLine(flat) == null) return false;
+            breaching = 200;
+            stopClimbing();
+            crawlPath = null;
+            cunning.stopDigging();
+        }
+        if (--breaching == 0 || Math.abs(dy) > 3.5) {
+            noReach = breaching = 0;
+            stopSmashing();
+            return false;
+        }
+        getNavigation().stop();
+        standUp();
+        if (smashing != null && (!cunning.breakable(smashing)
+                || Vec3.atCenterOf(smashing).distanceToSqr(position().add(0, 1, 0)) > 9)) stopSmashing();
+        BlockPos wall = smashing != null ? smashing : inTheLine(flat);
+        if (wall != null) {
+            smash(wall);
+            setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+            return true;
+        }
+        getMoveControl().setWantedPosition(prey.getX(), getY(), prey.getZ(), pace());
+        if (horizontalCollision && onGround()) getJumpControl().jump(); // a step, not a wall
+        return true;
+    }
+
+    /** The nearest block between it and them that it would walk into, at the height of its head or its legs. */
+    private BlockPos inTheLine(double flat) {
+        Vec3 to = new Vec3(prey.getX() - getX(), 0, prey.getZ() - getZ());
+        if (to.lengthSqr() < 0.01) return null;
+        Vec3 ahead = to.normalize(), side = new Vec3(-ahead.z, 0, ahead.x);
+        for (double r = 0.4; r <= Math.min(2.2, flat); r += 0.3) {
+            for (double height : new double[]{1.4, 0.4}) {
+                for (double across : new double[]{0, 0.3, -0.3}) {
+                    BlockPos p = BlockPos.containing(position().add(ahead.scale(r)).add(side.scale(across)).add(0, height, 0));
+                    if (level().getBlockState(p).getCollisionShape(level(), p).isEmpty() || !cunning.breakable(p)) continue;
+                    // a single step with room above is hopped onto, unless they are no higher
+                    if (height < 1 && prey.getY() > getY() + 0.6 && level().getBlockState(p.above())
+                            .getCollisionShape(level(), p.above()).isEmpty()) continue;
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void smash(BlockPos p) {
+        if (!p.equals(smashing)) {
+            stopSmashing();
+            smashing = p;
+            smashTicks = 0;
+        }
+        getLookControl().setLookAt(Vec3.atCenterOf(p));
+        float yaw = (float) Math.toDegrees(Math.atan2(p.getZ() + 0.5 - getZ(), p.getX() + 0.5 - getX())) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        BlockState state = level().getBlockState(p);
+        if (smashTicks % 9 == 0) play("attack", 7);
+        if (com.horrormod.fear.Glass.is(state)) {
+            if (smashTicks++ % 9 == 4) {
+                com.horrormod.fear.Glass.hit((ServerLevel) level(), p, this);
+                if (!com.horrormod.fear.Glass.is(level().getBlockState(p))) smashing = null;
+            }
+            return;
+        }
+        if (smashTicks % 9 == 4) {
+            level().playSound(null, p, state.getSoundType(level(), p, this).getBreakSound(), getSoundSource(), 1.6F, 0.6F);
+        }
+        int need = Mth.clamp((int) (state.getDestroySpeed(level(), p) * 9), 10, 36);
+        level().destroyBlockProgress(getId(), p, Math.min(9, smashTicks * 10 / need));
+        if (++smashTicks >= need) {
+            level().destroyBlock(p, true, this);
+            stopSmashing();
+        }
+    }
+
+    private void stopSmashing() {
+        if (smashing != null) level().destroyBlockProgress(getId(), smashing, -1);
+        smashing = null;
+        smashTicks = 0;
+    }
+
     private void breakDoor() {
         BlockPos ahead = blockPosition().relative(getDirection());
         for (BlockPos p : new BlockPos[]{blockPosition(), ahead}) {
@@ -1513,7 +1621,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (!hunted || tickCount % 5 != 0) return false;
         boolean sees = ((ServerLevel) level()).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
-        sees |= climbing || crawlPath != null || cunning.working() || burrow.active();
+        sees |= climbing || crawlPath != null || cunning.working() || burrow.active() || breaching > 0;
         sees |= prey != null && distanceTo(prey) < 24 && besieging();
         sees |= prey != null && distanceTo(prey) < 14
                 && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);

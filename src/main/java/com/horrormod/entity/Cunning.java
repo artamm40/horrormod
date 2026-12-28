@@ -235,7 +235,7 @@ class Cunning {
 
     // ---- digging
 
-    private boolean breakable(BlockPos p) {
+    boolean breakable(BlockPos p) {
         BlockState state = level().getBlockState(p);
         if (state.getCollisionShape(level(), p).isEmpty() || !state.getFluidState().isEmpty()) return false;
         if (state.hasBlockEntity() || state.getBlock() instanceof WardTotemBlock) return false;
@@ -316,6 +316,14 @@ class Cunning {
         Vec3 v = it.getDeltaMovement(); // clings where it is while it works
         if (!it.onGround()) it.setDeltaMovement(0, Math.max(0, v.y), 0);
         it.fallDistance = 0;
+        if (com.horrormod.fear.Glass.is(state)) { // glass cracks, it is not mined away
+            if (digTicks++ % 9 == 4) {
+                it.play("attack", 7);
+                com.horrormod.fear.Glass.hit((net.minecraft.server.level.ServerLevel) level(), digging, it);
+                if (!com.horrormod.fear.Glass.is(level().getBlockState(digging))) stopDigging();
+            }
+            return true;
+        }
         if (digTicks % 8 == 0) {
             level().playSound(null, digging, state.getSoundType(level(), digging, it).getHitSound(),
                     SoundSource.HOSTILE, 1.6F, 0.7F);
