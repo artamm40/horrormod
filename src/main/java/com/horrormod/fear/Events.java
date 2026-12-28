@@ -83,7 +83,7 @@ public class Events {
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (player.isSpectator() || !player.isAlive()) return;
-        if (com.horrormod.trap.Trap.inTrap(player) || Changeling.active()) return;
+        if (com.horrormod.trap.Trap.inTrap(player) || Changeling.active() || Procession.active()) return;
         Lure lure = LURES.get(player.getUUID());
         if (lure != null) tickLure(player, lure);
 
@@ -141,6 +141,8 @@ public class Events {
             TRAP_AT.put(id, now + 18000);
             return;
         }
+
+        if (player.getRandom().nextInt(10) == 0 && Procession.offer(player)) return;
 
         // once in a long while, when there are several of them
         if (player.getRandom().nextInt(12) == 0 && Changeling.offer(player)) return;

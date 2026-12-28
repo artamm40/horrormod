@@ -83,7 +83,7 @@ public class Changeling {
 
     public static boolean start(ServerPlayer player) {
         List<ServerPlayer> all = company(player);
-        if (game != null || all.size() < 2) return false;
+        if (game != null || Procession.active() || all.size() < 2) return false;
         MonsterBase.all(player.server).forEach(MonsterBase::discard);
         Game g = new Game();
         all.forEach(p -> g.players.add(p.getUUID()));

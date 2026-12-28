@@ -93,7 +93,7 @@ public class Trap {
     public static boolean start(ServerPlayer player, int game) {
         ServerLevel level = player.server.getLevel(DIMENSION);
         if (session != null || level == null || inTrap(player)) return false;
-        if (com.horrormod.fear.Changeling.active()) return false;
+        if (com.horrormod.fear.Changeling.active() || com.horrormod.fear.Procession.active()) return false;
         if (MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return false;
         MonsterBase.all(player.server).forEach(MonsterBase::discard);
 
