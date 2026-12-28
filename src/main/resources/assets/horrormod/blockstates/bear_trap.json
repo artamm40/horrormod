@@ -3,31 +3,61 @@
   "facing=north,armed=true": {
    "model": "horrormod:block/bear_trap"
   },
-  "facing=north,armed=false": {
+  "facing=north,armed=false,wind=0": {
    "model": "horrormod:block/bear_trap_sprung"
+  },
+  "facing=north,armed=false,wind=1": {
+   "model": "horrormod:block/bear_trap_half1"
+  },
+  "facing=north,armed=false,wind=2": {
+   "model": "horrormod:block/bear_trap_half2"
   },
   "facing=east,armed=true": {
    "model": "horrormod:block/bear_trap",
    "y": 90
   },
-  "facing=east,armed=false": {
+  "facing=east,armed=false,wind=0": {
    "model": "horrormod:block/bear_trap_sprung",
+   "y": 90
+  },
+  "facing=east,armed=false,wind=1": {
+   "model": "horrormod:block/bear_trap_half1",
+   "y": 90
+  },
+  "facing=east,armed=false,wind=2": {
+   "model": "horrormod:block/bear_trap_half2",
    "y": 90
   },
   "facing=south,armed=true": {
    "model": "horrormod:block/bear_trap",
    "y": 180
   },
-  "facing=south,armed=false": {
+  "facing=south,armed=false,wind=0": {
    "model": "horrormod:block/bear_trap_sprung",
+   "y": 180
+  },
+  "facing=south,armed=false,wind=1": {
+   "model": "horrormod:block/bear_trap_half1",
+   "y": 180
+  },
+  "facing=south,armed=false,wind=2": {
+   "model": "horrormod:block/bear_trap_half2",
    "y": 180
   },
   "facing=west,armed=true": {
    "model": "horrormod:block/bear_trap",
    "y": 270
   },
-  "facing=west,armed=false": {
+  "facing=west,armed=false,wind=0": {
    "model": "horrormod:block/bear_trap_sprung",
+   "y": 270
+  },
+  "facing=west,armed=false,wind=1": {
+   "model": "horrormod:block/bear_trap_half1",
+   "y": 270
+  },
+  "facing=west,armed=false,wind=2": {
+   "model": "horrormod:block/bear_trap_half2",
    "y": 270
   }
  }

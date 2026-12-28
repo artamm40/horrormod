@@ -73,14 +73,20 @@ public class HorrorMod {
     public static final RegistryObject<Block> BEAR_TRAP = BLOCKS.register("bear_trap",
             () -> new com.horrormod.block.BearTrapBlock(BlockBehaviour.Properties.of().strength(1.5F)
                     .sound(SoundType.METAL).noOcclusion()));
-    public static final RegistryObject<Item> SALT = ITEMS.register("salt", () -> new net.minecraft.world.item
-            .ItemNameBlockItem(SALT_LINE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> SALT = ITEMS.register("salt", () -> new com.horrormod.item
+            .SlowPlace(SALT_LINE.get(), new Item.Properties(), 30, true));
     public static final RegistryObject<Item> AMULET = ITEMS.register("bone_amulet",
             () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> WARD_TOTEM_ITEM = ITEMS.register("ward_totem",
             () -> new BlockItem(WARD_TOTEM.get(), new Item.Properties()));
     public static final RegistryObject<Item> BEAR_TRAP_ITEM = ITEMS.register("bear_trap",
-            () -> new BlockItem(BEAR_TRAP.get(), new Item.Properties().stacksTo(4)));
+            () -> new com.horrormod.item.SlowPlace(BEAR_TRAP.get(),
+                    new Item.Properties().stacksTo(4), 50, false) {
+                @Override
+                public String getDescriptionId() {
+                    return getBlock().getDescriptionId();
+                }
+            });
     public static final RegistryObject<Block> TORCH = BLOCKS.register("burning_torch",
             () -> new BurningTorchBlock(torchProperties()));
     public static final RegistryObject<Block> WALL_TORCH = BLOCKS.register("burning_wall_torch",

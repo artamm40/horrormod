@@ -716,9 +716,22 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     /** Clicks, taps on the glass, stares; gone after being looked at for a few seconds. */
+    private int breakIn; // ticks since it started on the glass
+    private boolean comesIn;
+    private Vec3 from, sill, inward, landing;
+
+    /** The command: this one always comes through. */
+    public void comesThrough() {
+        comesIn = true;
+    }
+
     private void tickWindow() {
         if (victim == null || !victim.isAlive() || victim.level() != level()) {
             discard();
+            return;
+        }
+        if (breakIn > 0) {
+            tickBreakIn();
             return;
         }
         peekTicks++;
@@ -733,23 +746,78 @@ public class MonsterBase extends Monster implements GeoEntity {
         Vec3 eye = victim.getEyePosition();
         if (victim.getLookAngle().dot(pane.subtract(eye).normalize()) > 0.93) seenTicks++;
         boolean cameOut = level().canSeeSky(victim.blockPosition().above());
-        if (seenTicks > 40 || cameOut) { // seen: once in five it comes through the glass
-            if (random.nextInt(5) != 0) {
+        if (seenTicks > 40 || cameOut || comesIn && peekTicks > 200) { // seen: once in five it comes through the glass
+            if (!comesIn && random.nextInt(5) != 0) {
                 shatter();
                 return;
             }
-            atWindow = false;
-            setNoAi(false);
-            play("", 0);
-            startHunt(victim);
-            if (net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
-                smashing = BlockPos.containing(pane); // straight through it
-                smashTicks = 0;
-                breaching = 200;
+            if (!cameOut && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+                breakIn = 1;
+                Vec3 to = pane.subtract(position());
+                inward = Math.abs(to.x) > Math.abs(to.z) ? new Vec3(Math.signum(to.x), 0, 0)
+                        : new Vec3(0, 0, Math.signum(to.z));
+                playSound(ModSounds.ROAR.get(), 2.0F, 1.1F);
+                play("window_break", 0);
+            } else {
+                huntFromWindow();
             }
         } else if (peekTicks > 400) {
             discard();
         }
+    }
+
+    /** Four blows on the glass, then over the sill and inside; only then the chase. */
+    private void tickBreakIn() {
+        ServerLevel level = (ServerLevel) level();
+        BlockPos glass = BlockPos.containing(pane);
+        int k = breakIn++;
+        float yaw = (float) Math.toDegrees(Math.atan2(inward.z, inward.x)) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
+        if (k == 4 || k == 22) {
+            level.playSound(null, glass, SoundEvents.GLASS_HIT, getSoundSource(), 1.8F, 0.5F);
+        } else if (k == 13) {
+            com.horrormod.fear.Glass.hit(level, glass, this);
+        } else if (k == 31) {
+            BlockPos low = glass;
+            while (glass.getY() - low.getY() < 2 && com.horrormod.fear.Glass.is(level.getBlockState(low.below()))) {
+                low = low.below();
+            }
+            for (int up = 0; up <= glass.getY() - low.getY() + 1; up++) com.horrormod.fear.Glass.burst(level, low.above(up), this);
+            from = position();
+            sill = new Vec3(glass.getX() + 0.5, low.getY(), glass.getZ() + 0.5);
+            BlockPos in = BlockPos.containing(sill.add(inward));
+            for (int down = 0; down < 3 && free(in.below()); down++) in = in.below();
+            landing = free(in) ? Vec3.atBottomCenterOf(in) : sill;
+            noPhysics = true;
+            play("window_climb", 0);
+        } else if (k > 31) {
+            double t = Math.min(1, (k - 31) / 28.0);
+            Vec3 before = sill.subtract(inward.scale(0.5)), after = sill.add(inward.scale(0.4));
+            Vec3 at = t < 0.35 ? from.lerp(before, t / 0.35)
+                    : t < 0.65 ? before.lerp(after, (t - 0.35) / 0.3) : after.lerp(landing, (t - 0.65) / 0.35);
+            setPos(at.x, at.y, at.z);
+            setDeltaMovement(Vec3.ZERO);
+            if (k == 38) playSound(ModSounds.RATTLE.get(), 1.4F, 0.8F);
+            if (t >= 1) {
+                noPhysics = false;
+                breakIn = 0;
+                huntFromWindow();
+            }
+        }
+    }
+
+    private boolean free(BlockPos p) {
+        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty();
+    }
+
+    private void huntFromWindow() {
+        atWindow = false;
+        setNoAi(false);
+        play("", 0);
+        startHunt(victim);
+        noReach = -40; // it chases first; walls go only if they keep it running round them
     }
 
     /** Creep up behind the player; if anybody notices, the haze falls and the chase begins. */
@@ -1569,7 +1637,8 @@ public class MonsterBase extends Monster implements GeoEntity {
         setYRot(yaw);
         setYBodyRot(yaw);
         BlockState state = level().getBlockState(p);
-        if (smashTicks % 9 == 0) play("attack", 7);
+        if (com.horrormod.fear.Glass.is(state)) play("window_break", 12);
+        else if (smashTicks % 9 == 0) play("attack", 7);
         if (com.horrormod.fear.Glass.is(state)) {
             if (smashTicks++ % 9 == 4) {
                 com.horrormod.fear.Glass.hit((ServerLevel) level(), p, this);

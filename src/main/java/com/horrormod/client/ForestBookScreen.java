@@ -68,14 +68,14 @@ public class ForestBookScreen extends Screen {
         list.add(new Craft("Батарейки", "battery", null, new ItemStack(HorrorMod.BATTERY.get(), 2),
                 "Питание для фонарика. Без них он не светит."));
         list.add(new Craft("Соль", "blank", grid(0, Items.BONE_MEAL, 1, Items.BONE_MEAL, 3, Items.GRAVEL),
-                new ItemStack(HorrorMod.SALT.get(), 8),
+                new ItemStack(HorrorMod.SALT.get(), 2),
                 "Замкни круг - он не переступит. Натиск разносит соль, дождь смывает."));
         list.add(new Craft("Костяной оберег", "amulet", null, of(HorrorMod.AMULET.get()),
                 "Держи в левой руке. Примет на себя один удар и рассыпется."));
         list.add(new Craft("Обережный столб", "ward", null, of(HorrorMod.WARD_TOTEM_ITEM.get()),
                 "Корми солью: щепоть - минута, до пяти. Пока горят свечи, он не подойдёт."));
         list.add(new Craft("Капкан", "trap", null, of(HorrorMod.BEAR_TRAP_ITEM.get()),
-                "Держит его пять секунд. Кусает и тебя. ПКМ - взвести заново."));
+                "Держит его пять секунд. Кусает и тебя. Держи ПКМ: ставить 2,5 с, открыть 3 с."));
         list.add(new Craft("Записки лесника", "blank", grid(3, Items.BOOK, 4, Items.BONE),
                 of(HorrorMod.FOREST_NOTES.get()), "Если потерял записки."));
         list.add(new Craft("Книга ремесла", "blank", grid(3, Items.BOOK, 4, Items.STRING),

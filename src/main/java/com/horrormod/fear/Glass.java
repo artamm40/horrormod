@@ -35,6 +35,11 @@ public final class Glass {
         strike(level, pos, by, 4);
     }
 
+    /** Straight out of the frame. */
+    public static void burst(ServerLevel level, BlockPos pos, Entity by) {
+        for (int i = 0; i < 4 && is(level.getBlockState(pos)); i++) hit(level, pos, by);
+    }
+
     /** A warning tap: cracks it, but never past the second crack. */
     public static void tap(ServerLevel level, BlockPos pos, Entity by) {
         strike(level, pos, by, 2);

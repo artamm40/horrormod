@@ -54,7 +54,7 @@ import static net.minecraft.commands.Commands.literal;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
-            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "break", "crawl", "climb", "sit", "windup", "dash", "pounce"};
+            "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "window_break", "window_climb", "break", "crawl", "climb", "sit", "windup", "dash", "pounce"};
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
@@ -63,7 +63,7 @@ public class HorrorCommands {
                 .then(kinds("peek", true))
                 .then(literal("stalk").executes(c -> stalk(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Позади тебя нет свободного места")))
-                .then(literal("window").executes(c -> window(c.getSource().getPlayerOrException())
+                .then(literal("window").executes(c -> window(c.getSource().getPlayerOrException(), true)
                         ? 1 : fail(c.getSource(), "Нужно быть в доме с окном, за которым есть свободное место")))
                 .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
@@ -581,6 +581,10 @@ public class HorrorCommands {
 
     /** A head at the window: the deer stands outside and looks in. */
     public static boolean window(ServerPlayer player) {
+        return window(player, false);
+    }
+
+    public static boolean window(ServerPlayer player, boolean always) {
         ServerLevel level = player.serverLevel();
         BlockPos origin = player.blockPosition();
         if (level.canSeeSky(origin.above())) return false; // only when the player is under a roof
@@ -603,6 +607,7 @@ public class HorrorCommands {
                 MonsterBase m = place(player, type, spot, dir.scale(-1));
                 if (m == null) return false;
                 m.startWindow(player, centre);
+                if (always) m.comesThrough();
                 return true;
             }
         }

@@ -31,18 +31,30 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 /** Iron jaws. Holds the wendigo for five seconds; bites a careless player too. Right click sets it again. */
 public class BearTrapBlock extends HorizontalDirectionalBlock {
     public static final BooleanProperty ARMED = BooleanProperty.create("armed");
 
+    /** How far it has been pried open again. */
+    public static final IntegerProperty WIND = IntegerProperty.create("wind", 0, 2);
+    private static final int OPENING = 60;
+
+    private record Pry(BlockPos pos, long at, int ticks) {
+    }
+
+    private final Map<Player, Pry> client = new WeakHashMap<>(), server = new WeakHashMap<>();
+
     public BearTrapBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ARMED, true));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ARMED, true).setValue(WIND, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, ARMED);
+        builder.add(FACING, ARMED, WIND);
     }
 
     @Override
@@ -72,7 +84,7 @@ public class BearTrapBlock extends HorizontalDirectionalBlock {
     }
 
     public static void snap(Level level, BlockPos pos, BlockState state) {
-        level.setBlock(pos, state.setValue(ARMED, false), 3);
+        level.setBlock(pos, state.setValue(ARMED, false).setValue(WIND, 0), 3);
         level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.7F, 1.8F);
     }
 
@@ -85,14 +97,49 @@ public class BearTrapBlock extends HorizontalDirectionalBlock {
         living.hurt(level.damageSources().generic(), 4.0F);
     }
 
+    /** Held for three seconds: the game calls this every few ticks while the button is down. */
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                  BlockHitResult hit) {
         if (state.getValue(ARMED)) return InteractionResult.PASS;
-        if (!level.isClientSide) {
-            level.setBlock(pos, state.setValue(ARMED, true), 3);
-            level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
+        Map<Player, Pry> prying = level.isClientSide ? client : server;
+        Pry old = prying.get(player);
+        long now = level.getGameTime();
+        boolean goingOn = old != null && old.pos().equals(pos) && now - old.at() <= 8;
+        int ticks = goingOn ? old.ticks() + (int) (now - old.at()) : 0;
+        prying.put(player, new Pry(pos.immutable(), now, ticks));
+        if (level.isClientSide) {
+            com.horrormod.client.SlowPlaceAnim.winding(ticks / (float) OPENING);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        if (ticks >= OPENING) {
+            prying.remove(player);
+            level.setBlock(pos, state.setValue(ARMED, true).setValue(WIND, 0), 3);
+            level.playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
+        } else {
+            int stage = ticks * 3 / OPENING;
+            if (stage != state.getValue(WIND) || !goingOn) {
+                level.setBlock(pos, state.setValue(WIND, stage), 3);
+                level.playSound(null, pos, SoundEvents.CHAIN_STEP, SoundSource.BLOCKS, 1.0F, 0.6F + stage * 0.15F);
+            }
+            level.scheduleTick(pos, this, 10);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Let go half way and the jaws close again. */
+    @Override
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(ARMED)) return;
+        for (Pry pry : server.values()) {
+            if (pry.pos().equals(pos) && level.getGameTime() - pry.at() <= 8) {
+                level.scheduleTick(pos, this, 10);
+                return;
+            }
+        }
+        if (state.getValue(WIND) > 0) {
+            level.setBlock(pos, state.setValue(WIND, 0), 3);
+            level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.3F, 2.0F);
+        }
     }
 }
