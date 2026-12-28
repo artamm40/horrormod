@@ -85,6 +85,8 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
                 .then(literal("panic").executes(c -> com.horrormod.fear.Scares.panic(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                .then(literal("changeling").executes(c -> com.horrormod.fear.Changeling.start(c.getSource().getPlayerOrException())
+                        ? 1 : fail(c.getSource(), "Нужны хотя бы двое рядом, и чтобы это уже не шло")))
                 .then(literal("face").executes(c -> com.horrormod.fear.Scares.face(c.getSource().getPlayerOrException())
                         ? 1 : fail(c.getSource(), "Идёт другой ивент")))
                 .then(literal("steps").executes(c -> com.horrormod.fear.Scares.steps(c.getSource().getPlayerOrException())

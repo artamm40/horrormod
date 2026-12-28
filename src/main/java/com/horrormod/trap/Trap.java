@@ -93,6 +93,7 @@ public class Trap {
     public static boolean start(ServerPlayer player, int game) {
         ServerLevel level = player.server.getLevel(DIMENSION);
         if (session != null || level == null || inTrap(player)) return false;
+        if (com.horrormod.fear.Changeling.active()) return false;
         if (MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return false;
         MonsterBase.all(player.server).forEach(MonsterBase::discard);
 
@@ -102,6 +103,7 @@ public class Trap {
         back.putDouble("y", player.getY());
         back.putDouble("z", player.getZ());
         player.getPersistentData().put(BACK, back);
+        Stash.take(player);
 
         Session s = new Session();
         s.player = player.getUUID();
@@ -136,6 +138,10 @@ public class Trap {
     }
 
     private static void sendBack(ServerPlayer player) {
+        sendBack(player, false);
+    }
+
+    private static void sendBack(ServerPlayer player, boolean lost) {
         CompoundTag back = player.getPersistentData().getCompound(BACK);
         ServerLevel level = back.isEmpty() ? null : player.server.getLevel(
                 ResourceKey.create(Registries.DIMENSION, new ResourceLocation(back.getString("dim"))));
@@ -148,23 +154,28 @@ public class Trap {
         }
         player.getPersistentData().remove(BACK);
         Net.send(player, new TrapState(TrapState.NONE, 0, 0));
+        Stash.tell(player, lost);
     }
 
     /** Ends the game; `message` is shown to the player once they are home. */
     public static void finish(ServerPlayer player, String message) {
+        finish(player, message, false);
+    }
+
+    private static void finish(ServerPlayer player, String message, boolean lost) {
         if (session != null && session.player.equals(player.getUUID())) {
             if (session.deer != null) session.deer.discard();
             session = null;
             voiceListener = null;
         }
-        if (inTrap(player)) sendBack(player);
+        if (inTrap(player)) sendBack(player, lost);
         if (message != null) player.displayClientMessage(Component.literal(message), true);
     }
 
     /** Lost: thrown back first, so that the things they drop are not left in the other world. */
     private static void lose(ServerPlayer player) {
         player.playNotifySound(ModSounds.SCREAMER.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
-        finish(player, null);
+        finish(player, null, true);
         if (!player.isCreative()) DOOMED.add(player.getUUID());
     }
 
