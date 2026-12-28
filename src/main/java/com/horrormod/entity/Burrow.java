@@ -30,6 +30,7 @@ class Burrow {
     private List<BlockPos> path;
     private BlockPos digging;
     private int step, digTicks, rest, ticks;
+    private boolean deep; // in a mine: straight through the rock to them
 
     Burrow(MonsterBase it) {
         this.it = it;
@@ -65,11 +66,21 @@ class Burrow {
         return true;
     }
 
+    /** From a pocket in the rock, through it, however long the way. */
+    boolean startDeep(ServerPlayer player) {
+        deep = true;
+        rest = 0;
+        if (start(player)) return true;
+        deep = false;
+        return false;
+    }
+
     void stop() {
         if (path == null) return;
         if (digging != null) level().destroyBlockProgress(it.getId(), digging, -1);
         digging = null;
         path = null;
+        deep = false;
         rest = it.tickCount + 160;
         it.setNoGravity(false);
         it.play("", 0);
@@ -102,7 +113,11 @@ class Burrow {
             it.setPos(it.position().add(by.normalize().scale(SPEED)));
         } else {
             it.setPos(to);
-            if (++step >= path.size()) stop(); // through
+            if (++step >= path.size()) { // through
+                boolean fromRock = deep;
+                stop();
+                if (fromRock) it.emerge();
+            }
         }
     }
 
@@ -178,10 +193,11 @@ class Burrow {
                 int price;
                 if (open(next)) {
                     if (!held(next)) continue;
-                    price = 2;
+                    price = deep ? 6 : 2;
                 } else {
                     if (!breakable(next)) continue;
-                    price = next.getY() < goal.getY() ? 9 : 70; // under the floor, not through the wall
+                    // under the floor, not through the wall; in a mine the wall is the way
+                    price = deep ? 4 : next.getY() < goal.getY() ? 9 : 70;
                 }
                 if (Ward.salt(level(), next.getX() + 0.5, next.getY(), next.getZ() + 0.5) != null) continue;
                 int cost = node.cost() + price;

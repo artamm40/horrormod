@@ -105,6 +105,13 @@ public class Events {
         boolean strong = Fear.stage(player) >= 3; // the first nights terrify but do not hurt
         if (Mines.underground(player)) {
             if (player.getRandom().nextInt(6) == 0) Mines.dig(player, false);
+            // now and then it comes for them, through the rock
+            if (strong && now - ATTACKED.computeIfAbsent(id, k -> now - 3600) > 9600 && player.getRandom().nextInt(10) == 0
+                    && HorrorCommands.charge(player)) {
+                ATTACKED.put(id, now);
+                quiet(player, now + 1200);
+                return;
+            }
             if (player.getRandom().nextInt(8) == 0 && first(player, List.of(() -> Mines.ceiling(player),
                     () -> Mines.ceiling(player), () -> Scares.knocks(player),
                     () -> Scares.steps(player)))) {

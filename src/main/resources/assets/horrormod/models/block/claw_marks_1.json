@@ -1,9 +1,9 @@
 {
- "render_type": "minecraft:cutout",
+ "render_type": "minecraft:translucent",
  "ambientocclusion": false,
  "textures": {
-  "t": "horrormod:block/claw_marks",
-  "particle": "horrormod:block/claw_marks"
+  "t": "horrormod:block/claw_marks_1",
+  "particle": "horrormod:block/claw_marks_1"
  },
  "elements": [
   {

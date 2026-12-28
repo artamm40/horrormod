@@ -17,7 +17,7 @@ import net.minecraftforge.client.gui.ModListScreen;
 
 /** The main menu: the beast in the forest, moss, old planks to press. */
 public class WendigoMenuScreen extends Screen {
-    private static final ResourceLocation LOGO = art("logo"), BUTTON = art("button");
+    private static final ResourceLocation LOGO = art("logo"), SUBTITLE = art("subtitle"), BUTTON = art("button");
     private static long fadeFrom;
 
     private static ResourceLocation art(String name) {
@@ -61,8 +61,9 @@ public class WendigoMenuScreen extends Screen {
         MenuScene.draw(g, width, height, true);
         RenderSystem.enableBlend();
         int lw = logoWidth(), x = Math.max(8, width / 32), y = Math.max(8, height / 12);
-        g.blit(LOGO, x, y, lw, lw * 56 / 220, 0, 0, 220, 56, 220, 56);
-        g.drawString(font, "When the Dying Go", x + 8, y + lw * 56 / 220 + 4, 0xB0BAA6);
+        g.blit(LOGO, x, y, lw, lw * 56 / 220, 0, 0, 1100, 280, 1100, 280);
+        int sw = lw * 3 / 4;
+        g.blit(SUBTITLE, x + 6, y + lw * 56 / 220 - 3, sw, sw / 5, 0, 0, 880, 176, 880, 176);
         g.drawString(font, "Minecraft " + SharedConstants.getCurrentVersion().getName(), 4, height - 11, 0x96A08C);
         String owner = "Copyright Mojang AB. Do not distribute!";
         g.drawString(font, owner, width - font.width(owner) - 4, height - 11, 0x96A08C);

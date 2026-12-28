@@ -362,12 +362,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             setNoGravity(false);
             playSound(ModSounds.BONES.get(), 2.0F, 0.7F);
             standUp();
-            if (Fear.stage(victim) >= 3 && huntable(victim)) {
-                setNoAi(false);
-                startHunt(victim);
-            } else {
-                shatter();
-            }
+            shatter(); // only a fright: underground it attacks by digging through
             return;
         }
         double dx = victim.getX() - getX(), dz = victim.getZ() - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
@@ -841,6 +836,19 @@ public class MonsterBase extends Monster implements GeoEntity {
     public void startHunt(ServerPlayer player) {
         temporary = true;
         hunt(player);
+    }
+
+    /** In a mine it never steps out behind anybody: it digs to them, and they can hear it coming. */
+    public boolean startTunnel(ServerPlayer player) {
+        startHunt(player);
+        setPose(Pose.SWIMMING);
+        return burrow.startDeep(player);
+    }
+
+    /** Out of the rock: it rears and roars first, which is the time to run. */
+    void emerge() {
+        play("howl", 50);
+        level().playSound(null, blockPosition(), ModSounds.ROAR.get(), getSoundSource(), 2.5F, 0.9F);
     }
 
     private void endStalk() {

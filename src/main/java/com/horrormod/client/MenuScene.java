@@ -64,7 +64,7 @@ public final class MenuScene {
             g.fill(0, 0, width, height, 0x8C000000);
         }
         RenderSystem.enableBlend();
-        g.blit(MOSS, 0, 0, width, height, 0, 0, 960, 540, 960, 540);
+        g.blit(MOSS, 0, 0, width, height, 0, 0, 1600, 900, 1600, 900);
     }
 
     private static float bump(float t, float at) {

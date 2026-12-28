@@ -1,19 +1,57 @@
 {
  "variants": {
-  "facing=north": {
-   "model": "horrormod:block/claw_marks"
-  },
-  "facing=east": {
-   "model": "horrormod:block/claw_marks",
-   "y": 90
-  },
-  "facing=south": {
-   "model": "horrormod:block/claw_marks",
-   "y": 180
-  },
-  "facing=west": {
-   "model": "horrormod:block/claw_marks",
-   "y": 270
-  }
+  "facing=north": [
+   {
+    "model": "horrormod:block/claw_marks_0"
+   },
+   {
+    "model": "horrormod:block/claw_marks_1"
+   },
+   {
+    "model": "horrormod:block/claw_marks_2"
+   }
+  ],
+  "facing=east": [
+   {
+    "model": "horrormod:block/claw_marks_0",
+    "y": 90
+   },
+   {
+    "model": "horrormod:block/claw_marks_1",
+    "y": 90
+   },
+   {
+    "model": "horrormod:block/claw_marks_2",
+    "y": 90
+   }
+  ],
+  "facing=south": [
+   {
+    "model": "horrormod:block/claw_marks_0",
+    "y": 180
+   },
+   {
+    "model": "horrormod:block/claw_marks_1",
+    "y": 180
+   },
+   {
+    "model": "horrormod:block/claw_marks_2",
+    "y": 180
+   }
+  ],
+  "facing=west": [
+   {
+    "model": "horrormod:block/claw_marks_0",
+    "y": 270
+   },
+   {
+    "model": "horrormod:block/claw_marks_1",
+    "y": 270
+   },
+   {
+    "model": "horrormod:block/claw_marks_2",
+    "y": 270
+   }
+  ]
  }
 }

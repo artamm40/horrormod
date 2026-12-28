@@ -1,5 +1,6 @@
 package com.horrormod.command;
 
+import com.horrormod.fear.Mines;
 import com.horrormod.HorrorMod;
 import com.horrormod.entity.MonsterBase;
 import com.horrormod.fear.Events;
@@ -349,6 +350,7 @@ public class HorrorCommands {
     }
 
     public static boolean stalk(ServerPlayer player, int distance) {
+        if (Mines.underground(player)) return tunnel(player);
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
@@ -371,6 +373,7 @@ public class HorrorCommands {
 
     /** It trails the player from far behind. */
     public static boolean shadow(ServerPlayer player) {
+        if (Mines.underground(player)) return tunnel(player);
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
@@ -397,6 +400,7 @@ public class HorrorCommands {
     }
 
     public static boolean charge(ServerPlayer player, float first) {
+        if (Mines.underground(player)) return tunnel(player);
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
@@ -415,6 +419,39 @@ public class HorrorCommands {
             }
         }
         return false;
+    }
+
+    /** Walled up in a pocket of rock some way off, it digs towards the player. */
+    private static boolean tunnel(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, player)) return false;
+        int tried = 0;
+        for (int i = 0; i < 400 && tried < 3; i++) {
+            double a = player.getRandom().nextDouble() * Math.PI * 2, r = 7 + player.getRandom().nextDouble() * 7;
+            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 0.2,
+                    player.getZ() + Math.sin(a) * r);
+            if (!level.hasChunkAt(p) || !rock(level, p)) continue;
+            boolean closed = true; // nothing to be seen of it until it breaks through
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                closed &= level.getBlockState(p.relative(side)).isSolidRender(level, p.relative(side));
+            }
+            if (!closed) continue;
+            tried++;
+            Vec3 spot = Vec3.atBottomCenterOf(p);
+            MonsterBase m = place(player, HorrorMod.HOUND.get(), spot,
+                    player.position().subtract(spot).multiply(1, 0, 1).normalize());
+            if (m == null) return false;
+            net.minecraft.world.level.block.state.BlockState was = level.getBlockState(p);
+            level.setBlock(p, net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState(), 3);
+            if (m.startTunnel(player)) return true;
+            level.setBlock(p, was, 3);
+            m.discard();
+        }
+        return false;
+    }
+
+    private static boolean rock(ServerLevel level, BlockPos p) {
+        return com.horrormod.entity.Activity.natural(level.getBlockState(p)) && level.getBlockState(p).isSolidRender(level, p);
     }
 
     /** For events: hunts for real only after a couple of nights, before that it just terrifies. */
@@ -493,6 +530,7 @@ public class HorrorCommands {
 
     /** One that starts hunting from a given spot, if there is room for it. */
     public static boolean hunter(ServerPlayer player, Vec3 spot) {
+        if (Mines.underground(player)) return tunnel(player);
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) return false;
@@ -505,6 +543,7 @@ public class HorrorCommands {
     /** Right in front of the player's face. */
     public static boolean face(ServerPlayer player) {
         if (com.horrormod.fear.Ward.guarded(player)) return false;
+        if (Mines.underground(player)) return fright(player); // no ambush in the mine
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
@@ -522,6 +561,10 @@ public class HorrorCommands {
     /** Drops from above just in front of somebody who has stepped outside. */
     public static void pounce(ServerPlayer player) {
         if (com.horrormod.fear.Ward.guarded(player)) return;
+        if (Mines.underground(player)) {
+            tunnel(player);
+            return;
+        }
         ServerLevel level = player.serverLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();

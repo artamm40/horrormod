@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.TickEvent;
@@ -59,6 +60,7 @@ public class Nights {
             return false;
         }
         it.startSit(player);
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), 140, 0, false, false, true));
         return true;
     }
 }

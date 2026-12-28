@@ -1,19 +1,23 @@
 package com.horrormod.client;
 
+import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 
-/** Once per launch: the name comes up white on black, and what is hidden in it walks together. */
+/**
+ * Once per launch: the line is written letter by letter in a flowing hand, the letters of another name light up
+ * in it, the rest fall away, those walk together and become the name itself.
+ */
 public class WendigoIntroScreen extends Screen {
-    private static final String NAME = "WHEN THE DYING GO";
-    /** Where the letters of the other name sit inside this one. */
-    private static final int[] KEPT = {0, 2, 3, 9, 11, 15, 16};
+    private static final ResourceLocation LETTERS = art("intro_letters"), GLOW = art("intro_glow"), LOGO = art("logo");
 
     private long start;
     private boolean beat, roared;
@@ -22,14 +26,13 @@ public class WendigoIntroScreen extends Screen {
         super(Component.literal("When the Dying Go"));
     }
 
+    private static ResourceLocation art(String name) {
+        return new ResourceLocation(HorrorMod.ID, "textures/gui/menu/" + name + ".png");
+    }
+
     private static float ease(float t, float from, float to) {
         float x = Mth.clamp((t - from) / (to - from), 0, 1);
         return x * x * (3 - 2 * x);
-    }
-
-    private static int mix(int a, int b, float f) {
-        int r = (int) Mth.lerp(f, a >> 16 & 255, b >> 16 & 255), g = (int) Mth.lerp(f, a >> 8 & 255, b >> 8 & 255);
-        return r << 16 | g << 8 | (int) Mth.lerp(f, a & 255, b & 255);
     }
 
     private void sound(SoundEvent event, float pitch, float volume) {
@@ -47,59 +50,69 @@ public class WendigoIntroScreen extends Screen {
         if (minecraft.getOverlay() != null) return; // still loading: the clock has not started
         if (start == 0) start = System.currentTimeMillis();
         float t = (System.currentTimeMillis() - start) / 1000F;
-        if (t > 9.4F) {
+        if (t > 10.2F) {
             done();
             return;
         }
-        if (t > 3.4F && !beat) {
+        if (t > 3.6F && !beat) {
             beat = true;
             sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.0F);
         }
-        if (t > 6.4F && !roared) {
+        if (t > 6.6F && !roared) {
             roared = true;
             sound(ModSounds.ROAR.get(), 0.85F, 0.8F);
         }
-        float scale = Math.min(3F, (width - 24F) / font.width(NAME));
-        float grown = scale * (1 + 0.45F * ease(t, 5.2F, 7.0F));
-        int word = 0;
-        for (int i : KEPT) word += font.width(NAME.substring(i, i + 1));
-        float white = ease(t, 0.6F, 2.1F), others = 1 - ease(t, 4.4F, 5.2F), walk = ease(t, 5.2F, 6.4F);
-        float red = ease(t, 6.4F, 7.0F), out = 1 - ease(t, 8.6F, 9.4F);
-        float left = width / 2F - font.width(NAME) * scale / 2, joined = width / 2F - word * grown / 2;
-        int next = 0;
-        float along = 0;
-        for (int i = 0; i < NAME.length(); i++) {
-            String letter = NAME.substring(i, i + 1);
-            boolean kept = next < KEPT.length && KEPT[next] == i;
-            float x = left + font.width(NAME.substring(0, i)) * scale, size = scale, alpha = white * out;
-            int colour = 0xFFFFFF;
-            if (kept) {
-                float lit = ease(t, 3.4F + next * 0.13F, 3.75F + next * 0.13F);
-                x = Mth.lerp(walk, x, joined + along * grown);
-                size = Mth.lerp(walk, scale, grown);
-                colour = mix(mix(0xFFFFFF, 0xFFD0C8, lit), 0xC4201A, red);
-                if (lit > 0) { // a red light behind it
-                    for (int d = 0; d < 4; d++) {
-                        draw(g, letter, x + (d < 2 ? d * 2 - 1 : 0) * size * 0.8F,
-                                height / 2F + (d >= 2 ? d * 2 - 5 : 0) * size * 0.8F, size, 0x8A0E08, 0.45F * lit * out);
-                    }
-                }
-                along += font.width(letter);
-                next++;
-            } else {
-                alpha *= others;
+        float scale = Math.min(width * 0.8F, 380F) / IntroLetters.WIDTH;
+        float left = width / 2F - IntroLetters.WIDTH * scale / 2, joined = width / 2F - IntroLetters.JOINED * scale / 2;
+        float top = height / 2F - IntroLetters.MIDDLE * scale;
+        float walk = ease(t, 5.2F, 6.5F), becomes = ease(t, 6.5F, 7.2F), out = 1 - ease(t, 9.4F, 10.2F);
+        RenderSystem.enableBlend();
+        for (int[] l : IntroLetters.LETTERS) {
+            int place = l[0], kept = l[8];
+            float written = ease(t, 0.5F + place * 0.12F, 1.2F + place * 0.12F);
+            float x = left + l[5] * scale, y = top + l[6] * scale + (1 - written) * 7;
+            if (kept < 0) { // sinks and is gone, like ash
+                float gone = ease(t, 4.3F + place * 0.03F, 5.2F + place * 0.03F);
+                letter(g, LETTERS, l, x, y + gone * 14, scale, 0.90F, 0.86F, 0.78F, written * (1 - gone));
+                continue;
             }
-            draw(g, letter, x, height / 2F, size, colour, alpha);
+            float lit = ease(t, 3.6F + kept * 0.14F, 4.1F + kept * 0.14F);
+            x = Mth.lerp(walk, x, joined + l[7] * scale);
+            float here = written * (1 - becomes);
+            // while it is being written it shines a little; once chosen, red
+            letter(g, GLOW, l, x, y, scale, 0.75F, 0.05F, 0.03F, lit * here);
+            letter(g, GLOW, l, x, y, scale, 0.9F, 0.85F, 0.7F, (1 - lit) * written * (1 - ease(t, 1.3F + place * 0.12F, 2.4F + place * 0.12F)) * 0.6F);
+            letter(g, LETTERS, l, x, y, scale, Mth.lerp(lit, 0.90F, 0.86F), Mth.lerp(lit, 0.86F, 0.14F),
+                    Mth.lerp(lit, 0.78F, 0.10F), here);
         }
+        if (becomes > 0) name(g, t, becomes * out);
+        g.setColor(1, 1, 1, 1);
     }
 
-    private void draw(GuiGraphics g, String letter, float x, float y, float scale, int colour, float alpha) {
-        int a = (int) (Mth.clamp(alpha, 0, 1) * 255);
-        if (a < 8) return; // the font draws nearly-clear text as solid
+    /** The name in its own letters, swelling slowly, a red flash as it arrives. */
+    private void name(GuiGraphics g, float t, float alpha) {
+        float flash = Math.max(0, 1 - Math.abs(t - 6.9F) / 0.5F);
+        if (flash > 0) g.fill(0, 0, width, height, (int) (flash * 70) << 24 | 0x6A0000);
+        float wide = Math.min(width * 0.82F, 360F) * (0.94F + 0.1F * ease(t, 6.5F, 10.2F));
+        float shake = flash * 2.5F * Mth.sin(t * 90);
         g.pose().pushPose();
-        g.pose().translate(x, y - 4 * scale, 0);
+        g.pose().translate(width / 2F - wide / 2 + shake, height / 2F - wide * 280 / 1100 * 0.45F, 0);
+        g.pose().scale(wide / 1100, wide / 1100, 1);
+        RenderSystem.enableBlend();
+        g.setColor(1, 1, 1, alpha);
+        g.blit(LOGO, 0, 0, 0, 0, 1100, 280, 1100, 280);
+        g.pose().popPose();
+    }
+
+    private static void letter(GuiGraphics g, ResourceLocation sheet, int[] l, float x, float y, float scale,
+                               float red, float green, float blue, float alpha) {
+        if (alpha <= 0.01F) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
-        g.drawString(font, letter, 0, 0, a << 24 | colour, false);
+        RenderSystem.enableBlend();
+        g.setColor(red, green, blue, Math.min(1, alpha));
+        g.blit(sheet, 0, 0, l[1], l[2], l[3], l[4], IntroLetters.ATLAS_W, IntroLetters.ATLAS_H);
         g.pose().popPose();
     }
 
