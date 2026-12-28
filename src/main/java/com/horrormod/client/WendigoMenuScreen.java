@@ -37,7 +37,7 @@ public class WendigoMenuScreen extends Screen {
     }
 
     private int top() {
-        return Math.max(8, height / 12) + logoWidth() * 56 / 220 + 20;
+        return Math.max(8, height / 12) + logoWidth() * 56 / 220 + 28;
     }
 
     @Override
