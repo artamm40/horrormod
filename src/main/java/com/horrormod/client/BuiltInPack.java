@@ -14,7 +14,7 @@ import net.neoforged.fml.common.Mod;
 
 
 /** The leather menus: a pack that comes with the mod, is always on and lies above the others. */
-@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class BuiltInPack {
     @SubscribeEvent
     public static void leatherMenus(AddPackFindersEvent event) {

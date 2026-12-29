@@ -23,7 +23,7 @@ public final class Together {
         for (ServerPlayer p : near(player)) p.addEffect(new MobEffectInstance(effect));
     }
 
-    public static void clear(ServerPlayer player, MobEffect effect) {
+    public static void clear(ServerPlayer player, net.minecraft.core.Holder<MobEffect> effect) {
         for (ServerPlayer p : near(player)) p.removeEffect(effect);
     }
 

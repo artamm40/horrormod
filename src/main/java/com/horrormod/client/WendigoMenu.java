@@ -57,15 +57,4 @@ public class WendigoMenu {
             }
         }
     }
-
-    @SubscribeEvent
-    public static void wendigoLists(ScreenEvent.Init.Post event) {
-        if (!ours(event.getScreen())) return;
-        for (var child : event.getScreen().children()) { // lists paint their own dirt: not any more
-            if (child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list) {
-                list.setRenderBackground(false);
-                list.setRenderTopAndBottom(false);
-            }
-        }
-    }
 }

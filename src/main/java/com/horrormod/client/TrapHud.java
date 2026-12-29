@@ -14,7 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 
 /** Top centre: the face (green or red), the campfire or the hiding timer. */
-@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class TrapHud {
     private static final ResourceLocation RED = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/trap_red.png");
     private static final ResourceLocation GREEN = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/trap_green.png");

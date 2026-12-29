@@ -20,7 +20,6 @@ public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
-        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partial);
         renderTooltip(graphics, mouseX, mouseY);
     }

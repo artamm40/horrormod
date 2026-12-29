@@ -53,8 +53,7 @@ public class GlassCracks {
             BlockPos pos = entry.getKey();
             BlockState state = mc.level.getBlockState(pos);
             if (!Glass.is(state) || pos.distToCenterSqr(camera) > 48 * 48) continue;
-            RenderType type = RenderType.entityTranslucent(new ResourceLocation(HorrorMod.ID,
-                    "textures/misc/glass_crack_" + entry.getValue().stage() + ".png"));
+            RenderType type = RenderType.entityTranslucent(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/misc/glass_crack_" + entry.getValue().stage() + ".png"));
             VertexConsumer out = buffers.getBuffer(type);
             int light = LevelRenderer.getLightColor(mc.level, pos);
             PoseStack pose = event.getPoseStack();

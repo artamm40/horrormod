@@ -23,7 +23,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 
 /** Pouring salt and setting a trap: what the hands do, and the bar under the crosshair. */
-@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class SlowPlaceAnim implements IClientItemExtensions {
     public static final SlowPlaceAnim INSTANCE = new SlowPlaceAnim();
 

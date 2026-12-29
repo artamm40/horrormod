@@ -12,7 +12,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
 
 /** Bottom right: how lit it is around you, shown by a see-through flashlight with four levels. */
-@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class FlashlightHud {
     private static final ResourceLocation SHEET = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/flashlight_hud.png");
     @SubscribeEvent

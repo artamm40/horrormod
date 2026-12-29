@@ -142,7 +142,7 @@ public class Trap {
     private static void sendBack(ServerPlayer player, boolean lost) {
         CompoundTag back = player.getPersistentData().getCompound(BACK);
         ServerLevel level = back.isEmpty() ? null : player.server.getLevel(
-                ResourceKey.create(Registries.DIMENSION, new ResourceLocation(back.getString("dim"))));
+                ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(back.getString("dim"))));
         if (level != null) {
             player.teleportTo(level, back.getDouble("x"), back.getDouble("y"), back.getDouble("z"), player.getYRot(), 0);
         } else {
@@ -400,7 +400,7 @@ public class Trap {
             double yaw = Math.toRadians(player.getYRot() + 180 + (player.getRandom().nextDouble() - 0.5) * 100);
             double x = player.getX() - Math.sin(yaw) * distance, z = player.getZ() + Math.cos(yaw) * distance;
             at = new Vec3(x, arena.ground(x, z), z);
-            if (player.serverLevel().noCollision(HorrorMod.HOUND.get().getAABB(at.x, at.y, at.z))) break;
+            if (player.serverLevel().noCollision(HorrorMod.HOUND.get().getSpawnAABB(at.x, at.y, at.z))) break;
         }
         return at;
     }

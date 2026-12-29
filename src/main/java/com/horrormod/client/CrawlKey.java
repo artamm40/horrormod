@@ -18,7 +18,7 @@ public class CrawlKey {
     static final KeyMapping KEY = new KeyMapping("key.horrormod.crawl", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_C, "key.categories.movement");
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class Register {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent event) {

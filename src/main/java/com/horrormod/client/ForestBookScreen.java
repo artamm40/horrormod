@@ -123,7 +123,7 @@ public class ForestBookScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        renderBackground(g);
+        super.renderBackground(g, mouseX, mouseY, partial);
         int x = left();
         g.setColor(0.88F, 0.80F, 0.64F, 1);
         g.blit(BookViewScreen.BOOK_LOCATION, x, 2, 0, 0, 192, 192);
@@ -138,7 +138,9 @@ public class ForestBookScreen extends Screen {
         } else {
             text(g, ForestPages.key(page), x + 36, 32);
         }
-        super.render(g, mouseX, mouseY, partial);
+        for (var child : children()) {
+            if (child instanceof net.minecraft.client.gui.components.Renderable widget) widget.render(g, mouseX, mouseY, partial);
+        }
         if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
     }
 

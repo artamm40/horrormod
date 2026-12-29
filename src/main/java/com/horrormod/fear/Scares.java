@@ -273,7 +273,7 @@ public class Scares {
         BlockPos at = player.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -2, -8), at.offset(8, 4, 8))) {
             BlockState state = player.serverLevel().getBlockState(p);
-            if (state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES)) panes.add(p.immutable());
+            if (state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES)) panes.add(p.immutable());
         }
         if (panes.isEmpty() || !begin(player, Kind.GLASS)) return false;
         SCENES.get(player.getUUID()).doors = panes;
@@ -346,7 +346,7 @@ public class Scares {
 
     /** Only air and grass: never over torches, prints or water. */
     private static boolean free(BlockState there) {
-        return there.isAir() || there.is(net.minecraft.world.level.block.Blocks.GRASS);
+        return there.isAir() || there.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS);
     }
 
     private static BlockPos floor(ServerLevel level, double x, double y, double z, BlockState decal) {

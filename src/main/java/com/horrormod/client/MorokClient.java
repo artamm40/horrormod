@@ -35,7 +35,7 @@ public class MorokClient {
         return effect == null ? 0 : Math.min(1.0F, effect.getDuration() / 20.0F);
     }
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class Overlay {
         @SubscribeEvent
         public static void register(RegisterGuiLayersEvent event) {

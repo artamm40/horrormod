@@ -438,8 +438,8 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
-        return pose == Pose.SWIMMING ? CRAWLING.scale(getScale()) : super.getDimensions(pose);
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return pose == Pose.SWIMMING ? CRAWLING.scale(getScale()) : super.getDefaultDimensions(pose);
     }
 
     private boolean canStand() {
@@ -1360,7 +1360,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         var print = HorrorMod.HOOFPRINT.get().defaultBlockState().setValue(
                 net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
                 net.minecraft.core.Direction.getNearest(dx, 0, dz));
-        if ((there.isAir() || there.is(net.minecraft.world.level.block.Blocks.GRASS))
+        if ((there.isAir() || there.is(net.minecraft.world.level.block.Blocks.SHORT_GRASS))
                 && print.canSurvive(level(), p)) level().setBlock(p, print, 3);
     }
 

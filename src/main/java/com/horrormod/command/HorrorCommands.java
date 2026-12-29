@@ -593,7 +593,7 @@ public class HorrorCommands {
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         for (BlockPos p : BlockPos.betweenClosed(origin.offset(-10, 0, -10), origin.offset(10, 2, 10))) {
             BlockState glass = level.getBlockState(p);
-            if (!glass.is(Tags.Blocks.GLASS) && !glass.is(Tags.Blocks.GLASS_PANES)) continue;
+            if (!glass.is(Tags.Blocks.GLASS_BLOCKS) && !glass.is(Tags.Blocks.GLASS_PANES)) continue;
             for (Direction out : Direction.Plane.HORIZONTAL) {
                 Vec3 centre = Vec3.atCenterOf(p);
                 Vec3 dir = Vec3.atLowerCornerOf(out.getNormal());

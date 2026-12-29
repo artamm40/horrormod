@@ -29,7 +29,7 @@ public class DreadClient {
         return (float) Math.max(Math.exp(-Math.pow((t - 0.1) / 0.06, 2)), 0.7 * Math.exp(-Math.pow((t - 0.32) / 0.07, 2)));
     }
 
-    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class DreadOverlay {
         @SubscribeEvent
         public static void register(RegisterGuiLayersEvent event) {

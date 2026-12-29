@@ -142,7 +142,7 @@ class Arena {
         float r = random.nextFloat();
         if (green) {
             if (r < 0.14F) set(p, Blocks.FERN.defaultBlockState());
-            else if (r < 0.25F) set(p, Blocks.GRASS.defaultBlockState());
+            else if (r < 0.25F) set(p, Blocks.SHORT_GRASS.defaultBlockState());
             else if (r < 0.29F) tall(p, Blocks.LARGE_FERN);
             else if (r < 0.31F) tall(p, Blocks.TALL_GRASS);
             else if (r < 0.325F) set(p, Blocks.BROWN_MUSHROOM.defaultBlockState());

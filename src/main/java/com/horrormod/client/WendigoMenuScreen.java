@@ -6,7 +6,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
@@ -82,6 +82,11 @@ public class WendigoMenuScreen extends Screen {
             pending = null;
             action.run();
         }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        // the whole picture is ours: no panorama and no blur over it
     }
 
     @Override
@@ -167,7 +172,7 @@ public class WendigoMenuScreen extends Screen {
             boolean over = isHoveredOrFocused() && active;
             if (over && glow == 0) {
                 Minecraft.getInstance().getSoundManager()
-                        .play(SimpleSoundInstance.forUI(SoundEvents.SOUL_ESCAPE, 0.6F, 0.6F));
+                        .play(SimpleSoundInstance.forUI(SoundEvents.SOUL_ESCAPE.value(), 0.6F, 0.6F));
             }
             float step = last == 0 ? 0 : (now - last) / 180F;
             last = now;
