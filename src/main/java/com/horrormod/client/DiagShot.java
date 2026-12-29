@@ -100,25 +100,13 @@ public class DiagShot {
             cmd("tp @s 0 200 0 0 0"); cmd("fill -7 199 -3 7 199 12 minecraft:grass_block"); cmd("tp @s 0 200 0 0 0"); });
         add(8000, () -> cmd("summon horrormod:hound ~ ~ ~4 {NoAI:1b,Rotation:[135f,0f],PersistenceRequired:1b}"));
         add(6000, () -> shot("a0idle_night"));
-        add(500, () -> cmd("time set noon"));
-        add(3000, () -> shot("a1idle"));
-        for (String a : new String[]{"howl", "crawl", "sit", "peek_idle_right", "attack", "pounce", "window"}) {
-            add(500, () -> cmd("horror anim " + a));
-            add(1500, () -> shot("a_" + a));
-        }
+        add(500, () -> { cmd("kill @e[type=horrormod:hound]"); });
+        add(5000, () -> cmd("summon horrormod:hound ~ ~ ~3 {NoAI:1b,Rotation:[180f,0f],PersistenceRequired:1b}"));
+        add(5000, () -> shot("a1front_night"));
         add(500, () -> cmd("kill @e[type=horrormod:hound]"));
-        add(1500, () -> shot("a_zdeath"));
-        add(2000, () -> cmd("execute in minecraft:the_nether run tp @s 0 90 0"));
-        add(45000, () -> shot("n1nether"));
-        add(500, () -> cmd("execute in minecraft:overworld run tp @s 0 200 0 0 0"));
-        add(20000, () -> shot("n2back"));
-        add(2000, () -> cmd("horror trap hide"));
-        add(45000, () -> shot("t1hide"));
+        add(3000, () -> cmd("horror trap fire"));
+        add(60000, () -> shot("t1fire"));
         add(500, () -> cmd("horror trap exit"));
-        add(5000, () -> cmd("horror trap light"));
-        add(45000, () -> shot("t2light"));
-        add(500, () -> cmd("horror trap exit"));
-        add(30000, () -> shot("t3back"));
         add(1000, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 
