@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[43,)"
 license="All rights reserved"
 [[mods]]
 modId="horrormod"
@@ -9,12 +9,12 @@ description="One Wendigo stalks you, learns your habits and breaks into your hom
 [[dependencies.horrormod]]
 modId="forge"
 mandatory=true
-versionRange="[47,)"
+versionRange="[43,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.horrormod]]
 modId="geckolib"
 mandatory=true
-versionRange="[4.4,)"
+versionRange="[3.1,)"
 ordering="NONE"
 side="BOTH"
