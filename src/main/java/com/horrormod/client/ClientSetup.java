@@ -25,6 +25,17 @@ public class ClientSetup {
 
     @SubscribeEvent
     public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        // 1.18 does not read "render_type" from block models, so the see-through parts are set here
+        event.enqueueWork(() -> {
+            for (net.minecraftforge.registries.RegistryObject<net.minecraft.world.level.block.Block> block : java.util.List.of(
+                    HorrorMod.SCARRED_LOG, HorrorMod.HOOFPRINT, HorrorMod.BLOOD, HorrorMod.SALT_LINE,
+                    HorrorMod.WARD_TOTEM, HorrorMod.BEAR_TRAP, HorrorMod.TORCH, HorrorMod.WALL_TORCH)) {
+                net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(block.get(),
+                        net.minecraft.client.renderer.RenderType.cutout());
+            }
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(HorrorMod.CLAW_MARKS.get(),
+                    net.minecraft.client.renderer.RenderType.translucent());
+        });
         event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
                 HorrorMod.FLASHLIGHT_MENU.get(), FlashlightScreen::new));
         // a lit flashlight has its own model, with a glowing lens
