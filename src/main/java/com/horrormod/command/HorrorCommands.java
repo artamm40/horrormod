@@ -62,66 +62,66 @@ public class HorrorCommands {
                 .then(kinds("spawn", false))
                 .then(kinds("peek", true))
                 .then(literal("stalk").executes(c -> stalk(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Позади тебя нет свободного места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.behind")))
                 .then(literal("window").executes(c -> window(c.getSource().getPlayerOrException(), true)
-                        ? 1 : fail(c.getSource(), "Нужно быть в доме с окном, за которым есть свободное место")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.window")))
                 .then(literal("lure").executes(c -> Events.lure(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Оленёнок уже плачет неподалёку")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.lure")))
                 .then(literal("circle").executes(c -> com.horrormod.fear.Circle.start(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Они уже кружат вокруг тебя")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.circle")))
                 .then(literal("silence").executes(c -> com.horrormod.fear.Scares.silence(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.running")))
                 .then(literal("roof").executes(c -> com.horrormod.fear.Scares.roof(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно быть под крышей, и чтобы не шёл другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.roof")))
                 .then(literal("lights").executes(c -> com.horrormod.fear.Scares.lights(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Рядом нет горящих факелов, поставленных после обновления")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.torches")))
                 .then(literal("knock").executes(c -> com.horrormod.fear.Scares.knock(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно быть под крышей рядом с закрытой дверью, и чтобы не шёл другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.knock")))
                 .then(literal("slam").executes(c -> com.horrormod.fear.Scares.slam(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Рядом нет дверей, или идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.slam")))
                 .then(literal("eyes").executes(c -> com.horrormod.fear.Scares.eyes(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("dark").executes(c -> com.horrormod.fear.Scares.dark(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("panic").executes(c -> com.horrormod.fear.Scares.panic(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("grave").executes(c -> com.horrormod.fear.Grave.dig(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужна открытая земля рядом, и чтобы прошлая могила уже сыграла")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.grave")))
                 .then(literal("procession").executes(c -> com.horrormod.fear.Procession.start(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно быть под открытым небом, и чтобы не шёл другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.sky")))
                 .then(literal("changeling").executes(c -> com.horrormod.fear.Changeling.start(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужны хотя бы двое рядом, и чтобы это уже не шло")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.two")))
                 .then(literal("face").executes(c -> com.horrormod.fear.Scares.face(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("steps").executes(c -> com.horrormod.fear.Scares.steps(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("branches").executes(c -> com.horrormod.fear.Scares.branches(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("fog").executes(c -> com.horrormod.fear.Scares.fog(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("claw").executes(c -> com.horrormod.fear.Scares.claw(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("nightmare").executes(c -> com.horrormod.fear.Scares.nightmare(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.busy")))
                 .then(literal("scratch").executes(c -> com.horrormod.fear.Scares.scratch(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно быть под крышей, и чтобы не шёл другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.roof")))
                 .then(literal("glass").executes(c -> com.horrormod.fear.Scares.glass(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Рядом нет стекла, или идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.glass")))
                 .then(literal("watch").executes(c -> watch(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Негде показаться вдали (20-38 блоков), или Вендиго занят")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.far")))
                 .then(literal("cross").executes(c -> cross(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Негде пройти вдали, или Вендиго занят")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.walk")))
                 .then(literal("fright").executes(c -> fright(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.room")))
                 .then(literal("sleep").executes(c -> com.horrormod.fear.Nights.visit(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Негде ему сесть, или он занят")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.sit")))
                 .then(literal("ceiling").executes(c -> com.horrormod.fear.Mines.ceiling(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужна пещера повыше (потолок в 3+ блоках над полом)")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.cave")))
                 .then(literal("tunnel").executes(c -> com.horrormod.fear.Mines.dig(c.getSource().getPlayerOrException(), true)
-                        ? 1 : fail(c.getSource(), "Перед тобой нет каменной стены, за которой есть пустота (4-18 блоков)")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.wall")))
                 .then(literal("memory").executes(c -> {
-                    String text = com.horrormod.fear.Learn.describe(c.getSource().getPlayerOrException());
-                    c.getSource().sendSuccess(() -> Component.literal(text), false);
+                    Component text = com.horrormod.fear.Learn.describe(c.getSource().getPlayerOrException());
+                    c.getSource().sendSuccess(() -> text, false);
                     return 1;
                 }).then(literal("clear").executes(c -> {
                     com.horrormod.fear.Learn.forget(c.getSource().getPlayerOrException());
@@ -130,7 +130,7 @@ public class HorrorCommands {
                 .then(literal("trap")
                         .executes(c -> trap(c, c.getSource().getPlayerOrException().getRandom().nextInt(3)))
                         .then(literal("changeling").executes(c -> com.horrormod.fear.Changeling.start(c.getSource().getPlayerOrException())
-                                ? 1 : fail(c.getSource(), "Нужны хотя бы двое рядом, и чтобы это уже не шло")))
+                                ? 1 : fail(c.getSource(), "command.horrormod.fail.two")))
                         .then(literal("hide").executes(c -> trap(c, com.horrormod.trap.Trap.HIDE_GAME)))
                         .then(literal("light").executes(c -> trap(c, com.horrormod.trap.Trap.LIGHT_GAME)))
                         .then(literal("fire").executes(c -> trap(c, com.horrormod.trap.Trap.FIRE_GAME)))
@@ -139,51 +139,51 @@ public class HorrorCommands {
                             return 1;
                         })))
                 .then(literal("tracks").executes(c -> com.horrormod.fear.Scares.tracks(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Вокруг негде оставить следы")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.tracks")))
                 .then(literal("blood").executes(c -> com.horrormod.fear.Scares.blood(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("marks").executes(c -> com.horrormod.fear.Scares.marks(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("shadow").executes(c -> shadow(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(literal("mimic").executes(c -> com.horrormod.fear.Scares.mimic(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.running")))
                 .then(literal("stare").executes(c -> com.horrormod.fear.Scares.stare(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Рядом нужно хотя бы два животных, и чтобы не шёл другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.animals")))
                 .then(literal("dash").executes(c -> com.horrormod.fear.Scares.dash(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нет места, чтобы он пробежал, или идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.run")))
                 .then(literal("knocks").executes(c -> com.horrormod.fear.Scares.knocks(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.running")))
                 .then(literal("blackout").executes(c -> com.horrormod.fear.Scares.blackout(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.running")))
                 .then(literal("flash").executes(c -> com.horrormod.fear.Scares.flash(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нужно быть под открытым небом и рядом должно быть место")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.open")))
                 .then(literal("orbit").executes(c -> com.horrormod.fear.Scares.orbit(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нет места, или идёт другой ивент")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.noroom")))
                 .then(literal("scream").executes(c -> com.horrormod.fear.Scares.scream(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.running")))
                 .then(literal("haze").executes(c -> com.horrormod.fear.Scares.haze(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт, или нет места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.runroom")))
                 .then(literal("visions").executes(c -> com.horrormod.fear.Scares.visions(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт, или нет места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.runroom")))
                 .then(literal("call").executes(c -> com.horrormod.fear.Scares.call(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт, или нет места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.runroom")))
                 .then(literal("heart").executes(c -> com.horrormod.fear.Scares.heartbeat(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт, или нет места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.runroom")))
                 .then(literal("freeze").executes(c -> com.horrormod.fear.Scares.freeze(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Другой ивент ещё идёт, или нет места")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.runroom")))
                 .then(literal("doors").executes(c -> com.horrormod.fear.Scares.doors(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Рядом нет закрытых дверей")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.doors")))
                 .then(literal("hunt").executes(c -> charge(c.getSource().getPlayerOrException())
-                        ? 1 : fail(c.getSource(), "Нет места, или Вендиго занят")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.room")))
                 .then(literal("say").then(net.minecraft.commands.Commands.argument("words",
                                 com.mojang.brigadier.arguments.StringArgumentType.greedyString())
                         .executes(c -> com.horrormod.fear.Whispers.test(c.getSource().getPlayerOrException(),
                                 com.mojang.brigadier.arguments.StringArgumentType.getString(c, "words"))
-                                ? 1 : fail(c.getSource(), "Ему нечего ответить или некуда поставить табличку"))))
+                                ? 1 : fail(c.getSource(), "command.horrormod.fail.reply"))))
                 .then(literal("sign").executes(c -> Signs.place(c.getSource().getPlayerOrException(), true)
-                        ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева")))
+                        ? 1 : fail(c.getSource(), "command.horrormod.fail.tree")))
                 .then(literal("stage")
                         .executes(c -> {
                             int stage = Fear.stage(c.getSource().getPlayerOrException());
-                            c.getSource().sendSuccess(() -> Component.literal("Стадия страха: " + stage), false);
+                            c.getSource().sendSuccess(() -> Component.translatable("command.horrormod.stage", stage), false);
                             return 1;
                         })
                         .then(argument("n", IntegerArgumentType.integer(0, Fear.MAX)).executes(c -> {
@@ -194,13 +194,13 @@ public class HorrorCommands {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(ANIMS, b))
                         .executes(c -> {
                             MonsterBase m = nearest(c.getSource().getPlayerOrException());
-                            if (m == null) return fail(c.getSource(), "Рядом нет монстра");
+                            if (m == null) return fail(c.getSource(), "command.horrormod.fail.nomonster");
                             m.play(StringArgumentType.getString(c, "name"), 200);
                             return 1;
                         })))
                 .then(literal("ai").executes(c -> {
                     MonsterBase m = nearest(c.getSource().getPlayerOrException());
-                    if (m == null) return fail(c.getSource(), "Рядом нет монстра");
+                    if (m == null) return fail(c.getSource(), "command.horrormod.fail.nomonster");
                     m.setNoAi(false);
                     m.play("", 0);
                     return 1;
@@ -214,7 +214,7 @@ public class HorrorCommands {
                 ServerPlayer player = c.getSource().getPlayerOrException();
                 EntityType<MonsterBase> type = HorrorMod.HOUND.get();
                 if (peek) {
-                    return peek(player, type) ? 1 : fail(c.getSource(), "Перед тобой нет подходящего дерева (8-28 блоков)");
+                    return peek(player, type) ? 1 : fail(c.getSource(), "command.horrormod.fail.peektree");
                 }
                 Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
                 Vec3 pos = player.position().add(look.scale(5));
@@ -229,11 +229,11 @@ public class HorrorCommands {
     private static int trap(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, int game)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         return com.horrormod.trap.Trap.start(c.getSource().getPlayerOrException(), game)
-                ? 1 : fail(c.getSource(), "Сейчас нельзя: игра уже идёт, Вендиго занят или мир не перезагружен");
+                ? 1 : fail(c.getSource(), "command.horrormod.fail.trap");
     }
 
     private static int fail(CommandSourceStack source, String text) {
-        source.sendFailure(Component.literal(text));
+        source.sendFailure(Component.translatable(text));
         return 0;
     }
 

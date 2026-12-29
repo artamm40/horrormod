@@ -21,7 +21,7 @@ public class BuiltInPack {
     public static void leatherMenus(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
         Path root = ModList.get().getModFileById(HorrorMod.ID).getFile().findResource("resourcepacks", "leather");
-        Pack pack = Pack.readMetaAndCreate("horrormod_leather", Component.literal("Horror Mod"), true,
+        Pack pack = Pack.readMetaAndCreate("horrormod_leather", Component.literal("When the Dying Go: Wendigo"), true,
                 id -> new PathPackResources(id, root, true), PackType.CLIENT_RESOURCES, Pack.Position.TOP,
                 PackSource.BUILT_IN);
         if (pack != null) event.addRepositorySource(consumer -> consumer.accept(pack));

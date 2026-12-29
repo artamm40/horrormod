@@ -7,17 +7,18 @@ import net.minecraft.server.level.ServerPlayer;
 /** What it has learned about how each player gets away. Kept with the player, so it survives death and relog. */
 public class Learn {
     public enum Tactic {
-        PILLAR("строишься вверх", "выбивает блок из-под ног"),
-        HOUSE("прячешься под крышей", "быстро ломает двери, потом и стёкла"),
-        RUN("убегаешь бегом", "быстрее бежит и заходит спереди"),
-        GAP("уползаешь в узкие щели", "быстро ползёт следом"),
-        DODGE("уворачиваешься от рывка и прыжка", "бьёт на упреждение");
+        PILLAR,
+        HOUSE,
+        RUN,
+        GAP,
+        DODGE;
 
-        public final String you, it;
+        public String you() {
+            return "learn.horrormod." + name().toLowerCase(java.util.Locale.ROOT) + ".you";
+        }
 
-        Tactic(String you, String it) {
-            this.you = you;
-            this.it = it;
+        public String it() {
+            return "learn.horrormod." + name().toLowerCase(java.util.Locale.ROOT) + ".it";
         }
     }
 
@@ -31,7 +32,7 @@ public class Learn {
     public static void add(ServerPlayer player, Tactic t) {
         int before = level(player, t);
         Fear.data(player).putInt("learn_" + t.name(), Math.min(MAX_LEVEL, before + 1));
-        if (before == 0) tell(player, "§4Оно это запомнило.");
+        if (before == 0) tell(player, "learn.horrormod.noted");
     }
 
     // ---- what happened between you, and where
@@ -46,7 +47,7 @@ public class Learn {
 
     public static void meet(ServerPlayer player) {
         Fear.data(player).putInt("met", met(player) + 1);
-        if (met(player) > 1) tell(player, "§4Оно тебя узнало.");
+        if (met(player) > 1) tell(player, "learn.horrormod.known");
     }
 
     public static void killed(ServerPlayer player) {
@@ -63,7 +64,7 @@ public class Learn {
         System.arraycopy(old, old.length - keep, all, 0, keep); // the oldest is forgotten first
         all[keep] = player.blockPosition().asLong();
         Fear.data(player).putLongArray("places_" + dimension(player), all);
-        tell(player, "§4Оно запомнило, где ты прятался.");
+        tell(player, "learn.horrormod.place");
     }
 
     /** Is the player in a place that has hidden them before? It will not lose them there again. */
@@ -83,7 +84,7 @@ public class Learn {
     }
 
     private static void tell(ServerPlayer player, String text) {
-        player.displayClientMessage(Component.literal(text), true);
+        player.displayClientMessage(Component.translatable(text), true);
     }
 
     public static void forget(ServerPlayer player) {
@@ -94,20 +95,20 @@ public class Learn {
         }
     }
 
-    public static String describe(ServerPlayer player) {
-        if (met(player) == 0) return "Пока ничего. Он тебя ещё не видел.";
-        StringBuilder out = new StringBuilder("Что оно о тебе помнит:");
-        out.append("\nохотился: ").append(met(player)).append(", ты ушёл: ").append(escapes(player))
-                .append(", поймал: ").append(Fear.data(player).getInt("kills"));
+    public static Component describe(ServerPlayer player) {
+        if (met(player) == 0) return Component.translatable("learn.horrormod.nothing");
+        var out = Component.translatable("learn.horrormod.header");
+        out.append(Component.translatable("learn.horrormod.score", met(player), escapes(player),
+                Fear.data(player).getInt("kills")));
         for (Tactic t : Tactic.values()) {
             int n = level(player, t);
-            if (n > 0) out.append("\n- ты ").append(t.you).append(" (").append(n).append("/").append(MAX_LEVEL)
-                    .append("): он ").append(t.it);
+            if (n > 0) out.append(Component.translatable("learn.horrormod.line", Component.translatable(t.you()), n,
+                    MAX_LEVEL, Component.translatable(t.it())));
         }
         for (long at : places(player)) {
             BlockPos p = BlockPos.of(at);
-            out.append("\n- твоё укрытие: ").append(p.getX()).append(" ").append(p.getY()).append(" ").append(p.getZ());
+            out.append(Component.translatable("learn.horrormod.hideout", p.getX(), p.getY(), p.getZ()));
         }
-        return out.toString();
+        return out;
     }
 }

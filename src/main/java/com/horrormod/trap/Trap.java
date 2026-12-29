@@ -122,7 +122,7 @@ public class Trap {
         } else if (game == LIGHT_GAME) {
             spawnAtEnd(level, s);
         } else {
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Не моргай")));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("trap.horrormod.blink")));
         }
         return true;
     }
@@ -158,18 +158,18 @@ public class Trap {
     }
 
     /** Ends the game; `message` is shown to the player once they are home. */
-    public static void finish(ServerPlayer player, String message) {
+    public static void finish(ServerPlayer player, Component message) {
         finish(player, message, false);
     }
 
-    private static void finish(ServerPlayer player, String message, boolean lost) {
+    private static void finish(ServerPlayer player, Component message, boolean lost) {
         if (session != null && session.player.equals(player.getUUID())) {
             if (session.deer != null) session.deer.discard();
             session = null;
             voiceListener = null;
         }
         if (inTrap(player)) sendBack(player, lost);
-        if (message != null) player.displayClientMessage(Component.literal(message), true);
+        if (message != null) player.displayClientMessage(message, true);
     }
 
     /** Lost: thrown back first, so that the things they drop are not left in the other world. */
@@ -240,7 +240,7 @@ public class Trap {
             deer.playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
         }
         if (left <= 0) {
-            finish(player, "Ты выжил. Он тебя отпустил...");
+            finish(player, Component.translatable("trap.horrormod.survived"));
             return;
         }
         MonsterBase deer = s.deer;
@@ -283,7 +283,7 @@ public class Trap {
             s.anchor = null;
         }
         if (player.getZ() >= s.start.getZ() + PATH - 2) {
-            finish(player, "Ты дошёл. Он тебя отпустил...");
+            finish(player, Component.translatable("trap.horrormod.reached"));
             return;
         }
         if (--s.phaseLeft <= 0) {
@@ -327,7 +327,7 @@ public class Trap {
         }
         Vec3 fire = Vec3.atBottomCenterOf(s.fire);
         if (player.position().subtract(fire).horizontalDistance() < 3.5) {
-            finish(player, "Ты нашёл костёр. Он тебя отпустил...");
+            finish(player, Component.translatable("trap.horrormod.fire"));
             return;
         }
         if (s.ticks % 40 == 1) { // heard from far off

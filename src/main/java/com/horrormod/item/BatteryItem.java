@@ -38,6 +38,6 @@ public class BatteryItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("§7Заряд: " + 100 * energy(stack) / FULL + "%"));
+        lines.add(Component.translatable("tooltip.horrormod.charge", 100 * energy(stack) / FULL));
     }
 }

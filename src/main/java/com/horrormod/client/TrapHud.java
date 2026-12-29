@@ -2,6 +2,7 @@ package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
 import com.horrormod.net.TrapState;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -44,7 +45,7 @@ public class TrapHud {
                 graphics.fill(0, 0, width, height, 0xFF000000); // the blink
             } else if (state.phase() == TrapState.FIRE) {
                 graphics.blit(FIRE, centre - 24, 6, 48, 48, 0.0F, 0.0F, 32, 32, 32, 32);
-                big(graphics, font, "Найдите костёр", centre, 58, 1.25F, 0xFFFFA040);
+                big(graphics, font, Component.translatable("trap.horrormod.find_fire").getString(), centre, 58, 1.25F, 0xFFFFA040);
             } else if (state.phase() == TrapState.HIDE || state.phase() == TrapState.SEEK) {
                 big(graphics, font, "Hide", centre, 8, 2.5F, 0xFFD02020);
                 int s = state.seconds();

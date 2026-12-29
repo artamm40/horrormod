@@ -95,21 +95,18 @@ public class Changeling {
             kept(p).putLong(AT, p.serverLevel().getGameTime());
             p.playNotifySound(ModSounds.BELL.get(), SoundSource.HOSTILE, 1.0F, 0.6F);
             p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0, false, false));
-            p.sendSystemMessage(Component.literal("§4Один из вас не вернулся из леса.§7 То, что идёт рядом, "
-                    + "только похоже на него. А может, вернулись все, и он хочет, чтобы вы так подумали."));
-            p.sendSystemMessage(Component.literal("§7У каждого одна щепоть соли: §fПКМ по тому, кого подозреваешь§7. "
-                    + "Следите за следами, факелами и дыханием. У вас 7 минут."));
+            p.sendSystemMessage(Component.translatable("game.horrormod.changeling.intro"));
+            p.sendSystemMessage(Component.translatable("game.horrormod.changeling.rules"));
             if (p.getUUID().equals(g.it)) {
-                title(p, "§4Ты — не ты", "Коснись всех со спины (ПКМ пустой рукой), пока никто не видит");
-                p.sendSystemMessage(Component.literal("§4Ты — не ты.§c Не выдавай себя. Подойди к другу со спины, "
-                        + "когда рядом никого, и нажми ПКМ пустой рукой. Коснись всех или продержись 7 минут."));
+                title(p, Component.translatable("game.horrormod.changeling.it.title"), Component.translatable("game.horrormod.changeling.it.sub"));
+                p.sendSystemMessage(Component.translatable("game.horrormod.changeling.it.how"));
             } else {
-                title(p, "Ты — всё ещё ты", "Найди того, кто нет");
-                p.sendSystemMessage(Component.literal("§aТы — всё ещё ты."));
+                title(p, Component.translatable("game.horrormod.changeling.you.title"), Component.translatable("game.horrormod.changeling.you.sub"));
+                p.sendSystemMessage(Component.translatable("game.horrormod.changeling.you.chat"));
             }
             ItemStack salt = new ItemStack(HorrorMod.SALT.get());
             salt.getOrCreateTag().putBoolean(PROOF, true);
-            salt.setHoverName(Component.literal("§fЩепоть соли на правду"));
+            salt.setHoverName(Component.translatable("game.horrormod.changeling.salt"));
             if (!p.getInventory().add(salt)) p.drop(salt, false);
         }
         return true;
@@ -132,22 +129,22 @@ public class Changeling {
         List<ServerPlayer> all = online(who.server, g);
         String a = who.getGameProfile().getName(), b = whom.getGameProfile().getName();
         if (whom.getUUID().equals(g.it)) {
-            all.forEach(p -> p.sendSystemMessage(Component.literal("§a" + a + " не ошибся. Это был не " + b + ".")));
+            all.forEach(p -> p.sendSystemMessage(Component.translatable("game.horrormod.changeling.right", a, b)));
             burst(whom, null);
             if (!who.getInventory().add(new ItemStack(HorrorMod.AMULET.get()))) {
                 who.drop(new ItemStack(HorrorMod.AMULET.get()), false);
             }
-            end(who.server, "Он ушёл. " + b + " снова с вами.");
+            end(who.server, Component.translatable("game.horrormod.changeling.gone", b));
             return;
         }
-        all.forEach(p -> p.sendSystemMessage(Component.literal("§7" + a + " бросил соль в " + b + ". Ничего.")));
+        all.forEach(p -> p.sendSystemMessage(Component.translatable("game.horrormod.changeling.wrong", a, b)));
         who.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0, false, false));
         who.playNotifySound(ModSounds.RATTLE.get(), SoundSource.HOSTILE, 2.0F, 0.6F);
         if (g.it == null) { // there was nobody among them: it was behind the accuser all along
-            end(who.server, "Среди вас его не было. Он был за спиной.");
+            end(who.server, Component.translatable("game.horrormod.changeling.end.behind"));
             hunt(who);
         } else if (all.stream().filter(p -> !p.getUUID().equals(g.it)).allMatch(p -> g.spent.contains(p.getUUID()))) {
-            lost(who.server, "Соль кончилась. Он всё это время был рядом.");
+            lost(who.server, Component.translatable("game.horrormod.changeling.end.nosalt"));
         }
     }
 
@@ -160,11 +157,11 @@ public class Changeling {
         Vec3 to = it.position().subtract(victim.position()).multiply(1, 0, 1).normalize();
         List<ServerPlayer> all = online(it.server, g);
         if (facing.dot(to) > -0.2) {
-            it.displayClientMessage(Component.literal("§cТолько со спины"), true);
+            it.displayClientMessage(Component.translatable("game.horrormod.changeling.from_behind"), true);
             return false;
         }
         if (all.stream().anyMatch(p -> p != it && p != victim && p.distanceTo(victim) < ALONE)) {
-            it.displayClientMessage(Component.literal("§cРядом кто-то есть"), true);
+            it.displayClientMessage(Component.translatable("game.horrormod.changeling.not_alone"), true);
             return false;
         }
         g.touched.add(victim.getUUID());
@@ -172,15 +169,14 @@ public class Changeling {
         victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 120, 0, false, false));
         victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2, false, false));
         victim.playNotifySound(ModSounds.BONES.get(), SoundSource.HOSTILE, 1.0F, 0.7F);
-        victim.sendSystemMessage(Component.literal("§8Что-то холодное коснулось твоей спины."));
-        it.displayClientMessage(Component.literal("§4Ещё один. " + g.touched.size() + " из "
-                + (g.players.size() - 1)), true);
-        if (g.touched.size() >= g.players.size() - 1) lost(it.server, "Он коснулся всех.");
+        victim.sendSystemMessage(Component.translatable("game.horrormod.changeling.touched"));
+        it.displayClientMessage(Component.translatable("game.horrormod.changeling.count", g.touched.size(), g.players.size() - 1), true);
+        if (g.touched.size() >= g.players.size() - 1) lost(it.server, Component.translatable("game.horrormod.changeling.end.all"));
         return true;
     }
 
     /** It wins: it tears out of the friend it wore and goes for one of the others. */
-    private static void lost(MinecraftServer server, String why) {
+    private static void lost(MinecraftServer server, Component why) {
         Game g = game;
         ServerPlayer it = g.it == null ? null : server.getPlayerList().getPlayer(g.it);
         List<ServerPlayer> others = new ArrayList<>(online(server, g));
@@ -213,15 +209,15 @@ public class Changeling {
         return g.players.stream().map(id -> server.getPlayerList().getPlayer(id)).filter(p -> p != null).toList();
     }
 
-    private static void end(MinecraftServer server, String message) {
+    private static void end(MinecraftServer server, Component message) {
         Game g = game;
         game = null;
         if (g == null) return;
         for (ServerPlayer p : online(server, g)) {
             clearSalt(p);
             if (message == null) continue;
-            title(p, "", message);
-            p.sendSystemMessage(Component.literal("§7" + message));
+            title(p, Component.empty(), message);
+            p.sendSystemMessage(message.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
             chapter(p);
         }
     }
@@ -232,28 +228,21 @@ public class Changeling {
         }
     }
 
-    private static final String[][] STORY = {
-            {"Лист первый", "Нас было трое, когда мы ушли за дровами. Вернулись трое.\n\nЯ пересчитал дважды.",
-                    "Вечером Илья спросил, где у нас соль. Спросил так, будто не хотел к ней подходить."},
-            {"Лист второй", "Это был не Илья. Илью я нашёл весной, у старого дерева с содранной корой.\n\n"
-                    + "Он сидел там с осени.", "А тот, что спал с нами под одной крышей всю зиму, знал мою собаку по "
-                    + "имени. Собака его - нет."},
-            {"Лист третий", "Я понял, зачем он это делает. Он не голоден.\n\nОн хочет, чтобы его позвали в дом.",
-                    "Прошлой ночью в дверь стучал мой голос. Жена открыла.\n\nЯ пишу это из леса. Я уже не уверен, "
-                    + "кто из нас остался там."}};
+    private static final String[] LEAF_TITLES = {"First leaf", "Second leaf", "Third leaf"};
 
     /** Each time it is over, one more leaf of the forester's story. */
     private static void chapter(ServerPlayer p) {
         int n = kept(p).getInt(CHAPTER);
-        if (n >= STORY.length) return;
+        if (n >= LEAF_TITLES.length) return;
         kept(p).putInt(CHAPTER, n + 1);
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", STORY[n][0]);
-        tag.putString("author", "Лесник");
+        tag.putString("title", LEAF_TITLES[n]);
+        book.setHoverName(Component.translatable("book.horrormod.leaf." + n + ".title").withStyle(x -> x.withItalic(false)));
+        tag.putString("author", "Forester");
         ListTag pages = new ListTag();
-        for (int i = 1; i < STORY[n].length; i++) {
-            pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(STORY[n][i]))));
+        for (int i = 1; i <= 2; i++) {
+            pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.leaf." + n + "." + i))));
         }
         tag.put("pages", pages);
         if (!p.getInventory().add(book)) p.drop(book, false);
@@ -266,9 +255,9 @@ public class Changeling {
         return data.getCompound(Player.PERSISTED_NBT_TAG);
     }
 
-    private static void title(ServerPlayer p, String big, String small) {
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(small)));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(big)));
+    private static void title(ServerPlayer p, Component big, Component small) {
+        p.connection.send(new ClientboundSetSubtitleTextPacket(small));
+        p.connection.send(new ClientboundSetTitleTextPacket(big));
     }
 
     @SubscribeEvent
@@ -277,8 +266,8 @@ public class Changeling {
         if (event.phase != TickEvent.Phase.END || g == null) return;
         MinecraftServer server = event.getServer();
         if (++g.ticks >= LENGTH) {
-            if (g.it == null) end(server, "Вы все вернулись. Никто не поддался.");
-            else lost(server, "Время вышло. Он всё ещё один из вас.");
+            if (g.it == null) end(server, Component.translatable("game.horrormod.changeling.end.allback"));
+            else lost(server, Component.translatable("game.horrormod.changeling.end.time"));
             return;
         }
         if (g.touchWait > 0) g.touchWait--;
@@ -321,7 +310,7 @@ public class Changeling {
     @SubscribeEvent
     public static void changelingDeath(LivingDeathEvent event) {
         if (game != null && event.getEntity() instanceof ServerPlayer p && game.players.contains(p.getUUID())) {
-            end(p.server, "Смерть всё оборвала. Он ушёл в лес.");
+            end(p.server, Component.translatable("game.horrormod.changeling.end.death"));
         }
     }
 
@@ -329,7 +318,7 @@ public class Changeling {
     public static void changelingLeft(PlayerEvent.PlayerLoggedOutEvent event) {
         if (game != null && event.getEntity() instanceof ServerPlayer p && game.players.contains(p.getUUID())) {
             clearSalt(p);
-            end(p.server, "Кто-то ушёл. Он вместе с ним.");
+            end(p.server, Component.translatable("game.horrormod.changeling.end.left"));
         }
     }
 

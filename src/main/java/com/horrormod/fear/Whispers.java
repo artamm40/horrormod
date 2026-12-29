@@ -42,7 +42,7 @@ import java.util.regex.Pattern;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Whispers {
     private static final int PER_DAY = 2, GAP = 4800, KEPT = 4, LINE = 15;
-    private static final Pattern CHOICE = Pattern.compile("(\\p{L}{3,}) или (\\p{L}{3,})");
+    private static final Pattern CHOICE = Pattern.compile("(\\p{L}{3,}) (?:или|or) (\\p{L}{3,})");
 
     /** Keys (a word starting with one of these) and what it may write back. */
     private record Topic(String keys, String... replies) {
@@ -71,6 +71,31 @@ public class Whispers {
             new Topic("люблю нравит лучший друг", "а меня любишь?", "я тоже хочу друга"),
             new Topic("кто ты это сделал табличк", "ты знаешь кто", "это не твой друг пишет"),
             new Topic("смотри видел слышал", "а я смотрю на тебя", "я тоже это слышал"),
+    };
+
+    private static final Topic[] ENGLISH = {
+            new Topic("wendigo deer monster creature", "did you call me?", "i am no monster", "quieter. i am close"),
+            new Topic("scared afraid fear creepy scary", "you should be", "too late to fear", "i smell your fear"),
+            new Topic("sleep sleeping bed nap", "sleep. i will sit by you", "keep your eyes open", "i will wait"),
+            new Topic("home house base", "it is not your home now", "the door will not help", "i was in your house"),
+            new Topic("mine mining cave dig digging", "darker below. come", "i wait below", "do not dig too deep"),
+            new Topic("diamond gold iron ore", "shiny. like your eyes", "you will not need them"),
+            new Topic("food eat eating hungry dinner", "i am hungry too", "what is for dinner? you?"),
+            new Topic("carrot potato wheat farm crops plant", "plant. i will harvest", "bones grow in this soil"),
+            new Topic("tree forest wood chop logs", "this is my forest", "the trees see all"),
+            new Topic("build building wall fence", "walls do not hold me", "build higher. i climb"),
+            new Topic("torch light dark darkness night", "light goes out one day", "the night is long"),
+            new Topic("lets come going follow", "i will come too", "go. i am behind you"),
+            new Topic("where lost which", "behind", "closer than you think"),
+            new Topic("nobody quiet calm safe", "are you sure?", "the quiet is me"),
+            new Topic("kill sword bow fight", "try", "your sword will not help"),
+            new Topic("water river lake swim", "you cannot stay wet forever", "come out. i will wait"),
+            new Topic("run running flee escape", "run. you taste better"),
+            new Topic("hello hey yo hiya", "hello to you", "i have waited for you"),
+            new Topic("bye goodnight tomorrow quit", "do not go", "tomorrow i come earlier"),
+            new Topic("love like friend best", "do you love me?", "i want a friend too"),
+            new Topic("who sign signs", "you know who", "your friend did not write this"),
+            new Topic("look see saw heard hear", "i am looking at you", "i heard it too"),
     };
 
     private record Pending(String text, long due) {
@@ -130,7 +155,7 @@ public class Whispers {
         Matcher choice = CHOICE.matcher(text);
         if (choice.find()) { // "this or that?": wait to hear which one is picked
             asked = new Choice(choice.group(1), choice.group(2), System.currentTimeMillis() + 40_000);
-            return sure ? "а я бы выбрал " + asked.b() : null;
+            return sure ? (russian(text) ? "а я бы выбрал " : "i would pick ") + asked.b() : null;
         }
         String[] words = text.split(" ");
         if (asked != null && System.currentTimeMillis() < asked.until()) {
@@ -139,11 +164,12 @@ public class Whispers {
                 if (other == null) continue;
                 asked = null;
                 if (!sure && random.nextInt(10) >= 7) return null;
-                return random.nextBoolean() ? "я предпочитаю всё же " + other : "нет... лучше " + other;
+                if (russian(other)) return random.nextBoolean() ? "я предпочитаю всё же " + other : "нет... лучше " + other;
+                return random.nextBoolean() ? "i would still take " + other : "no... " + other + " is better";
             }
         }
         List<Topic> fit = new ArrayList<>();
-        for (Topic topic : TOPICS) {
+        for (Topic topic : russian(text) ? TOPICS : ENGLISH) {
             if (mentions(words, topic.keys())) fit.add(topic);
         }
         if (!fit.isEmpty()) {
@@ -153,9 +179,13 @@ public class Whispers {
         }
         // nothing it knows about: once in a long while it just gives the words back
         if (words.length >= 2 && words.length <= 6 && (sure || random.nextInt(20) == 0)) {
-            return "\"" + text + "\"... я слышал";
+            return "\"" + text + (russian(text) ? "\"... я слышал" : "\"... i heard");
         }
         return null;
+    }
+
+    private static boolean russian(String text) {
+        return text.codePoints().anyMatch(c -> Character.UnicodeBlock.of(c) == Character.UnicodeBlock.CYRILLIC);
     }
 
     private static boolean same(String word, String option) {

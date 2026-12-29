@@ -62,29 +62,29 @@ public class ForestBookScreen extends Screen {
 
     private static List<Craft> crafts() {
         List<Craft> list = new ArrayList<>();
-        list.add(new Craft("Фонарик", "blank", grid(1, Items.GLASS, 3, Items.IRON_INGOT, 4, Items.REDSTONE,
+        list.add(new Craft("craft.horrormod.flashlight.title", "blank", grid(1, Items.GLASS, 3, Items.IRON_INGOT, 4, Items.REDSTONE,
                 5, Items.IRON_INGOT, 7, Items.IRON_INGOT), of(HorrorMod.FLASHLIGHT.get()),
-                "Светит в руке. ПКМ - выключить. Shift+ПКМ в инвентаре - вставить батарейки."));
-        list.add(new Craft("Батарейки", "battery", null, new ItemStack(HorrorMod.BATTERY.get(), 2),
-                "Питание для фонарика. Без них он не светит."));
-        list.add(new Craft("Соль", "blank", grid(0, Items.BONE_MEAL, 1, Items.BONE_MEAL, 3, Items.GRAVEL),
+                "craft.horrormod.flashlight.about"));
+        list.add(new Craft("craft.horrormod.battery.title", "battery", null, new ItemStack(HorrorMod.BATTERY.get(), 2),
+                "craft.horrormod.battery.about"));
+        list.add(new Craft("craft.horrormod.salt.title", "blank", grid(0, Items.BONE_MEAL, 1, Items.BONE_MEAL, 3, Items.GRAVEL),
                 new ItemStack(HorrorMod.SALT.get(), 2),
-                "Замкни круг - он не переступит. Натиск разносит соль, дождь смывает."));
-        list.add(new Craft("Костяной оберег", "amulet", null, of(HorrorMod.AMULET.get()),
-                "Держи в левой руке. Примет на себя один удар и рассыпется."));
-        list.add(new Craft("Обережный столб", "ward", null, of(HorrorMod.WARD_TOTEM_ITEM.get()),
-                "Корми солью: щепоть - минута, до пяти. Пока горят свечи, он не подойдёт."));
-        list.add(new Craft("Капкан", "trap", null, of(HorrorMod.BEAR_TRAP_ITEM.get()),
-                "Держит его пять секунд. Кусает и тебя. Держи ПКМ: ставить 2,5 с, открыть 3 с."));
-        list.add(new Craft("Записки лесника", "blank", grid(3, Items.BOOK, 4, Items.BONE),
-                of(HorrorMod.FOREST_NOTES.get()), "Если потерял записки."));
-        list.add(new Craft("Книга ремесла", "blank", grid(3, Items.BOOK, 4, Items.STRING),
-                of(HorrorMod.CRAFT_BOOK.get()), "Если потерял эту книгу."));
+                "craft.horrormod.salt.about"));
+        list.add(new Craft("craft.horrormod.amulet.title", "amulet", null, of(HorrorMod.AMULET.get()),
+                "craft.horrormod.amulet.about"));
+        list.add(new Craft("craft.horrormod.ward.title", "ward", null, of(HorrorMod.WARD_TOTEM_ITEM.get()),
+                "craft.horrormod.ward.about"));
+        list.add(new Craft("craft.horrormod.trap.title", "trap", null, of(HorrorMod.BEAR_TRAP_ITEM.get()),
+                "craft.horrormod.trap.about"));
+        list.add(new Craft("craft.horrormod.notes.title", "blank", grid(3, Items.BOOK, 4, Items.BONE),
+                of(HorrorMod.FOREST_NOTES.get()), "craft.horrormod.notes.about"));
+        list.add(new Craft("craft.horrormod.craftbook.title", "blank", grid(3, Items.BOOK, 4, Items.STRING),
+                of(HorrorMod.CRAFT_BOOK.get()), "craft.horrormod.craftbook.about"));
         return list;
     }
 
     private int pages() {
-        return craft ? crafts.size() : ForestPages.PAGES.length;
+        return craft ? crafts.size() : ForestPages.COUNT;
     }
 
     private int left() {
@@ -136,14 +136,14 @@ public class ForestBookScreen extends Screen {
         if (craft) {
             hovered = craftPage(g, x, mouseX, mouseY);
         } else {
-            text(g, ForestPages.PAGES[page], x + 36, 32);
+            text(g, ForestPages.key(page), x + 36, 32);
         }
         super.render(g, mouseX, mouseY, partial);
         if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
     }
 
-    private void text(GuiGraphics g, String text, int x, int y) {
-        for (var line : font.split(Component.literal(text), PAGE)) {
+    private void text(GuiGraphics g, String key, int x, int y) {
+        for (var line : font.split(Component.translatable(key), PAGE)) {
             g.drawString(font, line, x, y, 0x000000, false);
             y += 9;
         }
@@ -151,7 +151,7 @@ public class ForestBookScreen extends Screen {
 
     private ItemStack craftPage(GuiGraphics g, int left, int mouseX, int mouseY) {
         Craft c = crafts.get(page);
-        String title = "§l" + c.title;
+        Component title = Component.translatable(c.title).withStyle(net.minecraft.ChatFormatting.BOLD);
         g.drawString(font, title, left + 93 - font.width(title) / 2, 31, 0x4A1810, false);
         int x = left + 35, y = 44;
         g.blit(art("craft/" + c.panel), x, y, 0, 0, 116, 54, 116, 54);

@@ -182,7 +182,7 @@ public class Procession {
         }
         w.gone += SPEED;
         if (w.ticks == 100) {
-            near.forEach(p -> p.sendSystemMessage(Component.literal("§8§oОни уходят. Не стой на пути.")));
+            near.forEach(p -> p.sendSystemMessage(Component.translatable("event.horrormod.procession.warn")));
         }
         for (int i = 0; i < w.walkers.length; i++) {
             double along = w.gone - i * SPACING;
@@ -269,14 +269,12 @@ public class Procession {
     private static void give(ServerPlayer player) {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", "Мокрый лист");
-        tag.putString("author", "Лесник");
+        tag.putString("title", "A wet leaf");
+        tag.putString("author", "Forester");
+        book.setHoverName(Component.translatable("book.horrormod.procession.title").withStyle(x -> x.withItalic(false)));
         ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(
-                "Звери уходят, когда лес больше не их.\n\nЯ стоял и смотрел, как он идёт последним. Не как охотник."
-                        + "\n\nКак пастух."))));
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(
-                "Он остановился возле меня. Я не побежал.\n\nМне кажется, он считал. Всех, кто ещё здесь."))));
+        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.procession.1"))));
+        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.procession.2"))));
         tag.put("pages", pages);
         for (ItemStack gift : new ItemStack[]{new ItemStack(HorrorMod.AMULET.get()), book}) {
             if (!player.getInventory().add(gift)) player.drop(gift, false);

@@ -76,7 +76,7 @@ final class Stash {
         for (int i = 0; i < 2; i++) {
             level.setBlock(spots[i], Blocks.CHEST.defaultBlockState(), 3);
             if (!(level.getBlockEntity(spots[i]) instanceof ChestBlockEntity chest)) return;
-            chest.setCustomName(Component.literal("Вещи: " + player.getGameProfile().getName()));
+            chest.setCustomName(Component.translatable("stash.horrormod.chest", player.getGameProfile().getName()));
             chests[i] = chest;
         }
         Inventory inventory = player.getInventory();
@@ -102,16 +102,15 @@ final class Stash {
         if (where.isEmpty()) return;
         player.getPersistentData().remove(TAG);
         String spot = "X " + where.getInt("x") + ", Y " + where.getInt("y") + ", Z " + where.getInt("z");
-        player.sendSystemMessage(Component.literal("§8Твои вещи остались в обычном мире. Два сундука: §f" + spot));
+        player.sendSystemMessage(Component.translatable("stash.horrormod.message", spot));
 
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", "Где твои вещи");
-        tag.putString("author", "Лесник");
+        tag.putString("title", "Where your things are");
+        tag.putString("author", "Forester");
+        book.setHoverName(Component.translatable("book.horrormod.stash.title").withStyle(x -> x.withItalic(false)));
         ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(
-                "Он не берёт с собой чужое.\n\nВсё, что ты нёс, лежит в двух сундуках:\n\n§l" + spot
-                        + "§r\n\nИди, пока светло."))));
+        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.stash.page", spot))));
         tag.put("pages", pages);
 
         BlockPos bed = player.getRespawnPosition();

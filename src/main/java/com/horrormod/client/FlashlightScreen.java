@@ -38,7 +38,7 @@ public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, "Фонарик", 4, -10, 0xFFD9CBA5, true);
+        graphics.drawString(font, Component.translatable("item.horrormod.flashlight"), 4, -10, 0xFFD9CBA5, true);
         String percent = Math.round(menu.charge() * 100) + "%";
         graphics.drawString(font, percent, 172 - font.width(percent), -10, 0xFFE6E9F0, true);
     }
