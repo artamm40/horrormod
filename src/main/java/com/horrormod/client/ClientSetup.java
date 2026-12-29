@@ -79,7 +79,7 @@ public class ClientSetup {
 
         EyeGlow(GeoEntityRenderer<MonsterBase> renderer, String name) {
             super(renderer);
-            texture = new ResourceLocation(HorrorMod.ID, "textures/entity/" + name + ".png");
+            texture = new ResourceLocation(HorrorMod.ID, "textures/entity/" + name + "_glowmask.png");
         }
 
         @Override

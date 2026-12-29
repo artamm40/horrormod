@@ -88,25 +88,32 @@ public class DiagShot {
         });
         add(2000, () -> shot("10flashlightmenu"));
         add(500, () -> { Minecraft.getInstance().setScreen(null); cmd("gamemode creative"); cmd("time set midnight"); });
-        String[] events = {"stalk", "window", "lure", "circle", "silence", "roof", "lights", "knock", "slam", "eyes",
-                "dark", "panic", "grave", "face", "steps", "branches", "fog", "claw", "nightmare", "scratch", "glass",
-                "watch", "cross", "fright", "sleep", "ceiling", "tunnel", "memory", "tracks", "blood", "marks",
-                "shadow", "mimic", "stare", "dash", "knocks", "blackout", "flash", "orbit", "scream", "haze",
-                "visions", "call", "heart", "freeze", "doors", "say hello", "sign", "stage 3", "ai", "hunt"};
-        int n = 0;
-        for (String e : events) {
-            add(1200, () -> cmd("horror " + e));
-            String name = "e" + (n < 10 ? "0" : "") + n++ + e.split(" ")[0];
-            add(1300, () -> shot(name));
-            add(100, () -> { Minecraft.getInstance().setScreen(null); cmd("kill @e[type=horrormod:hound]"); });
+        add(500, () -> {
+            var files = software.bernie.geckolib3.resource.GeckoLibCache.getInstance().getAnimations();
+            files.forEach((k, v) -> {
+                System.out.println("DIAGANIM " + k + " " + v.getAllAnimations().size());
+                v.getAllAnimations().forEach(x -> System.out.println("DIAGANIMNAME " + x.animationName + " " + x.animationLength));
+            });
+        });
+        add(500, () -> { cmd("kill @e[type=horrormod:hound]"); cmd("fill ~-6 ~ ~-3 ~6 ~7 ~12 minecraft:air"); cmd("clear @s");
+            cmd("tp @s ~ ~ ~ 0 0"); });
+        add(8000, () -> cmd("summon horrormod:hound ~ ~ ~4 {NoAI:1b,Rotation:[135f,0f],PersistenceRequired:1b}"));
+        add(6000, () -> shot("a0idle_night"));
+        add(500, () -> cmd("time set noon"));
+        add(3000, () -> shot("a1idle"));
+        for (String a : new String[]{"howl", "crawl", "sit", "peek_idle_right", "attack", "pounce", "window"}) {
+            add(500, () -> cmd("horror anim " + a));
+            add(1500, () -> shot("a_" + a));
         }
+        add(500, () -> cmd("kill @e[type=horrormod:hound]"));
+        add(1500, () -> shot("a_zdeath"));
         add(2000, () -> cmd("horror trap hide"));
-        add(9000, () -> shot("t1hide"));
+        add(45000, () -> shot("t1hide"));
         add(500, () -> cmd("horror trap exit"));
         add(5000, () -> cmd("horror trap light"));
-        add(9000, () -> shot("t2light"));
+        add(45000, () -> shot("t2light"));
         add(500, () -> cmd("horror trap exit"));
-        add(5000, () -> shot("t3back"));
+        add(30000, () -> shot("t3back"));
         add(1000, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 

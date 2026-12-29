@@ -17,7 +17,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libopenal1
       - run: |
           mkdir -p run
-          printf 'onboardAccessibility:false\nlang:ru_ru\nskipMultiplayerWarning:true\nrenderDistance:6\nguiScale:2\n' > run/options.txt
+          printf 'onboardAccessibility:false\nlang:ru_ru\nskipMultiplayerWarning:true\nrenderDistance:6\nguiScale:2\nchatVisibility:2\npauseOnLostFocus:false\ntutorialStep:none\n' > run/options.txt
           LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --stacktrace > client.log 2>&1 || echo "exit $?" >> client.log
       - name: publish the log
         if: always()
