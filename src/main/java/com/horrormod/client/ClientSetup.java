@@ -1,16 +1,12 @@
 package com.horrormod.client;
 
-import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
 import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
 import software.bernie.geckolib3.model.AnimatedGeoModel;
-import software.bernie.geckolib3.geo.render.built.GeoModel;
 import software.bernie.geckolib3.geo.render.built.GeoBone;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import com.mojang.math.Vector3f;
 import com.horrormod.entity.MonsterBase;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -73,44 +69,18 @@ public class ClientSetup {
         }
     }
 
-    /** Draws only the parts that shine, a second time and at full brightness. */
-    static class EyeGlow extends GeoLayerRenderer<MonsterBase> {
-        private final ResourceLocation texture;
-
-        EyeGlow(GeoEntityRenderer<MonsterBase> renderer, String name) {
-            super(renderer);
-            texture = new ResourceLocation(HorrorMod.ID, "textures/entity/" + name + ".png");
-        }
-
-        @Override
-        public void render(PoseStack pose, MultiBufferSource buffers, int light, MonsterBase entity, float limbSwing,
-                           float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
-            GeoModel model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
-            model.topLevelBones.forEach(b -> only(b, true));
-            RenderType type = RenderType.eyes(texture);
-            getRenderer().render(model, entity, partial, type, pose, buffers, buffers.getBuffer(type), 15728880,
-                    OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-            model.topLevelBones.forEach(b -> only(b, false));
-        }
-
-        private static void only(GeoBone bone, boolean hide) {
-            boolean shines = bone.getName().equals("eyes") || bone.getName().equals("heartglow");
-            bone.setHidden(hide && !shines, false);
-            bone.childBones.forEach(child -> only(child, hide && !shines));
-        }
-    }
-
     static class MonsterRenderer extends GeoEntityRenderer<MonsterBase> {
         MonsterRenderer(EntityRendererProvider.Context ctx, String name) {
             super(ctx, new MonsterModel(name));
-            addLayer(new EyeGlow(this, name)); // glowing eyes and heart
             shadowRadius = 0.6F;
         }
 
+        /** The eyes and the heart are drawn at full brightness, so they shine in the dark. */
         @Override
-        public void renderEarly(MonsterBase entity, PoseStack pose, float partial, MultiBufferSource buffers,
-                                VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
-            super.renderEarly(entity, pose, partial, buffers, buffer, light, overlay, r, g, b, a);
+        public void renderRecursively(GeoBone bone, PoseStack pose, VertexConsumer buffer, int light, int overlay,
+                                      float r, float g, float b, float a) {
+            boolean shines = bone.getName().equals("eyes") || bone.getName().equals("heartglow");
+            super.renderRecursively(bone, pose, buffer, shines ? 15728880 : light, overlay, r, g, b, a);
         }
 
         @Override
