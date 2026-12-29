@@ -44,7 +44,6 @@ public class SlowPlace extends ItemNameBlockItem {
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         if (player == null) return super.useOn(context);
-        if (com.horrormod.fear.Changeling.isProof(context.getItemInHand())) return InteractionResult.FAIL;
         BlockPlaceContext place = new BlockPlaceContext(context);
         BlockState state = getBlock().getStateForPlacement(place);
         if (!place.canPlace() || state == null || !state.canSurvive(context.getLevel(), place.getClickedPos())) {

@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="horrormod"
-version="0.57.0"
+version="0.58.0"
 displayName="When the Dying Go: Wendigo"
 description="One Wendigo stalks you, learns your habits and breaks into your home."
 [[dependencies.horrormod]]

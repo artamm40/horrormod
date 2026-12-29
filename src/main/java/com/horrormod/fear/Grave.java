@@ -140,8 +140,7 @@ public class Grave {
             long time = level.getDayTime() % 24000;
             boolean night = time >= 13500 && time < 23000;
             if (!night && !player.isSleeping()) return;
-            if (Changeling.active() || Procession.active()
-                    || MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return;
+            if (MonsterBase.all(player.server).stream().anyMatch(MonsterBase::busy)) return;
             boolean shut = filled(level, head) && filled(level, foot);
             if (player.isSleeping()) {
                 if (shut) return; // sleep in peace; the answer comes the next night
