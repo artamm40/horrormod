@@ -154,7 +154,7 @@ public class DiagShot {
             if (mc.screen instanceof WendigoMenuScreen menu) {
                 if (next == 0) { next = now + 4000; return; }
                 shot("00menu");
-                CreateWorldScreen.createFresh(menu);
+                mc.setScreen(CreateWorldScreen.createFresh(menu));
                 next = now + 5000;
                 return;
             }
