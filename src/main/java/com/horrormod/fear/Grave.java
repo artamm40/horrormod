@@ -69,8 +69,8 @@ public class Grave {
             }
             level.setBlock(post, Blocks.DARK_OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION,
                     (int) (along.getOpposite().toYRot() / 22.5F) & 15), 3);
-            write(level, post, Component.translatable("sign.horrormod.here"), Component.literal(player.getGameProfile().getName()),
-                    Component.translatable("sign.horrormod.day", level.getDayTime() / 24000 + 1), Component.empty());
+            write(level, post, com.horrormod.compat.Text.translatable("sign.horrormod.here"), com.horrormod.compat.Text.literal(player.getGameProfile().getName()),
+                    com.horrormod.compat.Text.translatable("sign.horrormod.day", level.getDayTime() / 24000 + 1), com.horrormod.compat.Text.empty());
             CompoundTag grave = new CompoundTag();
             grave.putLong("head", head.asLong());
             grave.putLong("foot", foot.asLong());
@@ -155,7 +155,7 @@ public class Grave {
             }
             if (step == 20) {
                 Direction out = Direction.fromNormal(head.getX() - foot.getX(), 0, head.getZ() - foot.getZ());
-                write(level, post, Component.translatable("sign.horrormod.not_today"), Component.literal(player.getGameProfile().getName()), Component.empty(), Component.empty());
+                write(level, post, com.horrormod.compat.Text.translatable("sign.horrormod.not_today"), com.horrormod.compat.Text.literal(player.getGameProfile().getName()), com.horrormod.compat.Text.empty(), com.horrormod.compat.Text.empty());
                 for (int i = 2; i < 9; i++) { // something walks away from it
                     BlockPos at = foot.relative(out.getOpposite(), i).above();
                     BlockState print = HorrorMod.HOOFPRINT.get().defaultBlockState()
@@ -169,7 +169,7 @@ public class Grave {
             }
         } else if (step == 2) {
             level.playSound(null, head, ModSounds.BONES.get(), SoundSource.HOSTILE, 2.0F, 0.6F);
-            write(level, post, Component.translatable("sign.horrormod.here"), Component.literal(player.getGameProfile().getName()), Component.translatable("sign.horrormod.tonight"), Component.empty());
+            write(level, post, com.horrormod.compat.Text.translatable("sign.horrormod.here"), com.horrormod.compat.Text.literal(player.getGameProfile().getName()), com.horrormod.compat.Text.translatable("sign.horrormod.tonight"), com.horrormod.compat.Text.empty());
         } else if (step == 6) {
             MonsterBase.all(player.server).forEach(MonsterBase::discard);
             MonsterBase deer = HorrorMod.HOUND.get().create(level);
@@ -199,9 +199,9 @@ public class Grave {
         CompoundTag tag = book.getOrCreateTag();
         tag.putString("title", "From the ground");
         tag.putString("author", "Forester");
-        book.setHoverName(Component.translatable("book.horrormod.grave.title").withStyle(x -> x.withItalic(false)));
+        book.setHoverName(com.horrormod.compat.Text.translatable("book.horrormod.grave.title").withStyle(x -> x.withItalic(false)));
         ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.grave.1"))));
+        pages.add(StringTag.valueOf(Component.Serializer.toJson(com.horrormod.compat.Text.translatable("book.horrormod.grave.1"))));
         tag.put("pages", pages);
         for (ItemStack stack : new ItemStack[]{new ItemStack(HorrorMod.AMULET.get()), book}) {
             ItemEntity item = new ItemEntity(level, post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5, stack,

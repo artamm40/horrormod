@@ -98,7 +98,7 @@ public class FlashlightItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
             stack.getOrCreateTag().putBoolean("Off", isOn(stack));
-            if (charge(stack) <= 0) player.displayClientMessage(Component.translatable("message.horrormod.no_batteries"), true);
+            if (charge(stack) <= 0) player.displayClientMessage(com.horrormod.compat.Text.translatable("message.horrormod.no_batteries"), true);
             level.playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS,
                     0.6F, isOn(stack) ? 1.5F : 1.1F);
         }

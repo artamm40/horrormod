@@ -114,7 +114,7 @@ public class HorrorMod {
             () -> new com.horrormod.item.ForestBookItem(true));
 
     public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS =
-            DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
+            DeferredRegister.create(ForgeRegistries.CONTAINERS, ID);
     public static final RegistryObject<net.minecraft.world.inventory.MenuType<com.horrormod.item.FlashlightMenu>>
             FLASHLIGHT_MENU = MENUS.register("flashlight", () -> net.minecraftforge.common.extensions.IForgeMenuType
                     .create((id, inventory, buf) -> new com.horrormod.item.FlashlightMenu(id, inventory, buf.readVarInt())));

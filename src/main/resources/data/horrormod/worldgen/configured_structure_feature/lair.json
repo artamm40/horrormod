@@ -1,0 +1,1 @@
+{"type": "minecraft:village", "config": {"start_pool": "horrormod:lair", "size": 1}, "biomes": "#horrormod:has_deer_structures", "adapt_noise": true, "spawn_overrides": {}}

@@ -16,9 +16,9 @@ public class WendigoMenu {
     private static boolean introduced;
 
     @SubscribeEvent
-    public static void wendigoTitle(ScreenEvent.Opening event) {
-        if (event.getNewScreen() == null || event.getNewScreen().getClass() != TitleScreen.class) return;
-        event.setNewScreen(introduced ? new WendigoMenuScreen() : new WendigoIntroScreen());
+    public static void wendigoTitle(net.minecraftforge.client.event.ScreenOpenEvent event) {
+        if (event.getScreen() == null || event.getScreen().getClass() != TitleScreen.class) return;
+        event.setScreen(introduced ? new WendigoMenuScreen() : new WendigoIntroScreen());
         introduced = true;
     }
 
@@ -29,13 +29,13 @@ public class WendigoMenu {
     }
 
     @SubscribeEvent
-    public static void wendigoBehind(ScreenEvent.Render.Pre event) {
+    public static void wendigoBehind(ScreenEvent.DrawScreenEvent.Pre event) {
         var screen = event.getScreen();
         if (ours(screen)) MenuScene.draw(new com.horrormod.compat.GuiGraphics(event.getPoseStack()), screen.width, screen.height, false);
     }
 
     @SubscribeEvent
-    public static void wendigoOverDirt(ScreenEvent.BackgroundRendered event) {
+    public static void wendigoOverDirt(ScreenEvent.BackgroundDrawnEvent event) {
         var screen = event.getScreen();
         if (ours(screen)) MenuScene.draw(new com.horrormod.compat.GuiGraphics(event.getPoseStack()), screen.width, screen.height, false);
     }
@@ -45,7 +45,7 @@ public class WendigoMenu {
      * its own widgets on top.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void wendigoNewWorld(ScreenEvent.Render.Pre event) {
+    public static void wendigoNewWorld(ScreenEvent.DrawScreenEvent.Pre event) {
         var screen = event.getScreen();
         if (!ours(screen) || !(screen instanceof CreateWorldScreen)) return;
         event.setCanceled(true);
@@ -53,13 +53,13 @@ public class WendigoMenu {
         MenuScene.draw(new com.horrormod.compat.GuiGraphics(pose), screen.width, screen.height, false);
         for (var child : screen.children()) {
             if (child instanceof Widget widget) {
-                widget.render(pose, event.getMouseX(), event.getMouseY(), event.getPartialTick());
+                widget.render(pose, event.getMouseX(), event.getMouseY(), event.getPartialTicks());
             }
         }
     }
 
     @SubscribeEvent
-    public static void wendigoLists(ScreenEvent.Init.Post event) {
+    public static void wendigoLists(ScreenEvent.InitScreenEvent.Post event) {
         if (!ours(event.getScreen())) return;
         for (var child : event.getScreen().children()) { // lists paint their own dirt: not any more
             if (child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list) {

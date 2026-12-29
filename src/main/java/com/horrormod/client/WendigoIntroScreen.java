@@ -24,7 +24,7 @@ public class WendigoIntroScreen extends Screen {
     private boolean beat, roared;
 
     public WendigoIntroScreen() {
-        super(Component.literal("When the Dying Go"));
+        super(com.horrormod.compat.Text.literal("When the Dying Go"));
     }
 
     private static ResourceLocation art(String name) {

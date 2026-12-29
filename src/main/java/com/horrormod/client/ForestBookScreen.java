@@ -38,7 +38,7 @@ public class ForestBookScreen extends Screen {
     private PageButton forward, back;
 
     public ForestBookScreen(boolean craft) {
-        super(Component.translatable(craft ? "item.horrormod.craft_book" : "item.horrormod.forest_notes"));
+        super(com.horrormod.compat.Text.translatable(craft ? "item.horrormod.craft_book" : "item.horrormod.forest_notes"));
         this.craft = craft;
         this.crafts = craft ? crafts() : List.of();
     }
@@ -145,7 +145,7 @@ public class ForestBookScreen extends Screen {
     }
 
     private void text(GuiGraphics g, String key, int x, int y) {
-        for (var line : font.split(Component.translatable(key), PAGE)) {
+        for (var line : font.split(com.horrormod.compat.Text.translatable(key), PAGE)) {
             g.drawString(font, line, x, y, 0x000000, false);
             y += 9;
         }
@@ -153,7 +153,7 @@ public class ForestBookScreen extends Screen {
 
     private ItemStack craftPage(GuiGraphics g, int left, int mouseX, int mouseY) {
         Craft c = crafts.get(page);
-        Component title = Component.translatable(c.title).withStyle(net.minecraft.ChatFormatting.BOLD);
+        Component title = com.horrormod.compat.Text.translatable(c.title).withStyle(net.minecraft.ChatFormatting.BOLD);
         g.drawString(font, title, left + 93 - font.width(title) / 2, 31, 0x4A1810, false);
         int x = left + 35, y = 44;
         g.blit(art("craft/" + c.panel), x, y, 0, 0, 116, 54, 116, 54);

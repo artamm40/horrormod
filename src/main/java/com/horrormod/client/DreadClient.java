@@ -6,8 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ComputeFovModifierEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.FOVModifierEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -31,8 +31,8 @@ public class DreadClient {
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class DreadOverlay {
         @SubscribeEvent
-        public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("dread", (gui, pose_, partialTick, width, height) -> {
+        public static void register(FMLClientSetupEvent event) {
+            net.minecraftforge.client.gui.OverlayRegistry.registerOverlayBottom("dread", (gui, pose_, partialTick, width, height) -> {
             com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
                 float k = strength();
                 if (k <= 0) return;
@@ -49,9 +49,9 @@ public class DreadClient {
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class View {
         @SubscribeEvent
-        public static void fov(ComputeFovModifierEvent event) {
+        public static void fov(FOVModifierEvent event) {
             float k = strength();
-            if (k > 0) event.setNewFovModifier(event.getNewFovModifier() * (1.0F - 0.1F * k * beat()));
+            if (k > 0) event.setNewfov(event.getNewfov() * (1.0F - 0.1F * k * beat()));
         }
     }
 }

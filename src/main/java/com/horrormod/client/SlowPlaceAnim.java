@@ -15,14 +15,14 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.IItemRenderProperties;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /** Pouring salt and setting a trap: what the hands do, and the bar under the crosshair. */
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-public class SlowPlaceAnim implements IClientItemExtensions {
+public class SlowPlaceAnim implements IItemRenderProperties {
     public static final SlowPlaceAnim INSTANCE = new SlowPlaceAnim();
 
     /** The arm reaching down, as others see it. */
@@ -67,8 +67,8 @@ public class SlowPlaceAnim implements IClientItemExtensions {
     }
 
     @SubscribeEvent
-    public static void overlay(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("slow_place", (gui, pose_, partial, width, height) -> {
+    public static void overlay(FMLClientSetupEvent event) {
+        net.minecraftforge.client.gui.OverlayRegistry.registerOverlayTop("slow_place", (gui, pose_, partial, width, height) -> {
             com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;

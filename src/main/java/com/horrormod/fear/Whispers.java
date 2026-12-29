@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -108,7 +108,7 @@ public class Whispers {
 
     @SubscribeEvent
     public static void chat(ServerChatEvent event) {
-        hear(event.getPlayer(), event.getRawText());
+        hear(event.getPlayer(), event.getMessage());
     }
 
     @SubscribeEvent
@@ -147,7 +147,7 @@ public class Whispers {
     }
 
     /** What it writes back, or null to keep silent. Sure = skip the dice (the test command). */
-    private static String answer(String said, RandomSource random, boolean sure) {
+    private static String answer(String said, Random random, boolean sure) {
         String text = said.toLowerCase(java.util.Locale.ROOT).replace('ё', 'е')
                 .replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
         if (text.isEmpty()) return null;
@@ -221,7 +221,7 @@ public class Whispers {
         List<String> lines = wrap(text);
         int first = lines.size() < 3 ? 1 : 0;
         for (int i = 0; i < lines.size() && first + i < 4; i++) {
-            sign.setMessage(first + i, Component.literal(lines.get(i)));
+            sign.setMessage(first + i, com.horrormod.compat.Text.literal(lines.get(i)));
         }
         sign.setChanged();
         level.sendBlockUpdated(at, sign.getBlockState(), sign.getBlockState(), 3);
@@ -257,7 +257,7 @@ public class Whispers {
     /** A free bit of ground a few steps from the player, behind their back if there is one. */
     private static BlockPos spot(ServerPlayer player) {
         ServerLevel level = player.getLevel();
-        RandomSource random = player.getRandom();
+        Random random = player.getRandom();
         Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
         for (int attempt = 0; attempt < 200; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2, far = 3 + random.nextDouble() * 5;

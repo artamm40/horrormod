@@ -29,7 +29,7 @@ public record OpenFlashlight(int slot) {
                     || !(player.getInventory().getItem(s.slot).getItem() instanceof FlashlightItem)) return;
             NetworkHooks.openScreen(player, new SimpleMenuProvider(
                     (id, inventory, p) -> new FlashlightMenu(id, inventory, s.slot),
-                    Component.translatable("item.horrormod.flashlight")), buf -> buf.writeVarInt(s.slot));
+                    com.horrormod.compat.Text.translatable("item.horrormod.flashlight")), buf -> buf.writeVarInt(s.slot));
         });
         context.get().setPacketHandled(true);
     }

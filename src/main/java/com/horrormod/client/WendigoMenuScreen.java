@@ -43,7 +43,7 @@ public class WendigoMenuScreen extends Screen {
     }
 
     public WendigoMenuScreen() {
-        super(Component.literal("Wendigo"));
+        super(com.horrormod.compat.Text.literal("Wendigo"));
     }
 
     private int logoWidth() {
@@ -73,7 +73,7 @@ public class WendigoMenuScreen extends Screen {
 
     private Button add(int y, int order, String key, Runnable action) {
         int w = 170;
-        return addRenderableWidget(new Word((width - w) / 2, y, w, order, Component.translatable(key), action));
+        return addRenderableWidget(new Word((width - w) / 2, y, w, order, com.horrormod.compat.Text.translatable(key), action));
     }
 
     @Override

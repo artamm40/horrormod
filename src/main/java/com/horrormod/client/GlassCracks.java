@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -38,15 +37,15 @@ public class GlassCracks {
     }
 
     @SubscribeEvent
-    public static void drawCracks(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || CRACKS.isEmpty()) return;
+    public static void drawCracks(net.minecraftforge.client.event.RenderLevelLastEvent event) {
+        if (CRACKS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             CRACKS.clear();
             return;
         }
         long now = System.currentTimeMillis();
-        Vec3 camera = event.getCamera().getPosition();
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         CRACKS.entrySet().removeIf(e -> e.getValue().until() < now);
         for (var entry : CRACKS.entrySet()) {

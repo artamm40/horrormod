@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -110,7 +110,7 @@ public class Torches {
             level.setBlock(pos, state.setValue(LIT, true), 3);
             level.scheduleTick(pos, state.getBlock(), STAGE_TICKS);
         } else {
-            player.displayClientMessage(Component.translatable("message.horrormod.torch",
+            player.displayClientMessage(com.horrormod.compat.Text.translatable("message.horrormod.torch",
                     (BURNT - burn) * 100 / BURNT), true); // a snuffed one needs flint
             return InteractionResult.SUCCESS;
         }

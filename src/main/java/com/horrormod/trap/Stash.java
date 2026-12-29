@@ -76,7 +76,7 @@ final class Stash {
         for (int i = 0; i < 2; i++) {
             level.setBlock(spots[i], Blocks.CHEST.defaultBlockState(), 3);
             if (!(level.getBlockEntity(spots[i]) instanceof ChestBlockEntity chest)) return;
-            chest.setCustomName(Component.translatable("stash.horrormod.chest", player.getGameProfile().getName()));
+            chest.setCustomName(com.horrormod.compat.Text.translatable("stash.horrormod.chest", player.getGameProfile().getName()));
             chests[i] = chest;
         }
         Inventory inventory = player.getInventory();
@@ -102,15 +102,15 @@ final class Stash {
         if (where.isEmpty()) return;
         player.getPersistentData().remove(TAG);
         String spot = "X " + where.getInt("x") + ", Y " + where.getInt("y") + ", Z " + where.getInt("z");
-        player.sendSystemMessage(Component.translatable("stash.horrormod.message", spot));
+        player.sendMessage(com.horrormod.compat.Text.translatable("stash.horrormod.message", spot), net.minecraft.Util.NIL_UUID);
 
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         CompoundTag tag = book.getOrCreateTag();
         tag.putString("title", "Where your things are");
         tag.putString("author", "Forester");
-        book.setHoverName(Component.translatable("book.horrormod.stash.title").withStyle(x -> x.withItalic(false)));
+        book.setHoverName(com.horrormod.compat.Text.translatable("book.horrormod.stash.title").withStyle(x -> x.withItalic(false)));
         ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.stash.page", spot))));
+        pages.add(StringTag.valueOf(Component.Serializer.toJson(com.horrormod.compat.Text.translatable("book.horrormod.stash.page", spot))));
         tag.put("pages", pages);
 
         BlockPos bed = player.getRespawnPosition();

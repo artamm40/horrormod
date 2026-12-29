@@ -6,7 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -15,8 +15,8 @@ import net.minecraftforge.fml.common.Mod;
 public class FlashlightHud {
     private static final ResourceLocation SHEET = new ResourceLocation(HorrorMod.ID, "textures/gui/flashlight_hud.png");
     @SubscribeEvent
-    public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("light_around", (gui, pose_, partialTick, width, height) -> {
+    public static void register(FMLClientSetupEvent event) {
+        net.minecraftforge.client.gui.OverlayRegistry.registerOverlayTop("light_around", (gui, pose_, partialTick, width, height) -> {
             com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;

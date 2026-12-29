@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -21,7 +21,7 @@ public class ForestCalls {
         ServerLevel level = player.getLevel();
         var biome = level.getBiome(player.blockPosition());
         if (!biome.is(BiomeTags.IS_FOREST) && !biome.is(BiomeTags.IS_TAIGA)) return;
-        RandomSource random = player.getRandom();
+        Random random = player.getRandom();
         boolean night = level.isNight();
         if (random.nextInt(night ? 8 : 24) != 0) return; // about every 80 s at night, 4 min by day
 

@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -129,7 +129,7 @@ public class BearTrapBlock extends HorizontalDirectionalBlock {
 
     /** Let go half way and the jaws close again. */
     @Override
-    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) {
         if (state.getValue(ARMED)) return;
         for (Pry pry : server.values()) {
             if (pry.pos().equals(pos) && level.getGameTime() - pry.at() <= 8) {

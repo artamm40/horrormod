@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -67,19 +67,19 @@ public class WardTotemBlock extends HorizontalDirectionalBlock {
                 if (fuel == 0) level.scheduleTick(pos, this, 1200);
                 level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.6F, 1.3F);
                 if (!player.getAbilities().instabuild) held.shrink(1);
-                player.displayClientMessage(Component.translatable("message.horrormod.ward_left", fuel + 1), true);
+                player.displayClientMessage(com.horrormod.compat.Text.translatable("message.horrormod.ward_left", fuel + 1), true);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!level.isClientSide) {
-            player.displayClientMessage(fuel == 0 ? Component.translatable("message.horrormod.ward_cold")
-                    : Component.translatable("message.horrormod.ward_left", fuel), true);
+            player.displayClientMessage(fuel == 0 ? com.horrormod.compat.Text.translatable("message.horrormod.ward_cold")
+                    : com.horrormod.compat.Text.translatable("message.horrormod.ward_left", fuel), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
-    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, Random random) {
         int fuel = state.getValue(FUEL);
         if (fuel == 0) return;
         level.setBlock(pos, state.setValue(FUEL, fuel - 1), 3);
@@ -88,7 +88,7 @@ public class WardTotemBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+    public void animateTick(BlockState state, Level level, BlockPos pos, Random random) {
         if (state.getValue(FUEL) > 0 && random.nextInt(3) == 0) {
             level.addParticle(ParticleTypes.SMOKE, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 0, 0.02, 0);
         }

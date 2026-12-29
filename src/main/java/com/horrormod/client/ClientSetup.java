@@ -35,9 +35,9 @@ public class ClientSetup {
 
     /** The game's own book, turned to our colours: green for the notes, dried blood for the craft book. */
     @SubscribeEvent
-    public static void bookColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? 0x88A468 : -1, HorrorMod.FOREST_NOTES.get());
-        event.register((stack, layer) -> layer == 0 ? 0xC07058 : -1, HorrorMod.CRAFT_BOOK.get());
+    public static void bookColours(net.minecraftforge.client.event.ColorHandlerEvent.Item event) {
+        event.getItemColors().register((stack, layer) -> layer == 0 ? 0x88A468 : -1, HorrorMod.FOREST_NOTES.get());
+        event.getItemColors().register((stack, layer) -> layer == 0 ? 0xC07058 : -1, HorrorMod.CRAFT_BOOK.get());
     }
 
     private static final float SIZE = 0.5F;
@@ -54,17 +54,17 @@ public class ClientSetup {
         }
 
         @Override
-        public ResourceLocation getModelResource(MonsterBase e) {
+        public ResourceLocation getModelLocation(MonsterBase e) {
             return path("geo/" + name + ".geo.json");
         }
 
         @Override
-        public ResourceLocation getTextureResource(MonsterBase e) {
+        public ResourceLocation getTextureLocation(MonsterBase e) {
             return path("textures/entity/" + name + ".png");
         }
 
         @Override
-        public ResourceLocation getAnimationResource(MonsterBase e) {
+        public ResourceLocation getAnimationFileLocation(MonsterBase e) {
             return path("animations/" + name + ".animation.json");
         }
     }

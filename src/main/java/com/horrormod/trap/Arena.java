@@ -3,7 +3,7 @@ package com.horrormod.trap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
@@ -22,11 +22,11 @@ class Arena {
 
     private final ServerLevel level;
     private final BlockPos start;
-    private final RandomSource random;
+    private final Random random;
     private final long seed;
     private final boolean path; // the path is level from side to side
 
-    private Arena(ServerLevel level, BlockPos start, RandomSource random, boolean path) {
+    private Arena(ServerLevel level, BlockPos start, Random random, boolean path) {
         this.level = level;
         this.start = start;
         this.random = random;
@@ -55,7 +55,7 @@ class Arena {
      * The place for this game. It is built the first time only and then used again: building a new
      * one every time made the world slower and bigger with every game.
      */
-    static Arena of(ServerLevel level, int game, int length, RandomSource random) {
+    static Arena of(ServerLevel level, int game, int length, Random random) {
         BlockPos start = new BlockPos(game * 3000, FLOOR, 0);
         Arena arena = new Arena(level, start, random, game == Trap.LIGHT_GAME);
         Built built = level.getDataStorage().computeIfAbsent(Built::load, Built::new, "horrormod_arenas");

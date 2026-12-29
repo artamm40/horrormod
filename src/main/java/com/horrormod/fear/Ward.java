@@ -111,7 +111,7 @@ public class Ward {
             event.setCanceled(true);
             player.getCooldowns().addCooldown(HorrorMod.AMULET.get(), 6000); // a second one waits five minutes
             amulet.shrink(1);
-            player.displayClientMessage(Component.translatable("message.horrormod.amulet"), true);
+            player.displayClientMessage(com.horrormod.compat.Text.translatable("message.horrormod.amulet"), true);
             level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.6F, 0.6F);
             wendigo.shatter();
         }

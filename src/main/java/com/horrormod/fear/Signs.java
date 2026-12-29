@@ -8,7 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,7 +21,7 @@ public class Signs {
     public static boolean place(ServerPlayer player, boolean forceView) {
         ServerLevel level = player.getLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
-        RandomSource random = player.getRandom();
+        Random random = player.getRandom();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         for (int attempt = 0; attempt < 600; attempt++) {
             BlockPos p = player.blockPosition().offset(random.nextInt(49) - 24, random.nextInt(9) - 4,
@@ -44,7 +44,7 @@ public class Signs {
     }
 
     /** Nails a carcass to the side of the trunk that faces the player. */
-    private static void nail(ServerLevel level, BlockPos trunk, ServerPlayer player, RandomSource random) {
+    private static void nail(ServerLevel level, BlockPos trunk, ServerPlayer player, Random random) {
         Direction side = Direction.getNearest(player.getX() - trunk.getX() - 0.5, 0,
                 player.getZ() - trunk.getZ() - 0.5);
         BlockPos spot = trunk.relative(side);

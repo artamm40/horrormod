@@ -4,7 +4,7 @@ import com.horrormod.HorrorMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,7 +18,7 @@ public class FogClient {
     }
 
     @SubscribeEvent
-    public static void distance(ViewportEvent.RenderFog event) {
+    public static void distance(EntityViewRenderEvent.RenderFogEvent event) {
         if (!active()) return;
         event.setNearPlaneDistance(1.0F);
         event.setFarPlaneDistance(16.0F);
@@ -26,7 +26,7 @@ public class FogClient {
     }
 
     @SubscribeEvent
-    public static void color(ViewportEvent.ComputeFogColor event) {
+    public static void color(EntityViewRenderEvent.FogColors event) {
         if (!active()) return;
         event.setRed(0.22F);
         event.setGreen(0.23F);

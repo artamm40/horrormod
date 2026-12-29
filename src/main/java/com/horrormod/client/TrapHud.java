@@ -8,7 +8,7 @@ import net.minecraft.client.gui.Font;
 import com.horrormod.compat.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -35,8 +35,8 @@ public class TrapHud {
     }
 
     @SubscribeEvent
-    public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("trap", (gui, pose_, partialTick, width, height) -> {
+    public static void register(FMLClientSetupEvent event) {
+        net.minecraftforge.client.gui.OverlayRegistry.registerOverlayTop("trap", (gui, pose_, partialTick, width, height) -> {
             com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             // the server stops talking when the game is over
             if (state.phase() == TrapState.NONE || System.currentTimeMillis() - heard > 3000) return;
@@ -46,7 +46,7 @@ public class TrapHud {
                 graphics.fill(0, 0, width, height, 0xFF000000); // the blink
             } else if (state.phase() == TrapState.FIRE) {
                 graphics.blit(FIRE, centre - 24, 6, 48, 48, 0.0F, 0.0F, 32, 32, 32, 32);
-                big(graphics, font, Component.translatable("trap.horrormod.find_fire").getString(), centre, 58, 1.25F, 0xFFFFA040);
+                big(graphics, font, com.horrormod.compat.Text.translatable("trap.horrormod.find_fire").getString(), centre, 58, 1.25F, 0xFFFFA040);
             } else if (state.phase() == TrapState.HIDE || state.phase() == TrapState.SEEK) {
                 big(graphics, font, "Hide", centre, 8, 2.5F, 0xFFD02020);
                 int s = state.seconds();

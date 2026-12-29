@@ -24,10 +24,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -117,11 +117,11 @@ public class Trap {
         player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.7F);
         session = s;
         if (game == HIDE_GAME) {
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Hide")));
+            player.connection.send(new ClientboundSetTitleTextPacket(com.horrormod.compat.Text.literal("Hide")));
         } else if (game == LIGHT_GAME) {
             spawnAtEnd(level, s);
         } else {
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("trap.horrormod.blink")));
+            player.connection.send(new ClientboundSetTitleTextPacket(com.horrormod.compat.Text.translatable("trap.horrormod.blink")));
         }
         return true;
     }
@@ -239,7 +239,7 @@ public class Trap {
             deer.playSound(ModSounds.ROAR.get(), 3.0F, 0.9F);
         }
         if (left <= 0) {
-            finish(player, Component.translatable("trap.horrormod.survived"));
+            finish(player, com.horrormod.compat.Text.translatable("trap.horrormod.survived"));
             return;
         }
         MonsterBase deer = s.deer;
@@ -282,7 +282,7 @@ public class Trap {
             s.anchor = null;
         }
         if (player.getZ() >= s.start.getZ() + PATH - 2) {
-            finish(player, Component.translatable("trap.horrormod.reached"));
+            finish(player, com.horrormod.compat.Text.translatable("trap.horrormod.reached"));
             return;
         }
         if (--s.phaseLeft <= 0) {
@@ -326,7 +326,7 @@ public class Trap {
         }
         Vec3 fire = Vec3.atBottomCenterOf(s.fire);
         if (player.position().subtract(fire).horizontalDistance() < 3.5) {
-            finish(player, Component.translatable("trap.horrormod.fire"));
+            finish(player, com.horrormod.compat.Text.translatable("trap.horrormod.fire"));
             return;
         }
         if (s.ticks % 40 == 1) { // heard from far off
@@ -454,7 +454,7 @@ public class Trap {
 
     /** Nothing else lives there. */
     @SubscribeEvent
-    public static void join(EntityJoinLevelEvent event) {
+    public static void join(EntityJoinWorldEvent event) {
         if (event.getLevel().dimension() == DIMENSION && event.getEntity() instanceof Mob
                 && !(event.getEntity() instanceof MonsterBase)) {
             event.setCanceled(true);

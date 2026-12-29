@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Pose;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,8 +21,8 @@ public class CrawlKey {
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static class Register {
         @SubscribeEvent
-        public static void keys(RegisterKeyMappingsEvent event) {
-            event.register(KEY);
+        public static void keys(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+            net.minecraftforge.client.ClientRegistry.registerKeyBinding(KEY);
         }
     }
 

@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class FlashlightOpen {
     @SubscribeEvent
-    public static void click(ScreenEvent.MouseButtonPressed.Pre event) {
+    public static void click(ScreenEvent.MouseClickedEvent.Pre event) {
         if (event.getButton() != 1 || !Screen.hasShiftDown()) return;
         Slot slot;
         if (event.getScreen() instanceof InventoryScreen screen) slot = screen.getSlotUnderMouse();

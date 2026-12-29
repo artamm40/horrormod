@@ -84,7 +84,7 @@ public class Learn {
     }
 
     private static void tell(ServerPlayer player, String text) {
-        player.displayClientMessage(Component.translatable(text), true);
+        player.displayClientMessage(com.horrormod.compat.Text.translatable(text), true);
     }
 
     public static void forget(ServerPlayer player) {
@@ -96,18 +96,18 @@ public class Learn {
     }
 
     public static Component describe(ServerPlayer player) {
-        if (met(player) == 0) return Component.translatable("learn.horrormod.nothing");
-        var out = Component.translatable("learn.horrormod.header");
-        out.append(Component.translatable("learn.horrormod.score", met(player), escapes(player),
+        if (met(player) == 0) return com.horrormod.compat.Text.translatable("learn.horrormod.nothing");
+        var out = com.horrormod.compat.Text.translatable("learn.horrormod.header");
+        out.append(com.horrormod.compat.Text.translatable("learn.horrormod.score", met(player), escapes(player),
                 Fear.data(player).getInt("kills")));
         for (Tactic t : Tactic.values()) {
             int n = level(player, t);
-            if (n > 0) out.append(Component.translatable("learn.horrormod.line", Component.translatable(t.you()), n,
-                    MAX_LEVEL, Component.translatable(t.it())));
+            if (n > 0) out.append(com.horrormod.compat.Text.translatable("learn.horrormod.line", com.horrormod.compat.Text.translatable(t.you()), n,
+                    MAX_LEVEL, com.horrormod.compat.Text.translatable(t.it())));
         }
         for (long at : places(player)) {
             BlockPos p = BlockPos.of(at);
-            out.append(Component.translatable("learn.horrormod.hideout", p.getX(), p.getY(), p.getZ()));
+            out.append(com.horrormod.compat.Text.translatable("learn.horrormod.hideout", p.getX(), p.getY(), p.getZ()));
         }
         return out;
     }

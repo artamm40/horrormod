@@ -177,7 +177,7 @@ public class HorrorCommands {
                 .then(literal("stage")
                         .executes(c -> {
                             int stage = Fear.stage(c.getSource().getPlayerOrException());
-                            c.getSource().sendSuccess(Component.translatable("command.horrormod.stage", stage), false);
+                            c.getSource().sendSuccess(com.horrormod.compat.Text.translatable("command.horrormod.stage", stage), false);
                             return 1;
                         })
                         .then(argument("n", IntegerArgumentType.integer(0, Fear.MAX)).executes(c -> {
@@ -227,7 +227,7 @@ public class HorrorCommands {
     }
 
     private static int fail(CommandSourceStack source, String text) {
-        source.sendFailure(Component.translatable(text));
+        source.sendFailure(com.horrormod.compat.Text.translatable(text));
         return 0;
     }
 

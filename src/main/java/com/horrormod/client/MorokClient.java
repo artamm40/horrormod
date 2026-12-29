@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL11;
@@ -37,8 +37,8 @@ public class MorokClient {
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static class Overlay {
         @SubscribeEvent
-        public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("morok", (gui, pose_, partialTick, width, height) -> {
+        public static void register(FMLClientSetupEvent event) {
+            net.minecraftforge.client.gui.OverlayRegistry.registerOverlayBottom("morok", (gui, pose_, partialTick, width, height) -> {
             com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
                 float k = strength();
                 if (k <= 0) return;
@@ -86,7 +86,7 @@ public class MorokClient {
     @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class Fog {
         @SubscribeEvent
-        public static void distance(ViewportEvent.RenderFog event) {
+        public static void distance(EntityViewRenderEvent.RenderFogEvent event) {
             if (strength() <= 0) return;
             event.setNearPlaneDistance(2.0F);
             event.setFarPlaneDistance(7.0F);
@@ -94,7 +94,7 @@ public class MorokClient {
         }
 
         @SubscribeEvent
-        public static void color(ViewportEvent.ComputeFogColor event) {
+        public static void color(EntityViewRenderEvent.FogColors event) {
             if (strength() <= 0) return;
             event.setRed(0.01F);
             event.setGreen(0.0F);
