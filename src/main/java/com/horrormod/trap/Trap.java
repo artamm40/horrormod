@@ -114,7 +114,7 @@ public class Trap {
         player.teleportTo(level, s.start.getX() + 0.5,
                 s.arena.ground(s.start.getX(), s.start.getZ()), s.start.getZ() + 0.5,
                 game == LIGHT_GAME ? 0 : player.getRandom().nextInt(360), 0); // the path leads towards +Z
-        player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.7F);
+        player.playNotifySound(SoundEvents.NOTE_BLOCK_BASEDRUM, SoundSource.HOSTILE, 2.0F, 0.7F);
         session = s;
         if (game == HIDE_GAME) {
             player.connection.send(new ClientboundSetTitleTextPacket(com.horrormod.compat.Text.literal("Hide")));
@@ -349,7 +349,7 @@ public class Trap {
         MonsterBase deer = s.deer;
 
         if (--s.blinkIn == 20) { // a warning just before the eyes close
-            player.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 1.0F);
+            player.playNotifySound(SoundEvents.NOTE_BLOCK_BASEDRUM, SoundSource.HOSTILE, 2.0F, 1.0F);
         }
         if (s.blinkIn <= 0) {
             s.blinkIn = 160 + player.getRandom().nextInt(80);
@@ -455,7 +455,7 @@ public class Trap {
     /** Nothing else lives there. */
     @SubscribeEvent
     public static void join(EntityJoinWorldEvent event) {
-        if (event.getLevel().dimension() == DIMENSION && event.getEntity() instanceof Mob
+        if (event.getWorld().dimension() == DIMENSION && event.getEntity() instanceof Mob
                 && !(event.getEntity() instanceof MonsterBase)) {
             event.setCanceled(true);
         }

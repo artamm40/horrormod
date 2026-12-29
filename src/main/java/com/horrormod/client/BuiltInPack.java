@@ -2,7 +2,7 @@ package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
 import net.minecraft.server.packs.PackType;
-import net.minecraftforge.resource.PathPackResources;
+import net.minecraftforge.resource.PathResourcePack;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,7 +21,7 @@ public class BuiltInPack {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
         Path root = ModList.get().getModFileById(HorrorMod.ID).getFile().findResource("resourcepacks", "leather");
         event.addRepositorySource((consumer, constructor) -> {
-            Pack pack = Pack.create("horrormod_leather", true, () -> new PathPackResources("horrormod_leather", root),
+            Pack pack = Pack.create("horrormod_leather", true, () -> new PathResourcePack("horrormod_leather", root),
                     constructor, Pack.Position.TOP, PackSource.BUILT_IN);
             if (pack != null) consumer.accept(pack);
         });

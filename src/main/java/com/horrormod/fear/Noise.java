@@ -63,7 +63,7 @@ public class Noise {
     @SubscribeEvent
     public static void used(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        BlockState state = event.getLevel().getBlockState(event.getPos());
+        BlockState state = event.getWorld().getBlockState(event.getPos());
         if (state.is(BlockTags.DOORS) || state.is(BlockTags.TRAPDOORS) || state.is(BlockTags.FENCE_GATES)
                 || state.hasBlockEntity()) make(player, 3);
     }

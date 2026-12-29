@@ -12,7 +12,7 @@ import net.minecraftforge.fml.common.Mod;
 public class OnlyOne {
     @SubscribeEvent
     public static void join(EntityJoinWorldEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof MonsterBase arriving)) return;
+        if (!(event.getWorld() instanceof ServerLevel level) || !(event.getEntity() instanceof MonsterBase arriving)) return;
         if (MonsterBase.all(level.getServer()).stream().anyMatch(other -> other != arriving)) event.setCanceled(true);
     }
 }

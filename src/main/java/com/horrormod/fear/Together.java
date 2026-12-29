@@ -32,7 +32,7 @@ public final class Together {
         long seed = player.getRandom().nextLong();
         for (ServerPlayer p : near(player)) {
             float loud = (float) Math.max(volume, Math.sqrt(p.distanceToSqr(x, y, z)) / 12);
-            p.connection.send(new ClientboundSoundPacket(sound, SoundSource.HOSTILE, x, y, z, loud, pitch, seed));
+            p.connection.send(new ClientboundSoundPacket(sound, SoundSource.HOSTILE, x, y, z, loud, pitch));
         }
     }
 

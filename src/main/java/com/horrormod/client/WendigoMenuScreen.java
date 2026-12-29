@@ -160,7 +160,7 @@ public class WendigoMenuScreen extends Screen {
         @Override
         public void playDownSound(SoundManager sounds) {
             sounds.play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7F, 0.7F));
-            sounds.play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_HEARTBEAT, 1.0F, 1.0F));
+            sounds.play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BASEDRUM, 1.0F, 1.0F));
         }
 
         @Override

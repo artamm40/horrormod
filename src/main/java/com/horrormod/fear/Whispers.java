@@ -113,10 +113,10 @@ public class Whispers {
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+        if (event.phase != TickEvent.Phase.END || net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getTickCount() % 20 != 0) return;
+        for (ServerPlayer player : net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayers()) {
             Pending next = pending.get(player.getUUID());
-            if (next != null && event.getServer().getTickCount() >= next.due()) {
+            if (next != null && net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer().getTickCount() >= next.due()) {
                 pending.remove(player.getUUID());
                 write(player, next.text(), false);
             }
@@ -225,7 +225,7 @@ public class Whispers {
         }
         sign.setChanged();
         level.sendBlockUpdated(at, sign.getBlockState(), sign.getBlockState(), 3);
-        sign.getPersistentData().putBoolean("horrorWhisper", true);
+        sign.getTileData().putBoolean("horrorWhisper", true);
         level.playSound(null, at, ModSounds.STEP.get(), SoundSource.HOSTILE, 0.7F, 0.7F);
 
         Log log = log(level);
@@ -302,7 +302,7 @@ public class Whispers {
             for (int i = 0; i < extra; i++) {
                 BlockPos old = BlockPos.of(all[i]);
                 if (level.isLoaded(old) && level.getBlockEntity(old) instanceof SignBlockEntity sign
-                        && sign.getPersistentData().getBoolean("horrorWhisper")) level.removeBlock(old, false);
+                        && sign.getTileData().getBoolean("horrorWhisper")) level.removeBlock(old, false);
             }
             places = java.util.Arrays.copyOfRange(all, extra, all.length);
             setDirty();

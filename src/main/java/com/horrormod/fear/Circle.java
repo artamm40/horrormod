@@ -63,7 +63,7 @@ public class Circle {
                     3.0F, 1.0F - i * 0.03F);
         }
         if (ring.ticks == CHARGE - 30) {
-            level.playSound(null, player.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, 2.0F, 0.8F);
+            level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM, SoundSource.HOSTILE, 2.0F, 0.8F);
         }
         if (ring.ticks >= CHARGE) {
             if (HorrorCommands.strike(player) || ring.ticks > CHARGE + 100) RINGS.remove(player.getUUID());

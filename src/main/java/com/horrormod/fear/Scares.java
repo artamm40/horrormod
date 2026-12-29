@@ -127,7 +127,7 @@ public class Scares {
     /** The dark closes in and the heart beats faster and faster. */
     public static boolean dark(ServerPlayer player) {
         if (!begin(player, Kind.DARK)) return false;
-        Together.effect(player, new MobEffectInstance(MobEffects.DARKNESS, 320, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(MobEffects.BLINDNESS, 320, 0, false, false, true));
         return true;
     }
 
@@ -142,7 +142,7 @@ public class Scares {
     }
 
     private static void heart(ServerPlayer player, float volume) {
-        sound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_HEARTBEAT, volume, 1.0F);
+        sound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.NOTE_BLOCK_BASEDRUM, volume, 1.0F);
     }
 
     private static boolean tickKnock(ServerPlayer player, Scene scene) {
@@ -212,7 +212,7 @@ public class Scares {
         int gap = Math.max(8, 30 - scene.ticks / 12);
         if (scene.ticks % gap == 0) heart(player, 1.5F);
         if (scene.ticks < 300) return false;
-        Together.clear(player, MobEffects.DARKNESS);
+        Together.clear(player, MobEffects.BLINDNESS);
         HorrorCommands.strike(player);
         return true;
     }
@@ -261,7 +261,7 @@ public class Scares {
     public static boolean nightmare(ServerPlayer player) {
         if (!begin(player, Kind.NIGHTMARE)) return false;
         if (player.isSleeping()) player.stopSleepInBed(true, true);
-        Together.effect(player, new MobEffectInstance(MobEffects.DARKNESS, 120, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(MobEffects.BLINDNESS, 120, 0, false, false, true));
         return true;
     }
 
@@ -465,7 +465,7 @@ public class Scares {
             heart(player, 1.5F);
             return true;
         }
-        if (scene.ticks % 35 == 5) sound(player, x, player.getEyeY(), z, SoundEvents.WARDEN_SNIFF, 0.8F, 0.6F);
+        if (scene.ticks % 35 == 5) sound(player, x, player.getEyeY(), z, SoundEvents.FOX_SNIFF, 0.8F, 0.6F);
         return scene.ticks > 200;
     }
 

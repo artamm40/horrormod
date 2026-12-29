@@ -130,7 +130,7 @@ public class Torches {
     @SubscribeEvent
     public static void placed(BlockEvent.EntityPlaceEvent event) {
         BlockState state = event.getPlacedBlock();
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        if (!(event.getWorld() instanceof ServerLevel level)) return;
         BlockState ours;
         if (state.is(Blocks.TORCH)) ours = HorrorMod.TORCH.get().defaultBlockState();
         else if (state.is(Blocks.WALL_TORCH)) ours = HorrorMod.WALL_TORCH.get().defaultBlockState()

@@ -58,7 +58,7 @@ public class WendigoIntroScreen extends Screen {
         }
         if (t > 3.6F && !beat) {
             beat = true;
-            sound(SoundEvents.WARDEN_HEARTBEAT, 0.8F, 1.0F);
+            sound(SoundEvents.NOTE_BLOCK_BASEDRUM, 0.8F, 1.0F);
         }
         if (t > 6.6F && !roared) {
             roared = true;

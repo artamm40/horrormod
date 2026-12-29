@@ -300,7 +300,7 @@ public class MonsterBase extends Monster implements IAnimatable {
         if (fright == 30) { // as the skull comes forward
             playSound(ModSounds.ROAR.get(), 3.0F, 0.85F);
             playSound(ModSounds.SCREAMER.get(), 1.6F, 1.0F);
-            com.horrormod.fear.Together.effect(victim, new MobEffectInstance(MobEffects.DARKNESS, 60, 0, false, false, false));
+            com.horrormod.fear.Together.effect(victim, new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, false));
         }
         if (fright++ > 64) shatter();
     }
@@ -1013,7 +1013,7 @@ public class MonsterBase extends Monster implements IAnimatable {
             level.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1.2, p.getZ(),
                     35, 1.2, 1.0, 1.2, 0.01); // few: particles near the camera are costly
         }
-        level.playSound(null, witness.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2.0F, 0.8F);
+        level.playSound(null, witness.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM, getSoundSource(), 2.0F, 0.8F);
         windup = 80;
         play("howl", 80);
         playSound(ModSounds.ROAR.get(), 2.5F, 0.9F);

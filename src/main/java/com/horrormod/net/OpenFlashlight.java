@@ -27,7 +27,7 @@ public record OpenFlashlight(int slot) {
             if (player == null || player.isSpectator() || s.slot < 0
                     || s.slot >= player.getInventory().getContainerSize()
                     || !(player.getInventory().getItem(s.slot).getItem() instanceof FlashlightItem)) return;
-            NetworkHooks.openScreen(player, new SimpleMenuProvider(
+            NetworkHooks.openGui(player, new SimpleMenuProvider(
                     (id, inventory, p) -> new FlashlightMenu(id, inventory, s.slot),
                     com.horrormod.compat.Text.translatable("item.horrormod.flashlight")), buf -> buf.writeVarInt(s.slot));
         });
