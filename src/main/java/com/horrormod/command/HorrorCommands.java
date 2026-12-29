@@ -117,7 +117,7 @@ public class HorrorCommands {
                         ? 1 : fail(c.getSource(), "command.horrormod.fail.wall")))
                 .then(literal("memory").executes(c -> {
                     Component text = com.horrormod.fear.Learn.describe(c.getSource().getPlayerOrException());
-                    c.getSource().sendSuccess(() -> text, false);
+                    c.getSource().sendSuccess(text, false);
                     return 1;
                 }).then(literal("clear").executes(c -> {
                     com.horrormod.fear.Learn.forget(c.getSource().getPlayerOrException());
@@ -177,7 +177,7 @@ public class HorrorCommands {
                 .then(literal("stage")
                         .executes(c -> {
                             int stage = Fear.stage(c.getSource().getPlayerOrException());
-                            c.getSource().sendSuccess(() -> Component.translatable("command.horrormod.stage", stage), false);
+                            c.getSource().sendSuccess(Component.translatable("command.horrormod.stage", stage), false);
                             return 1;
                         })
                         .then(argument("n", IntegerArgumentType.integer(0, Fear.MAX)).executes(c -> {

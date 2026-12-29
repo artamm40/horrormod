@@ -611,7 +611,7 @@ public class MonsterBase extends Monster implements IAnimatable {
     }
 
     private void tickShatter() {
-        ServerLevel level = (ServerLevel) level;
+        ServerLevel level = (ServerLevel) this.level;
         shatterTicks++;
         if (shatterTicks % 10 == 3) playSound(ModSounds.BONES.get(), 3.0F, 0.9F + random.nextFloat() * 0.2F);
         if (shatterTicks % 5 == 3 && shatterTicks < 30) { // in step with the snaps of the animation
@@ -772,7 +772,7 @@ public class MonsterBase extends Monster implements IAnimatable {
 
     /** Four blows on the glass, then over the sill and inside; only then the chase. */
     private void tickBreakIn() {
-        ServerLevel level = (ServerLevel) level;
+        ServerLevel level = (ServerLevel) this.level;
         BlockPos glass = new BlockPos(pane);
         int k = breakIn++;
         float yaw = (float) Math.toDegrees(Math.atan2(inward.z, inward.x)) - 90;
@@ -1005,7 +1005,7 @@ public class MonsterBase extends Monster implements IAnimatable {
 
     /** Noticed: Morok for 5 seconds on everyone nearby, it rises with a roar and then gives chase. */
     private void noticed(ServerPlayer witness) {
-        ServerLevel level = (ServerLevel) level;
+        ServerLevel level = (ServerLevel) this.level;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             if (p != witness && p != victim && distanceTo(p) > 48) continue;
@@ -1724,7 +1724,7 @@ public class MonsterBase extends Monster implements IAnimatable {
             if (gaveUp()) return;
         }
         if (prey != null && tickCount % 20 == 0) { // it snuffs the torches it gets close to
-            ServerLevel level = (ServerLevel) level;
+            ServerLevel level = (ServerLevel) this.level;
             BlockPos torch = Torches.find(level, blockPosition(), 6, 3, false);
             if (torch != null) Torches.snuff(level, torch);
         }

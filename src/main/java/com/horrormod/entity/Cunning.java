@@ -58,7 +58,7 @@ class Cunning {
         return digging != null;
     }
 
-    private Level level() {
+    private Level world() {
         return it.level;
     }
 
@@ -66,13 +66,13 @@ class Cunning {
 
     /** Salt or a ward post between it and the prey: walks round instead of butting into it. */
     boolean outflank(ServerPlayer prey) {
-        BlockPos post = Ward.totem(level, prey.blockPosition());
+        BlockPos post = Ward.totem(world(), prey.blockPosition());
         if (post != null) { // circles in the dark until the candles go out
             circle(Vec3.atBottomCenterOf(post), WardTotemBlock.RADIUS + 3, 0.55);
             if (it.tickCount % 90 == 0) it.playSound(ModSounds.RATTLE.get(), 1.6F, 0.7F);
             return true;
         }
-        if (!Ward.saltBetween(level, it.position(), prey.position())) {
+        if (!Ward.saltBetween(world(), it.position(), prey.position())) {
             way = null;
             return false;
         }
@@ -135,13 +135,13 @@ class Cunning {
         if (it.distanceTo(prey) > 16) return false;
         BlockPos at = prey.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
-            if (!(level.getBlockState(p).getBlock() instanceof SaltBlock)) continue;
+            if (!(world().getBlockState(p).getBlock() instanceof SaltBlock)) continue;
             double ox = p.getX() + 0.5 - prey.getX(), oz = p.getZ() + 0.5 - prey.getZ();
             if (ox * ox + oz * oz > 2.25) continue;
             Vec3 out = Math.abs(ox) > Math.abs(oz) ? new Vec3(Math.signum(ox), 0, 0) : new Vec3(0, 0, Math.signum(oz));
             Vec3 spot = new Vec3(p.getX() + 0.5 + out.x * 0.85, p.getY(), p.getZ() + 0.5 + out.z * 0.85);
-            if (Ward.saltUnder(level, spot, 0.25) != null || !clear(new BlockPos(spot))
-                    || Ward.saltBetween(level, it.position(), spot)) continue;
+            if (Ward.saltUnder(world(), spot, 0.25) != null || !clear(new BlockPos(spot))
+                    || Ward.saltBetween(world(), it.position(), spot)) continue;
             it.getNavigation().stop();
             it.getLookControl().setLookAt(prey, 60, 60);
             if (spot.subtract(it.position()).horizontalDistanceSqr() > 0.05) {
@@ -169,7 +169,7 @@ class Cunning {
     private int reach(BlockPos middle) {
         int far = 2;
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-8, -2, -8), middle.offset(8, 2, 8))) {
-            if (level.getBlockState(p).getBlock() instanceof SaltBlock) {
+            if (world().getBlockState(p).getBlock() instanceof SaltBlock) {
                 far = Math.max(far, Math.max(Math.abs(p.getX() - middle.getX()), Math.abs(p.getZ() - middle.getZ())));
             }
         }
@@ -181,7 +181,7 @@ class Cunning {
         BlockPos found = null;
         double score = -1e9;
         for (BlockPos p : BlockPos.betweenClosed(middle.offset(-8, -2, -8), middle.offset(8, 2, 8))) {
-            BlockState state = level.getBlockState(p);
+            BlockState state = world().getBlockState(p);
             // a corner gives him nothing: only a piece of straight line is a way in
             if (!(state.getBlock() instanceof SaltBlock) || !(state.getValue(SaltBlock.NORTH) && state.getValue(SaltBlock.SOUTH)
                     || state.getValue(SaltBlock.EAST) && state.getValue(SaltBlock.WEST))) continue;
@@ -195,7 +195,7 @@ class Cunning {
     }
 
     private boolean clear(BlockPos p) {
-        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
+        return world().getBlockState(p).getCollisionShape(world(), p).isEmpty() && world().getFluidState(p).isEmpty();
     }
 
     /** A walk to the prey that never touches salt, or null. */
@@ -225,7 +225,7 @@ class Cunning {
                     }
                 }
                 if (to == null || from.containsKey(to) || to.distSqr(goal) > 900
-                        || Ward.salt(level, to.getX() + 0.5, to.getY(), to.getZ() + 0.5) != null) continue;
+                        || Ward.salt(world(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5) != null) continue;
                 from.put(to, at);
                 queue.add(to);
             }
@@ -236,15 +236,15 @@ class Cunning {
     // ---- digging
 
     boolean breakable(BlockPos p) {
-        BlockState state = level.getBlockState(p);
-        if (state.getCollisionShape(level, p).isEmpty() || !state.getFluidState().isEmpty()) return false;
+        BlockState state = world().getBlockState(p);
+        if (state.getCollisionShape(world(), p).isEmpty() || !state.getFluidState().isEmpty()) return false;
         if (state.hasBlockEntity() || state.getBlock() instanceof WardTotemBlock) return false;
-        float hard = state.getDestroySpeed(level, p);
+        float hard = state.getDestroySpeed(world(), p);
         return hard >= 0 && hard <= TOO_HARD;
     }
 
     private BlockPos inTheWay(Vec3 from, Vec3 to) {
-        BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, it));
+        BlockHitResult hit = world().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, it));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         BlockPos p = hit.getBlockPos();
         return Vec3.atCenterOf(p).distanceToSqr(it.position().add(0, it.getBbHeight() * 0.6, 0)) <= 20 && breakable(p)
@@ -273,7 +273,7 @@ class Cunning {
 
     /** When it gets no closer it tears its way through. True while it is busy with a block. */
     boolean dig(ServerPlayer prey) {
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, it)) return false;
+        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world(), it)) return false;
         if (digging == null) {
             if (++checkTicks < 10) return false;
             checkTicks = 0;
@@ -304,13 +304,13 @@ class Cunning {
             digging = obstacle(prey);
             if (digging == null) return false;
             digTicks = 0;
-            digNeed = Math.max(12, (int) (level.getBlockState(digging).getDestroySpeed(level, digging) * 18));
+            digNeed = Math.max(12, (int) (world().getBlockState(digging).getDestroySpeed(world(), digging) * 18));
         }
         if (!breakable(digging) || Vec3.atCenterOf(digging).distanceToSqr(it.position().add(0, 1, 0)) > 20) {
             stopDigging();
             return false;
         }
-        BlockState state = level.getBlockState(digging);
+        BlockState state = world().getBlockState(digging);
         it.getNavigation().stop();
         it.getLookControl().setLookAt(Vec3.atCenterOf(digging));
         Vec3 v = it.getDeltaMovement(); // clings where it is while it works
@@ -319,19 +319,19 @@ class Cunning {
         if (com.horrormod.fear.Glass.is(state)) { // glass cracks, it is not mined away
             if (digTicks++ % 9 == 4) {
                 it.play("attack", 7);
-                com.horrormod.fear.Glass.hit((net.minecraft.server.level.ServerLevel) level, digging, it);
-                if (!com.horrormod.fear.Glass.is(level.getBlockState(digging))) stopDigging();
+                com.horrormod.fear.Glass.hit((net.minecraft.server.level.ServerLevel) world(), digging, it);
+                if (!com.horrormod.fear.Glass.is(world().getBlockState(digging))) stopDigging();
             }
             return true;
         }
         if (digTicks % 8 == 0) {
-            level.playSound(null, digging, state.getSoundType(level, digging, it).getHitSound(),
+            world().playSound(null, digging, state.getSoundType(world(), digging, it).getHitSound(),
                     SoundSource.HOSTILE, 1.6F, 0.7F);
             if (it.getPose() == net.minecraft.world.entity.Pose.STANDING) it.play("attack", 7);
         }
-        level.destroyBlockProgress(it.getId(), digging, Math.min(9, digTicks * 10 / digNeed));
+        world().destroyBlockProgress(it.getId(), digging, Math.min(9, digTicks * 10 / digNeed));
         if (++digTicks >= digNeed) {
-            level.destroyBlock(digging, true, it);
+            world().destroyBlock(digging, true, it);
             stopDigging();
             stuck = 1; // the next one needs less thought
         }
@@ -340,17 +340,17 @@ class Cunning {
 
     /** Something over its head while it climbs: that goes first. */
     boolean digAbove() {
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, it)) return false;
+        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(world(), it)) return false;
         BlockPos over = new BlockPos(it.getX(), it.getBoundingBox().maxY + 0.2, it.getZ());
         if (!breakable(over)) return false;
         digging = over;
         digTicks = 0;
-        digNeed = Math.max(12, (int) (level.getBlockState(over).getDestroySpeed(level, over) * 18));
+        digNeed = Math.max(12, (int) (world().getBlockState(over).getDestroySpeed(world(), over) * 18));
         return true;
     }
 
     void stopDigging() {
-        if (digging != null) level.destroyBlockProgress(it.getId(), digging, -1);
+        if (digging != null) world().destroyBlockProgress(it.getId(), digging, -1);
         digging = null;
     }
 
@@ -362,7 +362,7 @@ class Cunning {
         if (leapWait > 0 || !it.isOnGround() || it.getPose() != net.minecraft.world.entity.Pose.STANDING
                 || dy < 2.2 || dy > 9 || flat > 6 || !it.hasLineOfSight(prey)) return false;
         for (int up = 1; up <= dy; up++) {
-            if (!level.noCollision(it, it.getBoundingBox().move(0, up, 0))) return false;
+            if (!world().noCollision(it, it.getBoundingBox().move(0, up, 0))) return false;
         }
         leapWait = 70;
         double length = Math.max(0.1, flat), push = Math.min(0.5, flat / 14);
@@ -384,7 +384,7 @@ class Cunning {
         double far = it.distanceTo(prey);
         if (far < 9) return null;
         BlockPos home = prey.getRespawnPosition();
-        if (home != null && prey.getRespawnDimension() == level.dimension() && prey.isSprinting()) {
+        if (home != null && prey.getRespawnDimension() == world().dimension() && prey.isSprinting()) {
             Vec3 way = new Vec3(home.getX() + 0.5 - at.x, 0, home.getZ() + 0.5 - at.z);
             if (way.length() > 14 && moved.horizontalDistanceSqr() > 0.01 && moved.normalize().dot(way.normalize()) > 0.7) {
                 return at.add(way.normalize().scale(9));
