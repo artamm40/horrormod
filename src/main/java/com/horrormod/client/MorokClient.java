@@ -38,7 +38,8 @@ public class MorokClient {
     public static class Overlay {
         @SubscribeEvent
         public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("morok", (gui, graphics, partialTick, width, height) -> {
+            event.registerBelowAll("morok", (gui, pose_, partialTick, width, height) -> {
+            com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
                 float k = strength();
                 if (k <= 0) return;
                 graphics.flush();

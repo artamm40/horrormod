@@ -37,7 +37,7 @@ public class Mines {
     }
 
     public static boolean underground(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         return player.getY() < level.getSeaLevel() - 8 && !level.canSeeSky(player.blockPosition().above());
     }
 
@@ -82,7 +82,7 @@ public class Mines {
 
     /** By itself: one or two per stretch of cave, never right next to the player. With the command: straight ahead. */
     public static boolean dig(ServerPlayer player, boolean forced) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (forced) {
             Direction dir = player.getDirection();
             BlockPos p = player.blockPosition();
@@ -115,7 +115,7 @@ public class Mines {
 
     /** It crawls about on the roof of the cave, clicking. */
     public static boolean ceiling(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         for (int i = 0; i < 200; i++) {
             BlockPos p = player.blockPosition().offset(player.getRandom().nextInt(25) - 12,
                     player.getRandom().nextInt(7) + 2, player.getRandom().nextInt(25) - 12);

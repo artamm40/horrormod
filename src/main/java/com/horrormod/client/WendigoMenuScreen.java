@@ -1,10 +1,11 @@
 package com.horrormod.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -85,7 +86,8 @@ public class WendigoMenuScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    public void render(PoseStack pose, int mouseX, int mouseY, float partial) {
+        GuiGraphics g = new GuiGraphics(pose);
         long now = System.currentTimeMillis();
         g.fill(0, 0, width, height, 0xFF000000);
         ash(g, now);
@@ -101,7 +103,7 @@ public class WendigoMenuScreen extends Screen {
         g.drawString(font, "Minecraft " + SharedConstants.getCurrentVersion().getName(), 4, height - 11, 0x4A4A44);
         String owner = "Copyright Mojang AB. Do not distribute!";
         g.drawString(font, owner, width - font.width(owner) - 4, height - 11, 0x4A4A44);
-        super.render(g, mouseX, mouseY, partial);
+        super.render(pose, mouseX, mouseY, partial);
         float fade = 1 - (now - fadeFrom) / 1200F;
         if (fade > 0.03F) g.fill(0, 0, width, height, (int) (Math.min(1, fade) * 255) << 24);
     }
@@ -151,7 +153,7 @@ public class WendigoMenuScreen extends Screen {
                     pending = action;
                     pressedAt = System.currentTimeMillis();
                 }
-            }, DEFAULT_NARRATION);
+            });
             this.order = order;
         }
 
@@ -162,7 +164,8 @@ public class WendigoMenuScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        public void renderButton(PoseStack pose, int mouseX, int mouseY, float partial) {
+            GuiGraphics g = new GuiGraphics(pose);
             long now = System.currentTimeMillis();
             boolean over = isHoveredOrFocused() && active;
             if (over && glow == 0) {
@@ -177,7 +180,7 @@ public class WendigoMenuScreen extends Screen {
             float in = Mth.clamp((now - Math.max(opened, fadeFrom) - 250 - order * 130) / 450F, 0, 1);
             in = 1 - (1 - in) * (1 - in);
             if (in < 0.05F) return;
-            int cx = getX() + getWidth() / 2, cy = getY() + 10;
+            int cx = x + getWidth() / 2, cy = y + 10;
             var font = Minecraft.getInstance().font;
             String text = getMessage().getString();
             int half = font.width(text) / 2;

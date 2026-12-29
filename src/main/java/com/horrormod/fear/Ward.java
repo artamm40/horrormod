@@ -30,7 +30,7 @@ public class Ward {
 
     /** Salt in this column, at this height or a little below (so that a jump does not clear it). */
     public static BlockPos salt(Level level, double x, double y, double z) {
-        BlockPos p = BlockPos.containing(x, y + 0.1, z);
+        BlockPos p = new BlockPos(x, y + 0.1, z);
         for (int down = 0; down <= 2; down++) {
             BlockPos at = p.below(down);
             if (level.getBlockState(at).getBlock() instanceof SaltBlock) return at;
@@ -94,14 +94,14 @@ public class Ward {
 
     /** Somewhere it must not appear right beside the player. */
     public static boolean guarded(ServerPlayer player) {
-        return totem(player.level(), player.blockPosition()) != null || ringed(player.level(), player.blockPosition());
+        return totem(player.level, player.blockPosition()) != null || ringed(player.level, player.blockPosition());
     }
 
     @SubscribeEvent
     public static void attacked(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getSource().getEntity() instanceof MonsterBase wendigo) || wendigo.scripted()) return;
-        Level level = player.level();
+        Level level = player.level;
         if (totem(level, player.blockPosition()) != null || !wendigo.reaching() && saltBetween(level, wendigo.position(), player.position())) {
             event.setCanceled(true);
             return;

@@ -6,7 +6,7 @@ import com.horrormod.entity.MonsterBase;
 import com.horrormod.net.Net;
 import com.horrormod.net.TrapState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -45,7 +45,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = HorrorMod.ID)
 public class Trap {
     public static final ResourceKey<Level> DIMENSION =
-            ResourceKey.create(Registries.DIMENSION, new ResourceLocation(HorrorMod.ID, "trap"));
+            ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(HorrorMod.ID, "trap"));
     private static final int FLOOR = 64;            // where the player stands on the flat world
     private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 180;
     public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
@@ -86,7 +86,7 @@ public class Trap {
     }
 
     public static boolean inTrap(Player player) {
-        return player.level().dimension() == DIMENSION;
+        return player.level.dimension() == DIMENSION;
     }
 
     /** Snatches the player away. `game` picks the game. False if it cannot happen now. */
@@ -97,7 +97,7 @@ public class Trap {
         MonsterBase.all(player.server).forEach(MonsterBase::discard);
 
         CompoundTag back = new CompoundTag();
-        back.putString("dim", player.level().dimension().location().toString());
+        back.putString("dim", player.level.dimension().location().toString());
         back.putDouble("x", player.getX());
         back.putDouble("y", player.getY());
         back.putDouble("z", player.getZ());
@@ -143,7 +143,7 @@ public class Trap {
     private static void sendBack(ServerPlayer player, boolean lost) {
         CompoundTag back = player.getPersistentData().getCompound(BACK);
         ServerLevel level = back.isEmpty() ? null : player.server.getLevel(
-                ResourceKey.create(Registries.DIMENSION, new ResourceLocation(back.getString("dim"))));
+                ResourceKey.create(Registry.DIMENSION_REGISTRY, new ResourceLocation(back.getString("dim"))));
         if (level != null) {
             player.teleportTo(level, back.getDouble("x"), back.getDouble("y"), back.getDouble("z"), player.getYRot(), 0);
         } else {
@@ -182,7 +182,7 @@ public class Trap {
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (DOOMED.remove(player.getUUID())) {
-            player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
+            player.hurt(net.minecraft.world.damagesource.DamageSource.OUT_OF_WORLD, Float.MAX_VALUE);
             return;
         }
         if (CAUGHT.remove(player.getUUID())) {
@@ -208,7 +208,7 @@ public class Trap {
     }
 
     private static void tickHide(ServerPlayer player, Session s) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         boolean seeking = s.ticks > HIDE_TICKS;
         int left = seeking ? HIDE_TICKS + SEEK_TICKS - s.ticks : HIDE_TICKS - s.ticks;
         if (s.ticks % 20 == 1) {
@@ -268,12 +268,12 @@ public class Trap {
         Vec3 to = player.getEyePosition().subtract(eye);
         boolean heard = player.isSprinting() && distance < 12 || distance < (sneaking ? 1.6 : 3);
         if (!heard && Vec3.directionFromRotation(0, deer.getYHeadRot()).dot(to.normalize()) < 0.45) return false;
-        return deer.level().clip(new ClipContext(eye, player.getEyePosition(), ClipContext.Block.VISUAL,
+        return deer.level.clip(new ClipContext(eye, player.getEyePosition(), ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, deer)).getType() == HitResult.Type.MISS;
     }
 
     private static void tickLight(ServerPlayer player, Session s) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         // stay on the path
         double x = s.start.getX() + 0.5, off = player.getX() - x;
         if (Math.abs(off) > 3.4 || player.getZ() < s.start.getZ() - 2) {
@@ -318,7 +318,7 @@ public class Trap {
 
     /** It stands while looked at and runs while not; now and then the player has to blink. */
     private static void tickFire(ServerPlayer player, Session s) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         Vec3 centre = Vec3.atBottomCenterOf(s.start);
         if (player.position().subtract(centre).horizontalDistance() > 64) {
             Vec3 in = centre.add(player.position().subtract(centre).normalize().scale(62));
@@ -401,7 +401,7 @@ public class Trap {
             double yaw = Math.toRadians(player.getYRot() + 180 + (player.getRandom().nextDouble() - 0.5) * 100);
             double x = player.getX() - Math.sin(yaw) * distance, z = player.getZ() + Math.cos(yaw) * distance;
             at = new Vec3(x, arena.ground(x, z), z);
-            if (player.serverLevel().noCollision(HorrorMod.HOUND.get().getAABB(at.x, at.y, at.z))) break;
+            if (player.getLevel().noCollision(HorrorMod.HOUND.get().getAABB(at.x, at.y, at.z))) break;
         }
         return at;
     }
@@ -446,8 +446,8 @@ public class Trap {
 
     /** Stops the game from even trying to spawn animals and monsters there. */
     @SubscribeEvent
-    public static void spawning(net.minecraftforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
-        if (event.getLevel().getLevel().dimension() == DIMENSION) {
+    public static void spawning(net.minecraftforge.event.entity.living.LivingSpawnEvent.CheckSpawn event) {
+        if (event.getEntity().level.dimension() == DIMENSION) {
             event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
         }
     }

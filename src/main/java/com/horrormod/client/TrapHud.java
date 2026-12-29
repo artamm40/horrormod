@@ -5,7 +5,7 @@ import com.horrormod.net.TrapState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -36,7 +36,8 @@ public class TrapHud {
 
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("trap", (gui, graphics, partialTick, width, height) -> {
+        event.registerAboveAll("trap", (gui, pose_, partialTick, width, height) -> {
+            com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             // the server stops talking when the game is over
             if (state.phase() == TrapState.NONE || System.currentTimeMillis() - heard > 3000) return;
             Font font = Minecraft.getInstance().font;

@@ -45,7 +45,7 @@ public class Events {
 
     /** Something starts clacking its bones out in the trees. */
     public static boolean lure(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (lureNear(player)) return false; // never two at once
         double angle = player.getRandom().nextDouble() * Math.PI * 2;
         int x = (int) Math.floor(player.getX() + Math.cos(angle) * 42);
@@ -62,7 +62,7 @@ public class Events {
     }
 
     private static void tickLure(ServerPlayer player, Lure lure) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         lure.ticks++;
         if (lure.found < 0) {
             if (lure.ticks % 180 == 1) sound(level, lure.pos, ModSounds.RATTLE.get(), 6.0F); // bones clacking, carries for 96 blocks
@@ -89,7 +89,7 @@ public class Events {
 
         if (player.tickCount % 100 != 0) return;
         Fear.update(player);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (level.dimensionType().hasCeiling() || !level.dimensionType().hasSkyLight()) return;
         boolean night = level.isNight();
         if (lure != null || Circle.active(player) || Together.busy(player)
@@ -208,7 +208,7 @@ public class Events {
             case 2 -> net.minecraft.sounds.SoundEvents.BAMBOO_BREAK;
             default -> ModSounds.FAR.get();
         };
-        sound(player.serverLevel(), BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 1,
+        sound(player.getLevel(), new BlockPos(player.getX() + Math.cos(a) * r, player.getY() + 1,
                 player.getZ() + Math.sin(a) * r), s, 2.5F);
     }
 }

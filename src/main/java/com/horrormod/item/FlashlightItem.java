@@ -21,7 +21,7 @@ public class FlashlightItem extends Item {
     private static final String TAG = "Cells";
 
     public FlashlightItem() {
-        super(new Properties().stacksTo(1));
+        super(new Properties().tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS).stacksTo(1));
     }
 
     public static boolean isOn(ItemStack stack) {

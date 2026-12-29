@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /** Leaves marks on real trees only, where the player is not looking. */
 public class Signs {
     public static boolean place(ServerPlayer player, boolean forceView) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
         RandomSource random = player.getRandom();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();

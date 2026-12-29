@@ -14,7 +14,7 @@ public class ForestBookItem extends Item {
     private final boolean craft;
 
     public ForestBookItem(boolean craft) {
-        super(new Item.Properties().stacksTo(1));
+        super(new Item.Properties().tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS).stacksTo(1));
         this.craft = craft;
     }
 

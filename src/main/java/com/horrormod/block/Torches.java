@@ -178,7 +178,7 @@ public class Torches {
             if (burn >= HAND_STEPS) {
                 torch.removeTagKey("Burn");
                 torch.shrink(1);
-                player.level().playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH,
+                player.level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH,
                         SoundSource.PLAYERS, 0.5F, 1.6F);
             } else {
                 torch.getOrCreateTag().putInt("Burn", burn);

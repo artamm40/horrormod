@@ -80,7 +80,7 @@ public class Learn {
     }
 
     private static String dimension(ServerPlayer player) {
-        return player.level().dimension().location().toString();
+        return player.level.dimension().location().toString();
     }
 
     private static void tell(ServerPlayer player, String text) {

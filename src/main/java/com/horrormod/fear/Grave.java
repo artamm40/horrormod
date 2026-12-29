@@ -40,7 +40,7 @@ public class Grave {
 
     /** In the morning, from the third day, and no oftener than once in eight days. */
     static boolean offer(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         long now = level.getGameTime();
         CompoundTag kept = kept(player);
         if (Fear.stage(player) < 2 || level.getDayTime() % 24000 > 4000
@@ -49,7 +49,7 @@ public class Grave {
     }
 
     public static boolean dig(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (level.dimension() != Level.OVERWORLD || kept(player).contains(TAG)) return false;
         BlockPos bed = player.getRespawnPosition();
         BlockPos around = bed != null && player.getRespawnDimension() == Level.OVERWORLD
@@ -89,7 +89,7 @@ public class Grave {
         for (BlockPos p : new BlockPos[]{head, foot}) {
             if (!earth(level, p) || !earth(level, p.below())) return false;
             BlockState over = level.getBlockState(p.above());
-            if (!over.canBeReplaced() || !over.getFluidState().isEmpty()) return false;
+            if (!over.getMaterial().isReplaceable() || !over.getFluidState().isEmpty()) return false;
             if (level.getBlockState(p.below(2)).getCollisionShape(level, p.below(2)).isEmpty()) return false;
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 if (!level.getFluidState(p.relative(side)).isEmpty()
@@ -97,7 +97,7 @@ public class Grave {
             }
         }
         BlockPos post = head.relative(along).above();
-        return level.getBlockState(post).canBeReplaced() && level.getFluidState(post).isEmpty()
+        return level.getBlockState(post).getMaterial().isReplaceable() && level.getFluidState(post).isEmpty()
                 && level.getBlockState(post.below()).isFaceSturdy(level, post.below(), Direction.UP);
     }
 
@@ -115,11 +115,7 @@ public class Grave {
 
     private static void write(ServerLevel level, BlockPos post, Component... lines) {
         if (!(level.getBlockEntity(post) instanceof SignBlockEntity sign)) return;
-        sign.updateText(text -> {
-            for (int i = 0; i < 4; i++) text = text.setMessage(i, lines[i]);
-            return text;
-        }, true);
-        sign.setWaxed(true);
+        for (int i = 0; i < 4; i++) sign.setMessage(i, lines[i]);
         sign.setChanged();
         level.sendBlockUpdated(post, sign.getBlockState(), sign.getBlockState(), 3);
     }
@@ -131,7 +127,7 @@ public class Grave {
         CompoundTag kept = kept(player);
         if (!kept.contains(TAG)) return;
         CompoundTag grave = kept.getCompound(TAG);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos head = BlockPos.of(grave.getLong("head")), foot = BlockPos.of(grave.getLong("foot"));
         BlockPos post = BlockPos.of(grave.getLong("post"));
         if (level.dimension() != Level.OVERWORLD || !head.closerThan(player.blockPosition(), 80)) return; // it waits
@@ -158,13 +154,13 @@ public class Grave {
                         2.5F, 0.5F);
             }
             if (step == 20) {
-                Direction out = Direction.fromDelta(head.getX() - foot.getX(), 0, head.getZ() - foot.getZ());
+                Direction out = Direction.fromNormal(head.getX() - foot.getX(), 0, head.getZ() - foot.getZ());
                 write(level, post, Component.translatable("sign.horrormod.not_today"), Component.literal(player.getGameProfile().getName()), Component.empty(), Component.empty());
                 for (int i = 2; i < 9; i++) { // something walks away from it
                     BlockPos at = foot.relative(out.getOpposite(), i).above();
                     BlockState print = HorrorMod.HOOFPRINT.get().defaultBlockState()
                             .setValue(HorizontalDirectionalBlock.FACING, out.getOpposite());
-                    if (level.getBlockState(at).canBeReplaced() && print.canSurvive(level, at)) {
+                    if (level.getBlockState(at).getMaterial().isReplaceable() && print.canSurvive(level, at)) {
                         level.setBlock(at, print, 3);
                     }
                 }

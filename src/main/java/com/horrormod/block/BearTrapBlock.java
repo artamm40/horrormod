@@ -94,7 +94,7 @@ public class BearTrapBlock extends HorizontalDirectionalBlock {
         if (entity instanceof com.horrormod.entity.MonsterBase) return; // it has its own way of being caught
         if (entity instanceof Player p && (p.isCreative() || p.isSpectator())) return;
         snap(level, pos, state);
-        living.hurt(level.damageSources().generic(), 4.0F);
+        living.hurt(net.minecraft.world.damagesource.DamageSource.GENERIC, 4.0F);
     }
 
     /** Held for three seconds: the game calls this every few ticks while the button is down. */

@@ -14,7 +14,7 @@ public class BatteryItem extends Item {
     public static final int FULL = 300; // seconds
 
     public BatteryItem() {
-        super(new Properties().stacksTo(16));
+        super(new Properties().tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS).stacksTo(16));
     }
 
     public static int energy(ItemStack stack) {

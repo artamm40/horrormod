@@ -16,7 +16,8 @@ public class FlashlightHud {
     private static final ResourceLocation SHEET = new ResourceLocation(HorrorMod.ID, "textures/gui/flashlight_hud.png");
     @SubscribeEvent
     public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("light_around", (gui, graphics, partialTick, width, height) -> {
+        event.registerAboveAll("light_around", (gui, pose_, partialTick, width, height) -> {
+            com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
             int level = Protection.level(mc.player);

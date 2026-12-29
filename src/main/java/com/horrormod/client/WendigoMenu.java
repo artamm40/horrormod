@@ -1,7 +1,7 @@
 package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.Widget;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -31,13 +31,13 @@ public class WendigoMenu {
     @SubscribeEvent
     public static void wendigoBehind(ScreenEvent.Render.Pre event) {
         var screen = event.getScreen();
-        if (ours(screen)) MenuScene.draw(event.getGuiGraphics(), screen.width, screen.height, false);
+        if (ours(screen)) MenuScene.draw(new com.horrormod.compat.GuiGraphics(event.getPoseStack()), screen.width, screen.height, false);
     }
 
     @SubscribeEvent
     public static void wendigoOverDirt(ScreenEvent.BackgroundRendered event) {
         var screen = event.getScreen();
-        if (ours(screen)) MenuScene.draw(event.getGuiGraphics(), screen.width, screen.height, false);
+        if (ours(screen)) MenuScene.draw(new com.horrormod.compat.GuiGraphics(event.getPoseStack()), screen.width, screen.height, false);
     }
 
     /**
@@ -49,11 +49,11 @@ public class WendigoMenu {
         var screen = event.getScreen();
         if (!ours(screen) || !(screen instanceof CreateWorldScreen)) return;
         event.setCanceled(true);
-        var g = event.getGuiGraphics();
-        MenuScene.draw(g, screen.width, screen.height, false);
+        var pose = event.getPoseStack();
+        MenuScene.draw(new com.horrormod.compat.GuiGraphics(pose), screen.width, screen.height, false);
         for (var child : screen.children()) {
-            if (child instanceof Renderable widget) {
-                widget.render(g, event.getMouseX(), event.getMouseY(), event.getPartialTick());
+            if (child instanceof Widget widget) {
+                widget.render(pose, event.getMouseX(), event.getMouseY(), event.getPartialTick());
             }
         }
     }

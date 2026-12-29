@@ -41,18 +41,18 @@ class Burrow {
     }
 
     private Level level() {
-        return it.level();
+        return it.level;
     }
 
     boolean start(ServerPlayer player) {
-        if (active() || it.tickCount < rest || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) {
+        if (active() || it.tickCount < rest || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, it)) {
             return false;
         }
         BlockPos goal = player.blockPosition();
         if (goal.getY() > it.getY() + 2.5 || it.distanceTo(player) > 24
-                || level().canSeeSky(BlockPos.containing(player.getEyePosition()))) return false;
+                || level.canSeeSky(new BlockPos(player.getEyePosition()))) return false;
         // salt and the ward post hold below ground too
-        if (Ward.ringed(level(), goal) || Ward.totem(level(), goal) != null) return false;
+        if (Ward.ringed(level, goal) || Ward.totem(level, goal) != null) return false;
         rest = it.tickCount + 100; // a search is costly, found or not
         path = route(it.blockPosition(), goal);
         if (path == null) return false;
@@ -77,7 +77,7 @@ class Burrow {
 
     void stop() {
         if (path == null) return;
-        if (digging != null) level().destroyBlockProgress(it.getId(), digging, -1);
+        if (digging != null) level.destroyBlockProgress(it.getId(), digging, -1);
         digging = null;
         path = null;
         deep = false;
@@ -89,7 +89,7 @@ class Burrow {
 
     void tick(ServerPlayer player) {
         if (path == null) return;
-        if (player == null || !player.isAlive() || player.level() != level() || it.distanceTo(player) > 40
+        if (player == null || !player.isAlive() || player.level != level || it.distanceTo(player) > 40
                 || ++ticks > 900) {
             stop();
             return;
@@ -126,34 +126,34 @@ class Burrow {
             stop();
             return;
         }
-        BlockState state = level().getBlockState(p);
+        BlockState state = level.getBlockState(p);
         if (digging == null) {
             digging = p;
             digTicks = 0;
         }
-        int need = Math.max(12, (int) (state.getDestroySpeed(level(), p) * 14));
+        int need = Math.max(12, (int) (state.getDestroySpeed(level, p) * 14));
         if (digTicks % 10 == 0) { // muffled scraping: the only warning
-            level().playSound(null, p, state.getSoundType(level(), p, it).getHitSound(), SoundSource.HOSTILE, 0.9F, 0.6F);
+            level.playSound(null, p, state.getSoundType(level, p, it).getHitSound(), SoundSource.HOSTILE, 0.9F, 0.6F);
         }
-        level().destroyBlockProgress(it.getId(), p, Math.min(9, digTicks * 10 / need));
+        level.destroyBlockProgress(it.getId(), p, Math.min(9, digTicks * 10 / need));
         if (++digTicks >= need) {
-            level().destroyBlockProgress(it.getId(), p, -1);
-            level().destroyBlock(p, true, it);
+            level.destroyBlockProgress(it.getId(), p, -1);
+            level.destroyBlock(p, true, it);
             digging = null;
         }
     }
 
     private boolean open(BlockPos p) {
-        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && level().getFluidState(p).isEmpty();
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
     private boolean breakable(BlockPos p) {
-        BlockState state = level().getBlockState(p);
+        BlockState state = level.getBlockState(p);
         if (state.hasBlockEntity() || state.getBlock() instanceof WardTotemBlock) return false;
-        float hard = state.getDestroySpeed(level(), p);
+        float hard = state.getDestroySpeed(level, p);
         if (hard < 0 || hard > TOO_HARD || !state.getFluidState().isEmpty()) return false;
         for (Direction side : Direction.values()) { // never lets water or lava in
-            if (side != Direction.DOWN && !level().getFluidState(p.relative(side)).isEmpty()) return false;
+            if (side != Direction.DOWN && !level.getFluidState(p.relative(side)).isEmpty()) return false;
         }
         return true;
     }
@@ -199,7 +199,7 @@ class Burrow {
                     // under the floor, not through the wall; in a mine the wall is the way
                     price = deep ? 4 : next.getY() < goal.getY() ? 9 : 70;
                 }
-                if (Ward.salt(level(), next.getX() + 0.5, next.getY(), next.getZ() + 0.5) != null) continue;
+                if (Ward.salt(level, next.getX() + 0.5, next.getY(), next.getZ() + 0.5) != null) continue;
                 int cost = node.cost() + price;
                 if (cost >= costs.getOrDefault(next, Integer.MAX_VALUE)) continue;
                 costs.put(next, cost);

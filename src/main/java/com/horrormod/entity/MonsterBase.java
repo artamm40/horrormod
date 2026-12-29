@@ -1,5 +1,14 @@
 package com.horrormod.entity;
 
+import software.bernie.geckolib3.util.GeckoLibUtil;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.controller.AnimationController;
+import software.bernie.geckolib3.core.builder.ILoopType;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.IAnimatable;
 import java.util.List;
 import java.util.ArrayDeque;
 import java.util.Collections;
@@ -26,7 +35,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
@@ -52,20 +60,14 @@ import com.horrormod.fear.Learn;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraftforge.common.Tags;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** The antlered hound. */
-public class MonsterBase extends Monster implements GeoEntity {
+public class MonsterBase extends Monster implements IAnimatable {
     /** Forced animation (command, attack, peeking). Empty = choose by movement. */
     private static final EntityDataAccessor<String> ANIM =
             SynchedEntityData.defineId(MonsterBase.class, EntityDataSerializers.STRING);
 
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
     private int animTicks;
 
     // hunting: once it has seen somebody it does not let go easily
@@ -121,7 +123,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     public void playSound(SoundEvent sound, float volume, float pitch) {
-        if (!level().isClientSide && quiet() && (sound == ModSounds.RATTLE.get() || sound == ModSounds.ROAR.get()
+        if (!level.isClientSide && quiet() && (sound == ModSounds.RATTLE.get() || sound == ModSounds.ROAR.get()
                 || sound == ModSounds.HURT.get() || sound == ModSounds.ATTACK.get()
                 || sound == ModSounds.SCREAMER.get())) return;
         super.playSound(sound, volume, pitch);
@@ -145,12 +147,12 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tearWebs() {
-        if (tickCount % 3 != 0 || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (tickCount % 3 != 0 || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this)) return;
         var box = getBoundingBox().inflate(0.5, 0.1, 0.5);
         boolean torn = false;
-        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
-                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            if (level().getBlockState(p).is(Blocks.COBWEB)) torn |= level().destroyBlock(p, true, this);
+        for (BlockPos p : BlockPos.betweenClosed(new BlockPos(box.minX, box.minY, box.minZ),
+                new BlockPos(box.maxX, box.maxY, box.maxZ))) {
+            if (level.getBlockState(p).is(Blocks.COBWEB)) torn |= level.destroyBlock(p, true, this);
         }
         if (torn && entityData.get(ANIM).isEmpty()) play("attack", 9);
     }
@@ -178,8 +180,10 @@ public class MonsterBase extends Monster implements GeoEntity {
         temporary = true;
         setPersistenceRequired();
         // no idle glances: while searching it must not turn its head to a hidden player by itself
-        goalSelector.removeAllGoals(g -> g instanceof LookAtPlayerGoal || g instanceof RandomLookAroundGoal
-                || g instanceof WaterAvoidingRandomStrollGoal);
+        goalSelector.getAvailableGoals().stream().map(w -> w.getGoal())
+                .filter(g -> g instanceof LookAtPlayerGoal || g instanceof RandomLookAroundGoal
+                        || g instanceof WaterAvoidingRandomStrollGoal)
+                .toList().forEach(goalSelector::removeGoal);
     }
 
     public boolean scripted() {
@@ -238,7 +242,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tickWatch() {
-        if (victim == null || !victim.isAlive() || victim.level() != level()) {
+        if (victim == null || !victim.isAlive() || victim.level != level) {
             discard();
             return;
         }
@@ -253,13 +257,13 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         Vec3 to = getEyePosition().subtract(victim.getEyePosition()).normalize();
         if (victim.getLookAngle().dot(to) > 0.93 && victim.hasLineOfSight(this)) seenTicks++;
-        boolean near = ((ServerLevel) level()).players().stream().anyMatch(p -> huntable(p) && distanceTo(p) < 14);
+        boolean near = ((ServerLevel) level).players().stream().anyMatch(p -> huntable(p) && distanceTo(p) < 14);
         if (seenTicks > 50 || near || peekTicks > 600) shatter();
     }
 
     /** The way it leaves: bone after bone snaps and it folds into the ground. */
     public void shatter() {
-        if (level().isClientSide || isRemoved() || shatterTicks > 0) return;
+        if (level.isClientSide || isRemoved() || shatterTicks > 0) return;
         cunning.stopDigging();
         shadowing = false;
         shatterTicks = 1;
@@ -355,7 +359,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         peekTicks++;
         if (roofFall > 0) { // dropping down
             if (entityData.get(ANIM).equals("ceiling")) play("", 0);
-            if (level().noCollision(this, getBoundingBox().move(0, -0.45, 0))) {
+            if (level.noCollision(this, getBoundingBox().move(0, -0.45, 0))) {
                 setPos(getX(), getY() - 0.45, getZ());
                 return;
             }
@@ -374,7 +378,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (lookedAtBy(victim)) seenTicks++;
         else if (flat > 0.5) { // creeps closer only while nobody looks
             Vec3 step = new Vec3(dx / flat * 0.09, 0, dz / flat * 0.09);
-            BlockPos next = BlockPos.containing(getX() + step.x * 6, getY() + 0.4, getZ() + step.z * 6);
+            BlockPos next = new BlockPos(getX() + step.x * 6, getY() + 0.4, getZ() + step.z * 6);
             if (open(next) && !open(next.above())) setPos(getX() + step.x, getY(), getZ() + step.z);
         }
         if (peekTicks % 34 == 5) playSound(ModSounds.RATTLE.get(), 1.3F, 1.2F);
@@ -394,7 +398,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void observe() {
         see(Learn.Tactic.PILLAR, prey.getY() - getY() > 2.5 && distanceTo(prey) < 10, 20);
-        see(Learn.Tactic.HOUSE, tickCount % 5 == 0 && !level().canSeeSky(prey.blockPosition().above())
+        see(Learn.Tactic.HOUSE, tickCount % 5 == 0 && !level.canSeeSky(prey.blockPosition().above())
                 && !hasLineOfSight(prey), 6);
         see(Learn.Tactic.GAP, prey.getPose() == Pose.SWIMMING && !prey.isInWater(), 10);
         see(Learn.Tactic.RUN, prey.isSprinting() && distanceTo(prey) > 10, 60);
@@ -408,26 +412,26 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** What it does differently once it knows the trick. */
     private void outwit(double dy, double flat) {
-        boolean grief = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
+        boolean grief = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this);
         if (grief && learned(Learn.Tactic.PILLAR) > 0 && dy > 1.5 && dy < 4.5 && flat < 2.5 && tickCount % (28 - 3 * learned(Learn.Tactic.PILLAR)) == 0) {
             BlockPos under = prey.getOnPos();
-            BlockState state = level().getBlockState(under);
-            if (Activity.cheap(state) || Activity.natural(state)) level().destroyBlock(under, true);
+            BlockState state = level.getBlockState(under);
+            if (Activity.cheap(state) || Activity.natural(state)) level.destroyBlock(under, true);
         }
         if (grief && learned(Learn.Tactic.HOUSE) > 1 && horizontalCollision && tickCount % 20 == 0) {
             BlockPos glass = blockPosition().relative(getDirection()).above();
-            BlockState state = level().getBlockState(glass);
-            if (com.horrormod.fear.Glass.is(state)) com.horrormod.fear.Glass.hit((ServerLevel) level(), glass, this);
+            BlockState state = level.getBlockState(glass);
+            if (com.horrormod.fear.Glass.is(state)) com.horrormod.fear.Glass.hit((ServerLevel) level, glass, this);
         }
         if (!ambushed && learned(Learn.Tactic.RUN) > 0 && !com.horrormod.fear.Ward.guarded(prey)
                 && prey.isSprinting() && distanceTo(prey) > 18
                 && !hasLineOfSight(prey)) {
             Vec3 ahead = prey.position().add(Vec3.directionFromRotation(0, prey.getYRot()).scale(14));
             for (int up = 4; up >= -4; up--) {
-                BlockPos p = BlockPos.containing(ahead.x, prey.getY() + up, ahead.z);
+                BlockPos p = new BlockPos(ahead.x, prey.getY() + up, ahead.z);
                 Vec3 spot = Vec3.atBottomCenterOf(p);
-                if (!floor(p) || !level().noCollision(this, STANDING.makeBoundingBox(spot))) continue;
-                if (level().clip(new ClipContext(prey.getEyePosition(), spot.add(0, 1.6, 0), ClipContext.Block.VISUAL,
+                if (!floor(p) || !level.noCollision(this, STANDING.makeBoundingBox(spot))) continue;
+                if (level.clip(new ClipContext(prey.getEyePosition(), spot.add(0, 1.6, 0), ClipContext.Block.VISUAL,
                         ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS) continue; // not before their eyes
                 ambushed = true;
                 setPos(spot.x, spot.y, spot.z);
@@ -443,7 +447,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private boolean canStand() {
-        return level().noCollision(this, STANDING.makeBoundingBox(position()).deflate(1.0E-4));
+        return level.noCollision(this, STANDING.makeBoundingBox(position()).deflate(1.0E-4));
     }
 
     void standUp() {
@@ -486,7 +490,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             return true;
         }
         if (roofed) climbBan = 100; // an overhang: try another way for a while
-        if (roofed || flat > 4 || dy < -1.5 || onGround() && dy <= 0.6) {
+        if (roofed || flat > 4 || dy < -1.5 || isOnGround() && dy <= 0.6) {
             stopClimbing();
             return false;
         }
@@ -521,19 +525,19 @@ public class MonsterBase extends Monster implements GeoEntity {
         spots.add(at.below());
         if (prey != null) spots.add(prey.getOnPos()); // the underside of what they stand on
         for (BlockPos p : spots) {
-            BlockState state = level().getBlockState(p);
+            BlockState state = level.getBlockState(p);
             if (state.isAir() || !state.getFluidState().isEmpty()) continue;
-            playSound(state.getSoundType(level(), p, this).getStepSound(), 1.6F, 0.7F + random.nextFloat() * 0.15F);
+            playSound(state.getSoundType(level, p, this).getStepSound(), 1.6F, 0.7F + random.nextFloat() * 0.15F);
             return;
         }
     }
 
     private boolean open(BlockPos p) {
-        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && level().getFluidState(p).isEmpty();
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
     private boolean floor(BlockPos p) {
-        return !level().getBlockState(p.below()).getCollisionShape(level(), p.below()).isEmpty();
+        return !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty();
     }
 
     /** A way to the prey that leads through at least one gap only one block high; null if there is none. */
@@ -607,7 +611,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tickShatter() {
-        ServerLevel level = (ServerLevel) level();
+        ServerLevel level = (ServerLevel) level;
         shatterTicks++;
         if (shatterTicks % 10 == 3) playSound(ModSounds.BONES.get(), 3.0F, 0.9F + random.nextFloat() * 0.2F);
         if (shatterTicks % 5 == 3 && shatterTicks < 30) { // in step with the snaps of the animation
@@ -637,7 +641,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     public MonsterBase(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        setMaxUpStep(1.0F); // a ledge must not stop the chase
+        maxUpStep = 1.0F; // a ledge must not stop the chase
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true); // paths lead through closed doors
     }
 
@@ -726,7 +730,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tickWindow() {
-        if (victim == null || !victim.isAlive() || victim.level() != level()) {
+        if (victim == null || !victim.isAlive() || victim.level != level) {
             discard();
             return;
         }
@@ -738,20 +742,20 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (peekTicks == 20) playSound(ModSounds.RATTLE.get(), 1.2F, 0.9F);
         if (peekTicks == 80 || peekTicks == 88 || peekTicks == 96) {
             if (peekTicks == 88) {
-                level().playSound(null, BlockPos.containing(pane), SoundEvents.GLASS_HIT, getSoundSource(), 1.4F, 0.6F);
+                level.playSound(null, new BlockPos(pane), SoundEvents.GLASS_HIT, getSoundSource(), 1.4F, 0.6F);
             } else {
-                com.horrormod.fear.Glass.tap((ServerLevel) level(), BlockPos.containing(pane), this);
+                com.horrormod.fear.Glass.tap((ServerLevel) level, new BlockPos(pane), this);
             }
         }
         Vec3 eye = victim.getEyePosition();
         if (victim.getLookAngle().dot(pane.subtract(eye).normalize()) > 0.93) seenTicks++;
-        boolean cameOut = level().canSeeSky(victim.blockPosition().above());
+        boolean cameOut = level.canSeeSky(victim.blockPosition().above());
         if (seenTicks > 40 || cameOut || comesIn && peekTicks > 200) { // seen: once in five it comes through the glass
             if (!comesIn && random.nextInt(5) != 0) {
                 shatter();
                 return;
             }
-            if (!cameOut && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            if (!cameOut && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this)) {
                 breakIn = 1;
                 Vec3 to = pane.subtract(position());
                 inward = Math.abs(to.x) > Math.abs(to.z) ? new Vec3(Math.signum(to.x), 0, 0)
@@ -768,8 +772,8 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** Four blows on the glass, then over the sill and inside; only then the chase. */
     private void tickBreakIn() {
-        ServerLevel level = (ServerLevel) level();
-        BlockPos glass = BlockPos.containing(pane);
+        ServerLevel level = (ServerLevel) level;
+        BlockPos glass = new BlockPos(pane);
         int k = breakIn++;
         float yaw = (float) Math.toDegrees(Math.atan2(inward.z, inward.x)) - 90;
         setYRot(yaw);
@@ -787,7 +791,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             for (int up = 0; up <= glass.getY() - low.getY() + 1; up++) com.horrormod.fear.Glass.burst(level, low.above(up), this);
             from = position();
             sill = new Vec3(glass.getX() + 0.5, low.getY(), glass.getZ() + 0.5);
-            BlockPos in = BlockPos.containing(sill.add(inward));
+            BlockPos in = new BlockPos(sill.add(inward));
             for (int down = 0; down < 3 && free(in.below()); down++) in = in.below();
             landing = free(in) ? Vec3.atBottomCenterOf(in) : sill;
             noPhysics = true;
@@ -809,7 +813,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private boolean free(BlockPos p) {
-        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty();
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty();
     }
 
     private void huntFromWindow() {
@@ -853,7 +857,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tickShadow() {
-        if (victim == null || !victim.isAlive() || victim.level() != level() || ++shadowTicks > 1800
+        if (victim == null || !victim.isAlive() || victim.level != level || ++shadowTicks > 1800
                 || victim.isCreative() || victim.isSpectator()) {
             shatter();
             return;
@@ -894,7 +898,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         for (int i = 0; i < 30; i++) {
             Vec3 spot = DefaultRandomPos.getPos(this, 8, 3);
             if (spot == null || spot.distanceTo(victim.position()) < 10) continue;
-            if (level().clip(new ClipContext(victim.getEyePosition(), spot.add(0, 1.6, 0), ClipContext.Block.VISUAL,
+            if (level.clip(new ClipContext(victim.getEyePosition(), spot.add(0, 1.6, 0), ClipContext.Block.VISUAL,
                     ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) return spot;
         }
         return null;
@@ -921,7 +925,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Out of the rock: it rears and roars first, which is the time to run. */
     void emerge() {
         play("howl", 50);
-        level().playSound(null, blockPosition(), ModSounds.ROAR.get(), getSoundSource(), 2.5F, 0.9F);
+        level.playSound(null, blockPosition(), ModSounds.ROAR.get(), getSoundSource(), 2.5F, 0.9F);
     }
 
     private void endStalk() {
@@ -951,7 +955,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void tickStalk() {
         stalkTicks++;
-        if (victim == null || !victim.isAlive() || victim.level() != level() || stalkTicks > 1200) {
+        if (victim == null || !victim.isAlive() || victim.level != level || stalkTicks > 1200) {
             discard();
             return;
         }
@@ -991,7 +995,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Any player, the victim or somebody else, who has the deer on screen. */
     private ServerPlayer findWitness() {
         if (stalkTicks < 20) return null;
-        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+        for (ServerPlayer p : ((ServerLevel) level).players()) {
             if (p.isSpectator() || !p.isAlive() || distanceTo(p) > 32) continue;
             Vec3 to = position().add(0, getBbHeight() * 0.6, 0).subtract(p.getEyePosition()).normalize();
             if (p.getLookAngle().dot(to) > 0.64 && p.hasLineOfSight(this)) return p;
@@ -1001,7 +1005,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** Noticed: Morok for 5 seconds on everyone nearby, it rises with a roar and then gives chase. */
     private void noticed(ServerPlayer witness) {
-        ServerLevel level = (ServerLevel) level();
+        ServerLevel level = (ServerLevel) level;
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             if (p != witness && p != victim && distanceTo(p) > 48) continue;
@@ -1023,7 +1027,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     private boolean watchForWater() {
         if (scripted || scared > 0 || shatterTicks > 0 || isDeadOrDying()) return false;
         ServerPlayer who = prey != null ? prey : victim;
-        boolean wet = isInWater() || who != null && who.isAlive() && who.level() == level() && who.isInWater()
+        boolean wet = isInWater() || who != null && who.isAlive() && who.level == level && who.isInWater()
                 && distanceTo(who) < 48;
         wetTicks = wet ? wetTicks + 1 : 0;
         if (wetTicks < 8) return false;
@@ -1067,7 +1071,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     private ServerPlayer thrown;
 
     private boolean startMove(double flat, double dy) {
-        if (scripted || !onGround() || getPose() == Pose.SWIMMING || Math.abs(dy) > 3 || !hasLineOfSight(prey)) return false;
+        if (scripted || !isOnGround() || getPose() == Pose.SWIMMING || Math.abs(dy) > 3 || !hasLineOfSight(prey)) return false;
         if (pounceWait == 0 && flat > 4 && flat < 11) move = 3;
         else if (dashWait == 0 && flat > 6 && flat < 16 && straightWayTo(prey)) move = 1;
         else return false;
@@ -1115,13 +1119,13 @@ public class MonsterBase extends Monster implements GeoEntity {
             return;
         }
         boolean close = flat < 2.0 && Math.abs(dy) < 2.5
-                && !com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position())
-                && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) == null;
+                && !com.horrormod.fear.Ward.saltBetween(level, position(), prey.position())
+                && com.horrormod.fear.Ward.totem(level, prey.blockPosition()) == null;
         if (move == 2) { // straight ahead: step aside and it goes past
             setDeltaMovement(aim.x * 0.85, getDeltaMovement().y, aim.z * 0.85);
             if (moveTicks % 3 == 0) playSound(SoundEvents.GRAVEL_BREAK, 1.5F, 0.6F);
             if (close) {
-                if (prey.hurt(damageSources().mobAttack(this), 6)) {
+                if (prey.hurt(DamageSource.mobAttack(this), 6)) {
                     prey.knockback(0.9, -aim.x, -aim.z);
                     prey.hurtMarked = true;
                 }
@@ -1141,7 +1145,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             setDeltaMovement(aim.x * 0.2, getDeltaMovement().y, aim.z * 0.2);
             attackWait = 30;
             endMove();
-        } else if (moveTicks > 4 && onGround() || moveTicks > 30) {
+        } else if (moveTicks > 4 && isOnGround() || moveTicks > 30) {
             noticed.add(Learn.Tactic.DODGE);
             endMove();
         }
@@ -1150,7 +1154,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Flings the prey into the nearest wall there is. */
     private void throwPrey(ServerPlayer player) {
         // the amulet takes the blow: nothing is thrown anywhere
-        if (!player.hurt(damageSources().mobAttack(this), 5) || shatterTicks > 0) return;
+        if (!player.hurt(DamageSource.mobAttack(this), 5) || shatterTicks > 0) return;
         if (player.isPassenger()) player.stopRiding();
         Vec3 best = null;
         double near = 11;
@@ -1158,7 +1162,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             Vec3 d = new Vec3(Math.cos(i * Math.PI / 8), 0, Math.sin(i * Math.PI / 8));
             for (double r = 1; r < near; r += 0.5) {
                 Vec3 p = player.position().add(d.scale(r));
-                if (open(BlockPos.containing(p.x, p.y + 0.4, p.z)) && open(BlockPos.containing(p.x, p.y + 1.4, p.z))) continue;
+                if (open(new BlockPos(p.x, p.y + 0.4, p.z)) && open(new BlockPos(p.x, p.y + 1.4, p.z))) continue;
                 best = d;
                 near = r;
                 break;
@@ -1179,15 +1183,15 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     private void tickThrown() {
         if (thrown == null) return;
-        if (++thrownTicks > 25 || !thrown.isAlive() || thrown.level() != level()) {
+        if (++thrownTicks > 25 || !thrown.isAlive() || thrown.level != level) {
             thrown = null;
             return;
         }
-        if (level().noCollision(thrown, thrown.getBoundingBox().inflate(0.2, -0.15, 0.2))) return;
+        if (level.noCollision(thrown, thrown.getBoundingBox().inflate(0.2, -0.15, 0.2))) return;
         thrown.invulnerableTime = 0;
-        thrown.hurt(damageSources().mobAttack(this), 4);
-        level().playSound(null, thrown.blockPosition(), ModSounds.BONES.get(), getSoundSource(), 1.8F, 1.2F);
-        ((ServerLevel) level()).sendParticles(ParticleTypes.POOF, thrown.getX(), thrown.getY() + 1, thrown.getZ(),
+        thrown.hurt(DamageSource.mobAttack(this), 4);
+        level.playSound(null, thrown.blockPosition(), ModSounds.BONES.get(), getSoundSource(), 1.8F, 1.2F);
+        ((ServerLevel) level).sendParticles(ParticleTypes.POOF, thrown.getX(), thrown.getY() + 1, thrown.getZ(),
                 20, 0.3, 0.5, 0.3, 0.05);
         thrown = null;
     }
@@ -1226,14 +1230,14 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     public void move(net.minecraft.world.entity.MoverType type, Vec3 by) {
-        if (stepSlow > 0 && !level().isClientSide && !climbing) by = new Vec3(by.x * 0.35, by.y, by.z * 0.35);
+        if (stepSlow > 0 && !level.isClientSide && !climbing) by = new Vec3(by.x * 0.35, by.y, by.z * 0.35);
         super.move(type, by);
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide) {
+        if (level.isClientSide) {
             stepVisual();
             return;
         }
@@ -1261,7 +1265,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (shatterTicks > 0) tickShatter();
         else if (scared > 0) tickScared();
         else if (fright > 0 || sitting || onRoof) {
-            if (victim == null || !victim.isAlive() || victim.level() != level()) discard();
+            if (victim == null || !victim.isAlive() || victim.level != level) discard();
             else if (fright > 0) tickFright();
             else if (sitting) tickSit();
             else tickRoof();
@@ -1285,10 +1289,10 @@ public class MonsterBase extends Monster implements GeoEntity {
             return;
         }
         BlockPos jaws = blockPosition();
-        BlockState there = level().getBlockState(jaws);
+        BlockState there = level.getBlockState(jaws);
         if (there.getBlock() instanceof com.horrormod.block.BearTrapBlock
                 && there.getValue(com.horrormod.block.BearTrapBlock.ARMED)) {
-            com.horrormod.block.BearTrapBlock.snap(level(), jaws, there);
+            com.horrormod.block.BearTrapBlock.snap(level, jaws, there);
             trapped = 100;
             if (move != 0) endMove();
             stopClimbing();
@@ -1299,25 +1303,25 @@ public class MonsterBase extends Monster implements GeoEntity {
         }
         Vec3 before = new Vec3(xo, yo, zo);
         double half = 0.25;
-        BlockPos salt = com.horrormod.fear.Ward.saltUnder(level(), position(), half);
-        if (salt != null && com.horrormod.fear.Ward.saltUnder(level(), before, half) == null) {
-            if (com.horrormod.fear.Ward.saltUnder(level(), new Vec3(getX(), getY(), zo), half) == null) {
+        BlockPos salt = com.horrormod.fear.Ward.saltUnder(level, position(), half);
+        if (salt != null && com.horrormod.fear.Ward.saltUnder(level, before, half) == null) {
+            if (com.horrormod.fear.Ward.saltUnder(level, new Vec3(getX(), getY(), zo), half) == null) {
                 setPos(getX(), getY(), zo);
-            } else if (com.horrormod.fear.Ward.saltUnder(level(), new Vec3(xo, getY(), getZ()), half) == null) {
+            } else if (com.horrormod.fear.Ward.saltUnder(level, new Vec3(xo, getY(), getZ()), half) == null) {
                 setPos(xo, getY(), getZ());
             } else {
                 setPos(xo, getY(), zo);
                 stay();
             }
-            BlockState line = level().getBlockState(salt);
+            BlockState line = level.getBlockState(salt);
             if (saltWait == 0 && line.getBlock() instanceof com.horrormod.block.SaltBlock) {
                 saltWait = 60; // three tries and this spot is open
-                com.horrormod.block.SaltBlock.wear((ServerLevel) level(), salt, line);
+                com.horrormod.block.SaltBlock.wear((ServerLevel) level, salt, line);
             }
         }
         if (tickCount % 5 == 0) {
-            warded = com.horrormod.fear.Ward.totem(level(), blockPosition());
-            if (prey != null && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) != null) wardTicks += 5;
+            warded = com.horrormod.fear.Ward.totem(level, blockPosition());
+            if (prey != null && com.horrormod.fear.Ward.totem(level, prey.blockPosition()) != null) wardTicks += 5;
         }
         if (warded != null) {
             Vec3 post = Vec3.atBottomCenterOf(warded);
@@ -1346,7 +1350,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** A print every couple of blocks, left and right in turn. */
     private void leavePrints() {
-        if (!onGround() || isInWater() || isInvisible() || isDeadOrDying()) return;
+        if (!isOnGround() || isInWater() || isInvisible() || isDeadOrDying()) return;
         if (lastPrint == null) { lastPrint = position(); return; }
         double dx = getX() - lastPrint.x, dz = getZ() - lastPrint.z;
         double length = Math.sqrt(dx * dx + dz * dz);
@@ -1355,24 +1359,24 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (length > 6) return; // it was moved, not walking
         leftFoot = !leftFoot;
         double side = leftFoot ? 0.4 : -0.4;
-        BlockPos p = BlockPos.containing(getX() - dz / length * side, getY() + 0.1, getZ() + dx / length * side);
-        var there = level().getBlockState(p);
+        BlockPos p = new BlockPos(getX() - dz / length * side, getY() + 0.1, getZ() + dx / length * side);
+        var there = level.getBlockState(p);
         var print = HorrorMod.HOOFPRINT.get().defaultBlockState().setValue(
                 net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING,
                 net.minecraft.core.Direction.getNearest(dx, 0, dz));
         if ((there.isAir() || there.is(net.minecraft.world.level.block.Blocks.GRASS))
-                && print.canSurvive(level(), p)) level().setBlock(p, print, 3);
+                && print.canSurvive(level, p)) level.setBlock(p, print, 3);
     }
 
     private boolean huntable(Player p) {
-        return p.isAlive() && p.level() == level() && !p.isCreative() && !p.isSpectator();
+        return p.isAlive() && p.level == level && !p.isCreative() && !p.isSpectator();
     }
 
     /** The nearest player it can see; light does not stop it. */
     private ServerPlayer findPrey() {
         ServerPlayer best = null;
         double score = 1e9;
-        List<ServerPlayer> everybody = ((ServerLevel) level()).players();
+        List<ServerPlayer> everybody = ((ServerLevel) level).players();
         for (ServerPlayer p : everybody) {
             double d = distanceTo(p);
             if (!huntable(p) || p.isInWater() || d > (p.isCrouching() ? 14 : SIGHT) || !hasLineOfSight(p)) continue;
@@ -1391,13 +1395,13 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (tickCount % 4 == 0) {
                 ServerPlayer seen = findPrey();
                 if (seen != null) hunt(seen);
-                else if (temporary && tickCount % 200 == 0 && level().getNearestPlayer(this, 48) == null) discard();
+                else if (temporary && tickCount % 200 == 0 && level.getNearestPlayer(this, 48) == null) discard();
             }
             return;
         }
         if (tickCount % 100 == 0 && !cunning.working()) { // somebody has strayed from the others
             ServerPlayer other = findPrey();
-            List<ServerPlayer> everybody = ((ServerLevel) level()).players();
+            List<ServerPlayer> everybody = ((ServerLevel) level).players();
             if (other != null && other != prey
                     && Cunning.score(this, other, everybody) < Cunning.score(this, prey, everybody) - 12) hunt(other);
         }
@@ -1460,7 +1464,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 getNavigation().stop();
                 return;
             }
-            if (entityData.get(ANIM).equals("pounce") && move == 0 && !onGround()) return;
+            if (entityData.get(ANIM).equals("pounce") && move == 0 && !isOnGround()) return;
             if (move != 0) {
                 tickMove(dx, dz, dy, flat);
                 return;
@@ -1472,12 +1476,12 @@ public class MonsterBase extends Monster implements GeoEntity {
                 return;
             }
             if (!scripted && attackWait == 0 && flat < 2.6 && Math.abs(dy) < 1.5 && hasLineOfSight(prey)
-                    && com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position())
-                    && com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) == null) {
+                    && com.horrormod.fear.Ward.saltBetween(level, position(), prey.position())
+                    && com.horrormod.fear.Ward.totem(level, prey.blockPosition()) == null) {
                 attackWait = 35; // only its fingertips get there: less than a full bite
                 reaching = true;
                 play("attack", 14);
-                prey.hurt(damageSources().mobAttack(MonsterBase.this), 3);
+                prey.hurt(DamageSource.mobAttack(MonsterBase.this), 3);
                 reaching = false;
                 if (prey == null || shatterTicks > 0) return;
             }
@@ -1513,18 +1517,18 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (stuckTicks > 12) {
                 stuckTicks = 0;
                 pathTicks = 40;
-                if (onGround()) getJumpControl().jump();
+                if (isOnGround()) getJumpControl().jump();
             }
             if (pathTicks > 0) pathTicks--;
             Vec3 round = scripted ? null : cunning.aim(prey);
             if (round != null && pathTicks == 0 && straightWayTo(prey)) {
                 getNavigation().stop();
                 getMoveControl().setWantedPosition(round.x, round.y, round.z, pace());
-                if (horizontalCollision && onGround()) getJumpControl().jump();
+                if (horizontalCollision && isOnGround()) getJumpControl().jump();
             } else if (pathTicks == 0 && straightWayTo(prey)) {
                 getNavigation().stop();
                 getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), pace());
-                if (horizontalCollision && onGround()) getJumpControl().jump();
+                if (horizontalCollision && isOnGround()) getJumpControl().jump();
             } else if (tickCount % (getNavigation().isDone() ? 10 : 5) == 0) { // a path is costly
                 if (!getNavigation().moveTo(prey, pace())) {
                     getMoveControl().setWantedPosition(prey.getX(), prey.getY(), prey.getZ(), pace());
@@ -1546,15 +1550,15 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (Math.abs(p.getY() - getY()) > 1.2 || isInWater()) return false;
         Vec3 from = position(), to = new Vec3(p.getX(), getY(), p.getZ());
         for (double h : new double[]{0.6, 1.6}) {
-            if (level().clip(new ClipContext(from.add(0, h, 0), to.add(0, h, 0), ClipContext.Block.COLLIDER,
+            if (level.clip(new ClipContext(from.add(0, h, 0), to.add(0, h, 0), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, this)).getType() != HitResult.Type.MISS) return false;
         }
         double length = from.distanceTo(to);
         for (double d = 1; d < length; d += 1) {
-            BlockPos at = BlockPos.containing(from.lerp(to, d / length));
-            if (!level().getFluidState(at.below()).isEmpty()) return false;
-            if (level().getBlockState(at.below()).getCollisionShape(level(), at.below()).isEmpty()
-                    && level().getBlockState(at.below(2)).getCollisionShape(level(), at.below(2)).isEmpty()) return false;
+            BlockPos at = new BlockPos(from.lerp(to, d / length));
+            if (!level.getFluidState(at.below()).isEmpty()) return false;
+            if (level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty()
+                    && level.getBlockState(at.below(2)).getCollisionShape(level, at.below(2)).isEmpty()) return false;
         }
         return true;
     }
@@ -1574,7 +1578,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             stopSmashing();
             return false;
         }
-        if (besieging() || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return false;
+        if (besieging() || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this)) return false;
         if (breaching == 0) {
             if (distanceTo(prey) > 16 || Math.abs(dy) > 2.5) {
                 noReach = Math.max(0, noReach - 1);
@@ -1602,7 +1606,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             return true;
         }
         getMoveControl().setWantedPosition(prey.getX(), getY(), prey.getZ(), pace());
-        if (horizontalCollision && onGround()) getJumpControl().jump(); // a step, not a wall
+        if (horizontalCollision && isOnGround()) getJumpControl().jump(); // a step, not a wall
         return true;
     }
 
@@ -1614,11 +1618,11 @@ public class MonsterBase extends Monster implements GeoEntity {
         for (double r = 0.4; r <= Math.min(2.2, flat); r += 0.3) {
             for (double height : new double[]{1.4, 0.4}) {
                 for (double across : new double[]{0, 0.3, -0.3}) {
-                    BlockPos p = BlockPos.containing(position().add(ahead.scale(r)).add(side.scale(across)).add(0, height, 0));
-                    if (level().getBlockState(p).getCollisionShape(level(), p).isEmpty() || !cunning.breakable(p)) continue;
+                    BlockPos p = new BlockPos(position().add(ahead.scale(r)).add(side.scale(across)).add(0, height, 0));
+                    if (level.getBlockState(p).getCollisionShape(level, p).isEmpty() || !cunning.breakable(p)) continue;
                     // a single step with room above is hopped onto, unless they are no higher
-                    if (height < 1 && prey.getY() > getY() + 0.6 && level().getBlockState(p.above())
-                            .getCollisionShape(level(), p.above()).isEmpty()) continue;
+                    if (height < 1 && prey.getY() > getY() + 0.6 && level.getBlockState(p.above())
+                            .getCollisionShape(level, p.above()).isEmpty()) continue;
                     return p;
                 }
             }
@@ -1636,29 +1640,29 @@ public class MonsterBase extends Monster implements GeoEntity {
         float yaw = (float) Math.toDegrees(Math.atan2(p.getZ() + 0.5 - getZ(), p.getX() + 0.5 - getX())) - 90;
         setYRot(yaw);
         setYBodyRot(yaw);
-        BlockState state = level().getBlockState(p);
+        BlockState state = level.getBlockState(p);
         if (com.horrormod.fear.Glass.is(state)) play("window_break", 12);
         else if (smashTicks % 9 == 0) play("attack", 7);
         if (com.horrormod.fear.Glass.is(state)) {
             if (smashTicks++ % 9 == 4) {
-                com.horrormod.fear.Glass.hit((ServerLevel) level(), p, this);
-                if (!com.horrormod.fear.Glass.is(level().getBlockState(p))) smashing = null;
+                com.horrormod.fear.Glass.hit((ServerLevel) level, p, this);
+                if (!com.horrormod.fear.Glass.is(level.getBlockState(p))) smashing = null;
             }
             return;
         }
         if (smashTicks % 9 == 4) {
-            level().playSound(null, p, state.getSoundType(level(), p, this).getBreakSound(), getSoundSource(), 1.6F, 0.6F);
+            level.playSound(null, p, state.getSoundType(level, p, this).getBreakSound(), getSoundSource(), 1.6F, 0.6F);
         }
-        int need = Mth.clamp((int) (state.getDestroySpeed(level(), p) * 9), 10, 36);
-        level().destroyBlockProgress(getId(), p, Math.min(9, smashTicks * 10 / need));
+        int need = Mth.clamp((int) (state.getDestroySpeed(level, p) * 9), 10, 36);
+        level.destroyBlockProgress(getId(), p, Math.min(9, smashTicks * 10 / need));
         if (++smashTicks >= need) {
-            level().destroyBlock(p, true, this);
+            level.destroyBlock(p, true, this);
             stopSmashing();
         }
     }
 
     private void stopSmashing() {
-        if (smashing != null) level().destroyBlockProgress(getId(), smashing, -1);
+        if (smashing != null) level.destroyBlockProgress(getId(), smashing, -1);
         smashing = null;
         smashTicks = 0;
     }
@@ -1666,11 +1670,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     private void breakDoor() {
         BlockPos ahead = blockPosition().relative(getDirection());
         for (BlockPos p : new BlockPos[]{blockPosition(), ahead}) {
-            BlockState state = level().getBlockState(p);
+            BlockState state = level.getBlockState(p);
             if (!state.is(BlockTags.WOODEN_DOORS) || state.getValue(DoorBlock.OPEN)) continue;
             if (++doorTicks % 12 == 1) playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.5F, 0.7F);
-            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 24 - 4 * learned(Learn.Tactic.HOUSE) : 45) && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
-                level().destroyBlock(p, true);
+            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 24 - 4 * learned(Learn.Tactic.HOUSE) : 45) && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this)) {
+                level.destroyBlock(p, true);
                 doorTicks = 0;
             }
             return;
@@ -1680,20 +1684,20 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** Kept off by salt or a ward post, and waiting. */
     private boolean besieging() {
-        return prey != null && (com.horrormod.fear.Ward.totem(level(), prey.blockPosition()) != null && wardTicks > 0
-                || com.horrormod.fear.Ward.saltBetween(level(), position(), prey.position()));
+        return prey != null && (com.horrormod.fear.Ward.totem(level, prey.blockPosition()) != null && wardTicks > 0
+                || com.horrormod.fear.Ward.saltBetween(level, position(), prey.position()));
     }
 
     /** Once it has hunted: three seconds without seeing anybody near, and it is gone. */
     private boolean gaveUp() {
         if (prey != null) hunted = true;
         if (!hunted || tickCount % 5 != 0) return false;
-        boolean sees = ((ServerLevel) level()).players().stream()
+        boolean sees = ((ServerLevel) level).players().stream()
                 .anyMatch(p -> huntable(p) && distanceTo(p) <= 32 && hasLineOfSight(p));
         sees |= climbing || crawlPath != null || cunning.working() || burrow.active() || breaching > 0;
         sees |= prey != null && distanceTo(prey) < 24 && besieging();
         sees |= prey != null && distanceTo(prey) < 14
-                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
+                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, this);
         // it has lost you here before: this time it knows where to look
         sees |= prey != null && distanceTo(prey) <= 32 && Learn.knows(prey);
         lostTicks = sees ? 0 : lostTicks + 5;
@@ -1720,7 +1724,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             if (gaveUp()) return;
         }
         if (prey != null && tickCount % 20 == 0) { // it snuffs the torches it gets close to
-            ServerLevel level = (ServerLevel) level();
+            ServerLevel level = (ServerLevel) level;
             BlockPos torch = Torches.find(level, blockPosition(), 6, 3, false);
             if (torch != null) Torches.snuff(level, torch);
         }
@@ -1737,11 +1741,11 @@ public class MonsterBase extends Monster implements GeoEntity {
     /** Nothing can hurt it; only /kill and the void get rid of it. */
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || super.isInvulnerableTo(source);
+        return !source.isBypassInvul() || super.isInvulnerableTo(source);
     }
 
     private void tickPeek() {
-        if (victim == null || !victim.isAlive() || victim.level() != level()) {
+        if (victim == null || !victim.isAlive() || victim.level != level) {
             discard();
             return;
         }
@@ -1771,7 +1775,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 .add(0, 2.0, 0);
         Vec3 eye = player.getEyePosition();
         if (player.getLookAngle().dot(head.subtract(eye).normalize()) < 0.96) return false;
-        return level().clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
+        return level.clip(new ClipContext(eye, head, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player))
                 .getType() == HitResult.Type.MISS;
     }
 
@@ -1782,8 +1786,8 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     @Override
     protected void tickDeath() {
-        if (++deathTime >= 45 && !level().isClientSide() && !isRemoved()) {
-            level().broadcastEntityEvent(this, (byte) 60);
+        if (++deathTime >= 45 && !level.isClientSide() && !isRemoved()) {
+            level.broadcastEntityEvent(this, (byte) 60);
             remove(RemovalReason.KILLED);
         }
     }
@@ -1806,35 +1810,39 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 5, state -> {
-            String prefix = "animation.hound.";
-            String forced = entityData.get(ANIM);
-            RawAnimation anim = RawAnimation.begin();
-            if (isDeadOrDying()) {
-                anim.thenPlayAndHold(prefix + "death");
-            } else if (forced.equals("ceiling")) {
-                anim.thenLoop(prefix + "crawl");
-            } else if (getPose() == Pose.SWIMMING && !forced.equals("break")) {
-                anim.thenLoop(prefix + "crawl");
-            } else if (!forced.isEmpty()) {
-                // "loop" / "hold" behaviour comes from the animation file itself
-                anim.thenPlay(prefix + forced);
-            } else if (isInWater()) {
-                anim.thenLoop(prefix + "swim");
-            } else if (stepAge < STEP) {
-                if (stepShown != stepCount) { // a second block: start the pull again
-                    stepShown = stepCount;
-                    state.getController().forceAnimationReset();
-                }
-                anim.thenPlayAndHold(prefix + (stepUp ? "step_up" : "step_down"));
-            } else if (state.isMoving()) {
-                anim.thenLoop(prefix + (isAggressive() ? "run" : "walk"));
-            } else {
-                anim.thenLoop(prefix + "idle");
+    public void registerControllers(AnimationData data) {
+        data.addAnimationController(new AnimationController<>(this, "main", 5, this::animate));
+    }
+
+    private <E extends IAnimatable> PlayState animate(AnimationEvent<E> state) {
+        String prefix = "animation.hound.";
+        String forced = entityData.get(ANIM);
+        AnimationBuilder anim = new AnimationBuilder();
+        if (isDeadOrDying()) {
+            anim.addAnimation(prefix + "death", ILoopType.EDefaultLoopTypes.HOLD_ON_LAST_FRAME);
+        } else if (forced.equals("ceiling")) {
+            anim.addAnimation(prefix + "crawl", ILoopType.EDefaultLoopTypes.LOOP);
+        } else if (getPose() == Pose.SWIMMING && !forced.equals("break")) {
+            anim.addAnimation(prefix + "crawl", ILoopType.EDefaultLoopTypes.LOOP);
+        } else if (!forced.isEmpty()) {
+            // "loop" / "hold" behaviour comes from the animation file itself
+            anim.addAnimation(prefix + forced);
+        } else if (isInWater()) {
+            anim.addAnimation(prefix + "swim", ILoopType.EDefaultLoopTypes.LOOP);
+        } else if (stepAge < STEP) {
+            if (stepShown != stepCount) { // a second block: start the pull again
+                stepShown = stepCount;
+                state.getController().markNeedsReload();
             }
-            return state.setAndContinue(anim);
-        }));
+            anim.addAnimation(prefix + (stepUp ? "step_up" : "step_down"),
+                    ILoopType.EDefaultLoopTypes.HOLD_ON_LAST_FRAME);
+        } else if (state.isMoving()) {
+            anim.addAnimation(prefix + (isAggressive() ? "run" : "walk"), ILoopType.EDefaultLoopTypes.LOOP);
+        } else {
+            anim.addAnimation(prefix + "idle", ILoopType.EDefaultLoopTypes.LOOP);
+        }
+        state.getController().setAnimation(anim);
+        return PlayState.CONTINUE;
     }
 
     public boolean clingsToCeiling() {
@@ -1842,7 +1850,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
+    public AnimationFactory getFactory() {
+        return factory;
     }
 }

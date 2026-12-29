@@ -32,7 +32,8 @@ public class DreadClient {
     public static class DreadOverlay {
         @SubscribeEvent
         public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("dread", (gui, graphics, partialTick, width, height) -> {
+            event.registerBelowAll("dread", (gui, pose_, partialTick, width, height) -> {
+            com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
                 float k = strength();
                 if (k <= 0) return;
                 RenderSystem.enableBlend();

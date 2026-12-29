@@ -1,5 +1,6 @@
 package com.horrormod.fear;
 
+import net.minecraft.util.Mth;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.command.HorrorCommands;
@@ -17,8 +18,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.ServerChatEvent;
@@ -132,13 +131,13 @@ public class Whispers {
 
     private static boolean suits(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !Trap.inTrap(player)
-                && player.level().dimension() == Level.OVERWORLD;
+                && player.level.dimension() == Level.OVERWORLD;
     }
 
     /** Decides whether what was said is worth answering. */
     private static void hear(ServerPlayer player, String said) {
         if (!suits(player) || said.startsWith("/")) return;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         Log log = log(level);
         if (log.today(level) >= PER_DAY || level.getGameTime() - log.at < GAP || !pending.isEmpty()) return;
         String reply = answer(said, player.getRandom(), false);
@@ -210,25 +209,22 @@ public class Whispers {
     }
 
     private static boolean write(ServerPlayer player, String text, boolean test) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (!suits(player) || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
         BlockPos at = spot(player);
         if (at == null) return false;
         Vec3 to = player.position().subtract(Vec3.atBottomCenterOf(at));
         float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)); // the writing faces the player
         level.setBlockAndUpdate(at, Blocks.SPRUCE_SIGN.defaultBlockState()
-                .setValue(StandingSignBlock.ROTATION, RotationSegment.convertToSegment(yaw)));
+                .setValue(StandingSignBlock.ROTATION, Mth.floor(yaw * 16.0F / 360.0F + 0.5F) & 15));
         if (!(level.getBlockEntity(at) instanceof SignBlockEntity sign)) return false;
         List<String> lines = wrap(text);
-        sign.updateText(front -> {
-            SignText written = front;
-            int first = lines.size() < 3 ? 1 : 0;
-            for (int i = 0; i < lines.size() && first + i < 4; i++) {
-                written = written.setMessage(first + i, Component.literal(lines.get(i)));
-            }
-            return written;
-        }, true);
-        sign.setWaxed(true);
+        int first = lines.size() < 3 ? 1 : 0;
+        for (int i = 0; i < lines.size() && first + i < 4; i++) {
+            sign.setMessage(first + i, Component.literal(lines.get(i)));
+        }
+        sign.setChanged();
+        level.sendBlockUpdated(at, sign.getBlockState(), sign.getBlockState(), 3);
         sign.getPersistentData().putBoolean("horrorWhisper", true);
         level.playSound(null, at, ModSounds.STEP.get(), SoundSource.HOSTILE, 0.7F, 0.7F);
 
@@ -260,13 +256,13 @@ public class Whispers {
 
     /** A free bit of ground a few steps from the player, behind their back if there is one. */
     private static BlockPos spot(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         RandomSource random = player.getRandom();
         Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
         for (int attempt = 0; attempt < 200; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2, far = 3 + random.nextDouble() * 5;
             if (attempt < 120 && look.x * Math.cos(angle) + look.z * Math.sin(angle) > 0.2) continue;
-            BlockPos p = BlockPos.containing(player.getX() + Math.cos(angle) * far,
+            BlockPos p = new BlockPos(player.getX() + Math.cos(angle) * far,
                     player.getY() + random.nextInt(5) - 2, player.getZ() + Math.sin(angle) * far);
             if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
                     && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) return p;

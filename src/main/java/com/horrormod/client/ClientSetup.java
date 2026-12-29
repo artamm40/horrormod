@@ -1,13 +1,17 @@
 package com.horrormod.client;
 
+import software.bernie.geckolib3.renderers.geo.GeoLayerRenderer;
+import software.bernie.geckolib3.renderers.geo.GeoEntityRenderer;
+import software.bernie.geckolib3.model.AnimatedGeoModel;
+import software.bernie.geckolib3.geo.render.built.GeoModel;
+import software.bernie.geckolib3.geo.render.built.GeoBone;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.cache.object.GeoBone;
-import com.mojang.math.Axis;
+import com.mojang.math.Vector3f;
 import com.horrormod.entity.MonsterBase;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -15,9 +19,6 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 @Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
@@ -45,7 +46,7 @@ public class ClientSetup {
 
     private static final float SIZE = 0.5F;
 
-    static class MonsterModel extends GeoModel<MonsterBase> {
+    static class MonsterModel extends AnimatedGeoModel<MonsterBase> {
         private final String name;
 
         MonsterModel(String name) {
@@ -72,34 +73,53 @@ public class ClientSetup {
         }
     }
 
-    /** The stock glow draws the whole beast a second time; this draws only the parts that shine. */
-    static class EyeGlow extends AutoGlowingGeoLayer<MonsterBase> {
-        EyeGlow(GeoEntityRenderer<MonsterBase> renderer) {
+    /** Draws only the parts that shine, a second time and at full brightness. */
+    static class EyeGlow extends GeoLayerRenderer<MonsterBase> {
+        private final ResourceLocation texture;
+
+        EyeGlow(GeoEntityRenderer<MonsterBase> renderer, String name) {
             super(renderer);
+            texture = new ResourceLocation(HorrorMod.ID, "textures/entity/" + name + ".png");
         }
 
         @Override
-        public void render(PoseStack pose, MonsterBase entity, BakedGeoModel model, RenderType type,
-                           MultiBufferSource buffers, VertexConsumer buffer, float partial, int light, int overlay) {
-            model.topLevelBones().forEach(b -> only(b, true));
-            super.render(pose, entity, model, type, buffers, buffer, partial, light, overlay);
-            model.topLevelBones().forEach(b -> only(b, false));
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, MonsterBase entity, float limbSwing,
+                           float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
+            GeoModel model = getEntityModel().getModel(getEntityModel().getModelResource(entity));
+            model.topLevelBones.forEach(b -> only(b, true));
+            RenderType type = RenderType.eyes(texture);
+            getRenderer().render(model, entity, partial, type, pose, buffers, buffers.getBuffer(type), 15728880,
+                    OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            model.topLevelBones.forEach(b -> only(b, false));
         }
 
         private static void only(GeoBone bone, boolean hide) {
             boolean shines = bone.getName().equals("eyes") || bone.getName().equals("heartglow");
-            bone.setHidden(hide && !shines);
-            bone.setChildrenHidden(false);
-            bone.getChildBones().forEach(child -> only(child, hide));
+            bone.setHidden(hide && !shines, false);
+            bone.childBones.forEach(child -> only(child, hide && !shines));
         }
     }
 
     static class MonsterRenderer extends GeoEntityRenderer<MonsterBase> {
         MonsterRenderer(EntityRendererProvider.Context ctx, String name) {
             super(ctx, new MonsterModel(name));
-            addRenderLayer(new EyeGlow(this)); // glowing eyes and heart
+            addLayer(new EyeGlow(this, name)); // glowing eyes and heart
             shadowRadius = 0.6F;
-            withScale(SIZE); // overall size of the beast
+        }
+
+        @Override
+        public void renderEarly(MonsterBase entity, PoseStack pose, float partial, MultiBufferSource buffers,
+                                VertexConsumer buffer, int light, int overlay, float r, float g, float b, float a) {
+            super.renderEarly(entity, pose, partial, buffers, buffer, light, overlay, r, g, b, a);
+        }
+
+        @Override
+        public void render(MonsterBase entity, float yaw, float partial, PoseStack pose, MultiBufferSource buffers,
+                           int light) {
+            pose.pushPose();
+            pose.scale(SIZE, SIZE, SIZE); // overall size of the beast
+            super.render(entity, yaw, partial, pose, buffers, light);
+            pose.popPose();
         }
 
         @Override
@@ -107,7 +127,7 @@ public class ClientSetup {
             super.applyRotations(entity, pose, age, yaw, partial);
             if (entity.clingsToCeiling()) { // feet on the roof, back to the floor
                 pose.translate(0, 0.8F / SIZE, 0);
-                pose.mulPose(Axis.ZP.rotationDegrees(180));
+                pose.mulPose(Vector3f.ZP.rotationDegrees(180));
             }
         }
 

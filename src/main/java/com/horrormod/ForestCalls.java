@@ -18,7 +18,7 @@ public class ForestCalls {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (player.tickCount % 200 != 0 || player.isSpectator()) return;
         if (com.horrormod.fear.Events.lureNear(player)) return;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         var biome = level.getBiome(player.blockPosition());
         if (!biome.is(BiomeTags.IS_FOREST) && !biome.is(BiomeTags.IS_TAIGA)) return;
         RandomSource random = player.getRandom();

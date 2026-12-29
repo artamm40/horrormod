@@ -26,7 +26,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+import com.mojang.math.Vector3f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -84,7 +84,7 @@ public class Scares {
     }
 
     public static boolean lights(ServerPlayer player) {
-        return Torches.find(player.serverLevel(), player.blockPosition(), 16, 6, true) != null
+        return Torches.find(player.getLevel(), player.blockPosition(), 16, 6, true) != null
                 && begin(player, Kind.LIGHTS);
     }
 
@@ -92,7 +92,7 @@ public class Scares {
         List<BlockPos> found = new ArrayList<>();
         BlockPos at = player.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-radius, -3, -radius), at.offset(radius, 3, radius))) {
-            BlockState state = player.serverLevel().getBlockState(p);
+            BlockState state = player.getLevel().getBlockState(p);
             if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) {
                 found.add(p.immutable());
             }
@@ -104,7 +104,7 @@ public class Scares {
     public static boolean knock(ServerPlayer player) {
         if (ceiling(player) == null) return false;
         BlockPos door = doorsAround(player, 10).stream()
-                .filter(p -> !player.serverLevel().getBlockState(p).getValue(DoorBlock.OPEN))
+                .filter(p -> !player.getLevel().getBlockState(p).getValue(DoorBlock.OPEN))
                 .min(Comparator.comparingDouble(p -> p.distSqr(player.blockPosition()))).orElse(null);
         if (door == null || !begin(player, Kind.KNOCK)) return false;
         SCENES.get(player.getUUID()).door = door;
@@ -146,7 +146,7 @@ public class Scares {
     }
 
     private static boolean tickKnock(ServerPlayer player, Scene scene) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos door = scene.door;
         BlockState state = level.getBlockState(door);
         if (!(state.getBlock() instanceof DoorBlock)) return true;
@@ -169,7 +169,7 @@ public class Scares {
     }
 
     private static boolean tickSlam(ServerPlayer player, Scene scene) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         boolean last = scene.ticks >= 160;
         if (scene.ticks % 8 == 0 || last) {
             for (BlockPos p : scene.doors) {
@@ -185,7 +185,7 @@ public class Scares {
     }
 
     private static boolean tickEyes(ServerPlayer player, Scene scene) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         var red = new DustParticleOptions(new Vector3f(1.0F, 0.05F, 0.02F), 0.9F);
         if (scene.ticks % 4 == 0) {
             for (int i = 0; i < 6; i++) {
@@ -219,7 +219,7 @@ public class Scares {
 
     private static boolean tickPanic(ServerPlayer player, Scene scene) {
         if (scene.ticks % 20 == 1) {
-            for (Animal animal : player.serverLevel().getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(24))) {
+            for (Animal animal : player.getLevel().getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(24))) {
                 Vec3 away = DefaultRandomPos.getPosAway(animal, 16, 7, player.position());
                 if (away != null) animal.getNavigation().moveTo(away.x, away.y, away.z, 1.8);
             }
@@ -273,7 +273,7 @@ public class Scares {
         List<BlockPos> panes = new ArrayList<>();
         BlockPos at = player.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -2, -8), at.offset(8, 4, 8))) {
-            BlockState state = player.serverLevel().getBlockState(p);
+            BlockState state = player.getLevel().getBlockState(p);
             if (state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES)) panes.add(p.immutable());
         }
         if (panes.isEmpty() || !begin(player, Kind.GLASS)) return false;
@@ -283,7 +283,7 @@ public class Scares {
 
     /** A line of prints that comes out of the wood and ends close to the player. No scene: they just appear. */
     public static boolean tracks(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         int placed = 0;
         for (int tryNo = 0; tryNo < 6 && placed < 6; tryNo++) {
             double a = player.getRandom().nextDouble() * Math.PI * 2;
@@ -293,9 +293,9 @@ public class Scares {
                 double r = 3 + i * 1.3, side = i % 2 == 0 ? 0.45 : -0.45;
                 double x = player.getX() + ox * r - oz * side, z = player.getZ() + oz * r + ox * side;
                 for (int dy = 3; dy >= -5; dy--) {
-                    BlockPos p = BlockPos.containing(x, player.getY() + dy, z);
+                    BlockPos p = new BlockPos(x, player.getY() + dy, z);
                     BlockState there = level.getBlockState(p);
-                    if (!(there.isAir() || there.canBeReplaced() && there.getFluidState().isEmpty())) continue;
+                    if (!(there.isAir() || there.getMaterial().isReplaceable() && there.getFluidState().isEmpty())) continue;
                     BlockState print = HorrorMod.HOOFPRINT.get().defaultBlockState()
                             .setValue(HorizontalDirectionalBlock.FACING, toward);
                     if (!print.canSurvive(level, p)) continue;
@@ -312,7 +312,7 @@ public class Scares {
 
     /** A string of drops leading off into the dark, a pool at the far end. */
     public static boolean blood(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         for (int tryNo = 0; tryNo < 6; tryNo++) {
             double a = player.getRandom().nextDouble() * Math.PI * 2;
             double ox = Math.cos(a), oz = Math.sin(a);
@@ -352,7 +352,7 @@ public class Scares {
 
     private static BlockPos floor(ServerLevel level, double x, double y, double z, BlockState decal) {
         for (int dy = 2; dy >= -3; dy--) {
-            BlockPos p = BlockPos.containing(x, y + dy, z);
+            BlockPos p = new BlockPos(x, y + dy, z);
             if (free(level.getBlockState(p)) && decal.canSurvive(level, p)) return p;
         }
         return null;
@@ -360,7 +360,7 @@ public class Scares {
 
     /** Something drags its claws down a wall behind the player's back. */
     public static boolean marks(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         for (int attempt = 0; attempt < 300; attempt++) {
             BlockPos p = player.blockPosition().offset(player.getRandom().nextInt(17) - 8,
@@ -405,7 +405,7 @@ public class Scares {
 
     /** Every animal stops and stares at the same spot in the trees. */
     public static boolean stare(ServerPlayer player) {
-        List<Animal> animals = player.serverLevel().getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(20));
+        List<Animal> animals = player.getLevel().getEntitiesOfClass(Animal.class, player.getBoundingBox().inflate(20));
         if (animals.size() < 2 || !begin(player, Kind.STARE)) return false;
         SCENES.get(player.getUUID()).animals = animals;
         return true;
@@ -461,7 +461,7 @@ public class Scares {
         double x = player.getX() - Math.cos(scene.angle) * 1.2, z = player.getZ() - Math.sin(scene.angle) * 1.2;
         boolean turned = look.x * Math.cos(scene.angle) + look.z * Math.sin(scene.angle) < -0.2;
         if (turned) { // only a cold puff where it was
-            player.serverLevel().sendParticles(ParticleTypes.CLOUD, x, player.getEyeY(), z, 10, 0.2, 0.2, 0.2, 0.01);
+            player.getLevel().sendParticles(ParticleTypes.CLOUD, x, player.getEyeY(), z, 10, 0.2, 0.2, 0.2, 0.01);
             heart(player, 1.5F);
             return true;
         }
@@ -507,18 +507,18 @@ public class Scares {
 
     /** Lightning without fire, and in its light it is standing there. */
     public static boolean flash(ServerPlayer player) {
-        if (!player.serverLevel().canSeeSky(player.blockPosition().above()) || !begin(player, Kind.FLASH)) return false;
+        if (!player.getLevel().canSeeSky(player.blockPosition().above()) || !begin(player, Kind.FLASH)) return false;
         Scene scene = SCENES.get(player.getUUID());
         scene.deer = HorrorCommands.stand(player);
         if (scene.deer == null) {
             SCENES.remove(player.getUUID());
             return false;
         }
-        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(player.serverLevel());
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(player.getLevel());
         Vec3 behind = scene.deer.position().add(scene.deer.position().subtract(player.position()).normalize().scale(6));
         bolt.moveTo(behind);
         bolt.setVisualOnly(true);
-        player.serverLevel().addFreshEntity(bolt);
+        player.getLevel().addFreshEntity(bolt);
         return true;
     }
 
@@ -529,7 +529,7 @@ public class Scares {
         deer.setYBodyRot(deer.getYRot());
         deer.setYHeadRot(deer.getYRot());
         if (scene.ticks < 35) return false;
-        player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
+        player.getLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
                 30, 0.4, 0.8, 0.4, 0.01);
         deer.shatter();
         return true;
@@ -580,7 +580,7 @@ public class Scares {
 
     /** Every door nearby swings open at once. */
     public static boolean doors(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         boolean any = false;
         for (BlockPos p : doorsAround(player, 9)) {
             BlockState state = level.getBlockState(p);
@@ -600,7 +600,7 @@ public class Scares {
         if (turned) return true; // silence: nobody there
         if (scene.ticks % 9 == 0) {
             Vec3 behind = player.position().subtract(look.scale(Math.max(2.0, 8.0 - scene.ticks / 30.0)));
-            BlockState ground = player.serverLevel().getBlockState(player.blockPosition().below());
+            BlockState ground = player.getLevel().getBlockState(player.blockPosition().below());
             sound(player, behind.x, behind.y, behind.z, ground.getSoundType().getStepSound(), 1.0F, 0.6F);
         }
         return scene.ticks > 220;
@@ -631,7 +631,7 @@ public class Scares {
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         sound(player, player.getX() - look.x, player.getEyeY(), player.getZ() - look.z,
                 SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 0.5F);
-        if (player.getHealth() > 4) player.hurt(player.damageSources().generic(), 2.0F); // never deadly
+        if (player.getHealth() > 4) player.hurt(net.minecraft.world.damagesource.DamageSource.GENERIC, 2.0F); // never deadly
         player.knockback(0.4, -look.x, -look.z);
         player.hurtMarked = true;
         heart(player, 1.5F);
@@ -639,7 +639,7 @@ public class Scares {
     }
 
     private static boolean tickNightmare(ServerPlayer player, Scene scene) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (scene.ticks % 14 == 1) heart(player, 1.5F);
         if (scene.ticks == 5) {
             for (BlockPos p : doorsAround(player, 8)) {
@@ -707,8 +707,8 @@ public class Scares {
 
     /** The block of the roof over the player's head (leaves do not count), or null. */
     private static BlockPos ceiling(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        BlockPos head = BlockPos.containing(player.getEyePosition());
+        ServerLevel level = player.getLevel();
+        BlockPos head = new BlockPos(player.getEyePosition());
         for (int up = 1; up <= 10; up++) {
             BlockPos p = head.above(up);
             BlockState state = level.getBlockState(p);
@@ -733,7 +733,7 @@ public class Scares {
     }
 
     private static void vanish(ServerPlayer player, MonsterBase deer) {
-        player.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
+        player.getLevel().sendParticles(ParticleTypes.LARGE_SMOKE, deer.getX(), deer.getY() + 1, deer.getZ(),
                 25, 0.4, 0.8, 0.4, 0.01);
         deer.discard();
     }
@@ -841,7 +841,7 @@ public class Scares {
         Vec3 way = player.position().subtract(deer.position()).multiply(1, 0, 1);
         if (way.length() > 2.2 && scene.ticks > 20) {
             Vec3 step = way.normalize().scale(0.07);
-            if (player.serverLevel().noCollision(deer, deer.getBoundingBox().move(step))) {
+            if (player.getLevel().noCollision(deer, deer.getBoundingBox().move(step))) {
                 deer.setPos(deer.getX() + step.x, deer.getY(), deer.getZ() + step.z);
                 if (scene.ticks % 18 == 0) {
                     sound(player, deer.getX(), deer.getY(), deer.getZ(), ModSounds.STEP.get(), 1.0F, 0.9F);
@@ -933,7 +933,7 @@ public class Scares {
             }
             return scene.ticks > 500;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (scene.ticks % 14 == 1) {
             // the steps wander in a loop over the room
             double a = scene.angle + scene.ticks * 0.03;
@@ -952,7 +952,7 @@ public class Scares {
     /** Torches go out from the farthest to the nearest, and then it comes out of the dark. */
     private static boolean tickLights(ServerPlayer player, Scene scene) {
         if (scene.ticks % 30 != 1) return false;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos torch = Torches.find(level, player.blockPosition(), 16, 6, true);
         if (torch != null && scene.ticks < 1200) {
             Torches.snuff(level, torch);

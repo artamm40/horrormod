@@ -1,9 +1,10 @@
 package com.horrormod.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -45,7 +46,8 @@ public class WendigoIntroScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    public void render(PoseStack pose, int mouseX, int mouseY, float partial) {
+        GuiGraphics g = new GuiGraphics(pose);
         g.fill(0, 0, width, height, 0xFF000000);
         if (minecraft.getOverlay() != null) return; // still loading: the clock has not started
         if (start == 0) start = System.currentTimeMillis();

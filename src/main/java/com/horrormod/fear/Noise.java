@@ -35,7 +35,7 @@ public class Noise {
 
     /** Has just been breaking something: not looking round. */
     public static boolean working(ServerPlayer player) {
-        return player.level().getGameTime() - of(player).dug < 40;
+        return player.level.getGameTime() - of(player).dug < 40;
     }
 
     public static float loudness(ServerPlayer player) {
@@ -47,16 +47,16 @@ public class Noise {
         if (player.isCrouching()) loud *= 0.2F;
         Heard heard = of(player);
         heard.loud = Math.min(ENOUGH * 1.5F, heard.loud + loud);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         for (MonsterBase m : MonsterBase.all(player.server)) { // one that is idle comes to look
-            if (m.level() == level && m.distanceTo(player) < loud * 8) m.hear(player.position());
+            if (m.level == level && m.distanceTo(player) < loud * 8) m.hear(player.position());
         }
     }
 
     @SubscribeEvent
     public static void broke(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
-        of(player).dug = player.level().getGameTime();
+        of(player).dug = player.level.getGameTime();
         make(player, 4);
     }
 
@@ -75,7 +75,7 @@ public class Noise {
         if (player.isSprinting()) make(player, 3);
         Heard heard = of(player);
         heard.loud = Math.max(0, heard.loud - 1.5F); // it dies away
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         long now = level.getGameTime();
         if (heard.loud < ENOUGH || now - heard.called < 9600 || !level.isNight() || level.dimensionType().hasCeiling()
                 || com.horrormod.trap.Trap.inTrap(player) || Ward.guarded(player)

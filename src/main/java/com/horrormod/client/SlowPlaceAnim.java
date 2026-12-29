@@ -3,9 +3,9 @@ package com.horrormod.client;
 import com.horrormod.HorrorMod;
 import com.horrormod.item.SlowPlace;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.LocalPlayer;
@@ -58,17 +58,18 @@ public class SlowPlaceAnim implements IClientItemExtensions {
         float done = Math.min(1, time / stack.getUseDuration());
         if (item.pours()) { // the bag tipped and shaken, moving along
             pose.translate(side * (0.34F - done * 0.18F), -0.36F + Mth.sin(time * 1.3F) * 0.025F, -0.72F);
-            pose.mulPose(Axis.ZP.rotationDegrees(side * (55 + Mth.sin(time * 1.3F) * 14)));
+            pose.mulPose(Vector3f.ZP.rotationDegrees(side * (55 + Mth.sin(time * 1.3F) * 14)));
         } else { // both thumbs on the jaws, pressing them down
             pose.translate(side * 0.18F + Mth.sin(time * 2.4F) * 0.012F, -0.42F - done * 0.22F, -0.8F);
-            pose.mulPose(Axis.XP.rotationDegrees(-12 - done * 36));
+            pose.mulPose(Vector3f.XP.rotationDegrees(-12 - done * 36));
         }
         return true;
     }
 
     @SubscribeEvent
     public static void overlay(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("slow_place", (gui, graphics, partial, width, height) -> {
+        event.registerAboveAll("slow_place", (gui, pose_, partial, width, height) -> {
+            com.horrormod.compat.GuiGraphics graphics = new com.horrormod.compat.GuiGraphics(pose_);
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
             ItemStack used = player.getUseItem();

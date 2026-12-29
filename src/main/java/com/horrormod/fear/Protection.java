@@ -27,8 +27,8 @@ public class Protection {
     }
 
     private static int placed(LivingEntity who) {
-        Level level = who.level();
-        BlockPos pos = BlockPos.containing(who.getX(), who.getEyeY(), who.getZ());
+        Level level = who.level;
+        BlockPos pos = new BlockPos(who.getX(), who.getEyeY(), who.getZ());
         int block = level.getBrightness(LightLayer.BLOCK, pos);
         int sky = level.getBrightness(LightLayer.SKY, pos) - skyDarkness(level);
         return Math.max(block, sky);

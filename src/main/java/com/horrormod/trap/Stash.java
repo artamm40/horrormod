@@ -34,9 +34,9 @@ final class Stash {
         player.closeContainer(); // whatever hangs on the cursor goes back first
         Inventory inventory = player.getInventory();
         if (inventory.isEmpty()) return;
-        ServerLevel level = player.serverLevel().dimension() == Level.OVERWORLD ? player.serverLevel()
+        ServerLevel level = player.getLevel().dimension() == Level.OVERWORLD ? player.getLevel()
                 : player.server.overworld();
-        BlockPos around = level == player.serverLevel() ? player.blockPosition() : level.getSharedSpawnPos();
+        BlockPos around = level == player.getLevel() ? player.blockPosition() : level.getSharedSpawnPos();
         for (int attempt = 0; attempt < 48; attempt++) {
             double angle = player.getRandom().nextDouble() * Math.PI * 2;
             double far = 60 + player.getRandom().nextInt(220);
@@ -65,7 +65,7 @@ final class Stash {
 
     private static boolean free(ServerLevel level, BlockPos p) {
         BlockState at = level.getBlockState(p);
-        return p.getY() < level.getMaxBuildHeight() - 2 && at.canBeReplaced() && at.getFluidState().isEmpty()
+        return p.getY() < level.getMaxBuildHeight() - 2 && at.getMaterial().isReplaceable() && at.getFluidState().isEmpty()
                 && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)
                 && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty();
     }
@@ -122,7 +122,7 @@ final class Stash {
             ServerLevel start = player.server.overworld();
             drop(start, start.getSharedSpawnPos(), book);
         } else if (!player.getInventory().add(book)) {
-            drop(player.serverLevel(), player.blockPosition(), book);
+            drop(player.getLevel(), player.blockPosition(), book);
         }
     }
 

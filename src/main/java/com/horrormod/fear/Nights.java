@@ -45,7 +45,7 @@ public class Nights {
 
     /** True if it could be seen sitting there; otherwise only the door and the tracks remain. */
     public static boolean visit(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos at = player.blockPosition();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-8, -2, -8), at.offset(8, 2, 8))) {
             BlockState state = level.getBlockState(p);

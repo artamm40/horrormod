@@ -1,10 +1,11 @@
 package com.horrormod.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.horrormod.HorrorMod;
 import com.horrormod.item.ForestPages;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
@@ -93,8 +94,8 @@ public class ForestBookScreen extends Screen {
 
     @Override
     protected void init() {
-        addRenderableWidget(net.minecraft.client.gui.components.Button
-                .builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, 196, 200, 20).build());
+        addRenderableWidget(new net.minecraft.client.gui.components.Button(
+                width / 2 - 100, 196, 200, 20, CommonComponents.GUI_DONE, b -> onClose()));
         forward = addRenderableWidget(new PageButton(left() + 116, 159, true, b -> turn(1), true));
         back = addRenderableWidget(new PageButton(left() + 43, 159, false, b -> turn(-1), true));
         turn(0);
@@ -122,8 +123,9 @@ public class ForestBookScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        renderBackground(g);
+    public void render(PoseStack pose, int mouseX, int mouseY, float partial) {
+        GuiGraphics g = new GuiGraphics(pose);
+        renderBackground(pose);
         int x = left();
         g.setColor(0.88F, 0.80F, 0.64F, 1);
         g.blit(BookViewScreen.BOOK_LOCATION, x, 2, 0, 0, 192, 192);
@@ -138,7 +140,7 @@ public class ForestBookScreen extends Screen {
         } else {
             text(g, ForestPages.key(page), x + 36, 32);
         }
-        super.render(g, mouseX, mouseY, partial);
+        super.render(pose, mouseX, mouseY, partial);
         if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
     }
 

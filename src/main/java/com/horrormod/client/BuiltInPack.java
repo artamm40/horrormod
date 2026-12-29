@@ -1,9 +1,8 @@
 package com.horrormod.client;
 
 import com.horrormod.HorrorMod;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.PathPackResources;
+import net.minecraftforge.resource.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,9 +20,10 @@ public class BuiltInPack {
     public static void leatherMenus(AddPackFindersEvent event) {
         if (event.getPackType() != PackType.CLIENT_RESOURCES) return;
         Path root = ModList.get().getModFileById(HorrorMod.ID).getFile().findResource("resourcepacks", "leather");
-        Pack pack = Pack.readMetaAndCreate("horrormod_leather", Component.literal("When the Dying Go: Wendigo"), true,
-                id -> new PathPackResources(id, root, true), PackType.CLIENT_RESOURCES, Pack.Position.TOP,
-                PackSource.BUILT_IN);
-        if (pack != null) event.addRepositorySource(consumer -> consumer.accept(pack));
+        event.addRepositorySource((consumer, constructor) -> {
+            Pack pack = Pack.create("horrormod_leather", true, () -> new PathPackResources("horrormod_leather", root),
+                    constructor, Pack.Position.TOP, PackSource.BUILT_IN);
+            if (pack != null) consumer.accept(pack);
+        });
     }
 }

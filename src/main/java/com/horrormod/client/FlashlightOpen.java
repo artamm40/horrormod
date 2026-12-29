@@ -28,7 +28,7 @@ public class FlashlightOpen {
                 || !(slot.getItem().getItem() instanceof FlashlightItem)) return;
         int index = slot.getContainerSlot();
         // the inventory tab of the creative screen counts its slots like the menu does
-        if (event.getScreen() instanceof CreativeModeInventoryScreen creative && creative.isInventoryOpen()) {
+        if (event.getScreen() instanceof CreativeModeInventoryScreen creative && creative.getSelectedTab() == net.minecraft.world.item.CreativeModeTab.TAB_INVENTORY.getId()) {
             if (index >= 36 && index < 45) index -= 36;
             else if (index == 45) index = 40;
         }

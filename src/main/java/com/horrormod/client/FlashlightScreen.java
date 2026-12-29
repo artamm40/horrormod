@@ -1,8 +1,9 @@
 package com.horrormod.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.horrormod.HorrorMod;
 import com.horrormod.item.FlashlightMenu;
-import net.minecraft.client.gui.GuiGraphics;
+import com.horrormod.compat.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -19,14 +20,15 @@ public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
-        renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partial);
-        renderTooltip(graphics, mouseX, mouseY);
+    public void render(PoseStack pose, int mouseX, int mouseY, float partial) {
+        renderBackground(pose);
+        super.render(pose, mouseX, mouseY, partial);
+        renderTooltip(pose, mouseX, mouseY);
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
+    protected void renderBg(PoseStack pose, float partial, int mouseX, int mouseY) {
+        GuiGraphics graphics = new GuiGraphics(pose);
         graphics.blit(TEXTURE, leftPos, topPos, imageWidth, imageHeight, 0, 0, 352, 360, 512, 512);
         float charge = menu.charge();
         int width = Math.round(98 * charge);
@@ -37,7 +39,8 @@ public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void renderLabels(PoseStack pose, int mouseX, int mouseY) {
+        GuiGraphics graphics = new GuiGraphics(pose);
         graphics.drawString(font, Component.translatable("item.horrormod.flashlight"), 4, -10, 0xFFD9CBA5, true);
         String percent = Math.round(menu.charge() * 100) + "%";
         graphics.drawString(font, percent, 172 - font.width(percent), -10, 0xFFE6E9F0, true);

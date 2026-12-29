@@ -34,6 +34,6 @@ public class ModSounds {
 
     private static RegistryObject<SoundEvent> register(String name) {
         return SOUNDS.register(name,
-                () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(HorrorMod.ID, name)));
+                () -> new SoundEvent(new ResourceLocation(HorrorMod.ID, name)));
     }
 }

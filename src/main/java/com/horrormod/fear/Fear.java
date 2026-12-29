@@ -21,7 +21,7 @@ public class Fear {
     }
 
     private static long day(ServerPlayer player) {
-        return player.serverLevel().getDayTime() / 24000L + 1; // never 0, which means "not set"
+        return player.getLevel().getDayTime() / 24000L + 1; // never 0, which means "not set"
     }
 
     public static int stage(ServerPlayer player) {
@@ -35,7 +35,7 @@ public class Fear {
 
     /** One step up for every new night. */
     public static void update(ServerPlayer player) {
-        if (!player.serverLevel().isNight() || data(player).getLong("day") == day(player)) return;
+        if (!player.getLevel().isNight() || data(player).getLong("day") == day(player)) return;
         set(player, Math.min(MAX, stage(player) + 1));
     }
 }

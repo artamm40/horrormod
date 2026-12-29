@@ -232,13 +232,13 @@ public class HorrorCommands {
     }
 
     public static MonsterBase nearest(ServerPlayer player) {
-        List<MonsterBase> list = player.level().getEntitiesOfClass(MonsterBase.class, player.getBoundingBox().inflate(32));
+        List<MonsterBase> list = player.level.getEntitiesOfClass(MonsterBase.class, player.getBoundingBox().inflate(32));
         return list.stream().min(Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
     }
 
     /** Brings the one wendigo here, or returns null while it is busy elsewhere. */
     private static MonsterBase place(ServerPlayer player, EntityType<MonsterBase> type, Vec3 pos, Vec3 facing) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         List<MonsterBase> existing = MonsterBase.all(level.getServer());
         if (player.isInWater() || existing.stream().anyMatch(MonsterBase::busy)) return null;
         existing.forEach(MonsterBase::discard);
@@ -253,7 +253,7 @@ public class HorrorCommands {
 
     /** Puts it off to one side ahead of the player and sends it running to the other side. */
     public static MonsterBase runner(ServerPlayer player, com.horrormod.fear.Scares.Scene scene) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         Vec3 side = new Vec3(-look.z, 0, look.x).scale(player.getRandom().nextBoolean() ? 1 : -1);
@@ -277,7 +277,7 @@ public class HorrorCommands {
 
     private static Vec3 ground(ServerLevel level, EntityType<MonsterBase> type, Vec3 at, double y) {
         for (int dy = 4; dy >= -4; dy--) {
-            BlockPos p = BlockPos.containing(at.x, y + dy, at.z);
+            BlockPos p = new BlockPos(at.x, y + dy, at.z);
             if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
             Vec3 spot = Vec3.atBottomCenterOf(p);
             if (level.noCollision(type.getDimensions().makeBoundingBox(spot))) return spot;
@@ -287,11 +287,11 @@ public class HorrorCommands {
 
     /** It simply stands a few steps away, where the player can see it. Null if there is no room. */
     public static MonsterBase stand(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         for (int i = 0; i < 60; i++) {
             double a = player.getRandom().nextDouble() * Math.PI * 2, r = 4 + player.getRandom().nextDouble() * 5;
-            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 0.5,
+            BlockPos p = new BlockPos(player.getX() + Math.cos(a) * r, player.getY() + 0.5,
                     player.getZ() + Math.sin(a) * r);
             Vec3 spot = Vec3.atBottomCenterOf(p);
             if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) continue;
@@ -311,7 +311,7 @@ public class HorrorCommands {
 
     /** Finds a tree trunk in front of the player and puts the monster behind it. */
     public static boolean peek(ServerPlayer player, EntityType<MonsterBase> type) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         // distance from the trunk centre, matched to the length of the model
         double behind = 1.0;
@@ -329,7 +329,7 @@ public class HorrorCommands {
             Vec3 dir = to.normalize();
             if (dir.dot(look) < 0.8) continue;
             Vec3 spot = trunk.add(dir.scale(behind));
-            BlockPos s = BlockPos.containing(spot);
+            BlockPos s = new BlockPos(spot);
             if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
             if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
             double score = dist * (2 - dir.dot(look));
@@ -353,14 +353,14 @@ public class HorrorCommands {
 
     public static boolean stalk(ServerPlayer player, int distance) {
         if (Mines.underground(player)) return tunnel(player);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
         for (float turn : new float[]{0, 20, -20, 40, -40}) {
             Vec3 dir = back.yRot((float) Math.toRadians(turn));
             Vec3 flat = player.position().add(dir.scale(distance));
             for (int dy = 5; dy >= -6; dy--) {
-                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                BlockPos s = new BlockPos(flat.x, player.getY() + dy, flat.z);
                 Vec3 spot = Vec3.atBottomCenterOf(s);
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
@@ -376,14 +376,14 @@ public class HorrorCommands {
     /** It trails the player from far behind. */
     public static boolean shadow(ServerPlayer player) {
         if (Mines.underground(player)) return tunnel(player);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
         for (float turn : new float[]{0, 30, -30, 60, -60, 90, -90}) {
             Vec3 dir = back.yRot((float) Math.toRadians(turn));
             Vec3 flat = player.position().add(dir.scale(20));
             for (int dy = 5; dy >= -6; dy--) {
-                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                BlockPos s = new BlockPos(flat.x, player.getY() + dy, flat.z);
                 Vec3 spot = Vec3.atBottomCenterOf(s);
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
@@ -403,14 +403,14 @@ public class HorrorCommands {
 
     public static boolean charge(ServerPlayer player, float first) {
         if (Mines.underground(player)) return tunnel(player);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 back = Vec3.directionFromRotation(0, player.getYRot()).scale(-1);
         for (float turn : new float[]{first, -first, 45, -45, 0, 135, -135, 180}) {
             Vec3 dir = back.yRot((float) Math.toRadians(turn));
             Vec3 flat = player.position().add(dir.scale(16));
             for (int dy = 5; dy >= -6; dy--) {
-                BlockPos s = BlockPos.containing(flat.x, player.getY() + dy, flat.z);
+                BlockPos s = new BlockPos(flat.x, player.getY() + dy, flat.z);
                 Vec3 spot = Vec3.atBottomCenterOf(s);
                 if (!level.getBlockState(s.below()).isSolidRender(level, s.below())) continue;
                 if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) continue;
@@ -425,12 +425,12 @@ public class HorrorCommands {
 
     /** Walled up in a pocket of rock some way off, it digs towards the player. */
     private static boolean tunnel(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, player)) return false;
         int tried = 0;
         for (int i = 0; i < 400 && tried < 3; i++) {
             double a = player.getRandom().nextDouble() * Math.PI * 2, r = 7 + player.getRandom().nextDouble() * 7;
-            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * r, player.getY() + 0.2,
+            BlockPos p = new BlockPos(player.getX() + Math.cos(a) * r, player.getY() + 0.2,
                     player.getZ() + Math.sin(a) * r);
             if (!level.hasChunkAt(p) || !rock(level, p)) continue;
             boolean closed = true; // nothing to be seen of it until it breaks through
@@ -463,7 +463,7 @@ public class HorrorCommands {
 
     /** A step or two in front of the player, screaming, and gone. */
     public static boolean fright(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
         for (double d = 3; d >= 1.5; d -= 0.5) {
@@ -501,7 +501,7 @@ public class HorrorCommands {
 
     /** A far spot the player can see, mostly somewhere in front of them. */
     private static boolean omen(ServerPlayer player, boolean walking) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
         for (int i = 0; i < 90; i++) {
@@ -512,7 +512,7 @@ public class HorrorCommands {
             if (!level.hasChunk((int) Math.floor(flat.x) >> 4, (int) Math.floor(flat.z) >> 4)) continue;
             Vec3 spot = ground(level, type, flat, player.getY() + 3);
             if (spot == null) spot = ground(level, type, flat, player.getY() - 4);
-            if (spot == null || !level.getFluidState(BlockPos.containing(spot).below()).isEmpty()) continue;
+            if (spot == null || !level.getFluidState(new BlockPos(spot).below()).isEmpty()) continue;
             if (level.clip(new ClipContext(player.getEyePosition(), spot.add(0, 1.9, 0), ClipContext.Block.VISUAL,
                     ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
             Vec3 walkTo = null;
@@ -533,7 +533,7 @@ public class HorrorCommands {
     /** One that starts hunting from a given spot, if there is room for it. */
     public static boolean hunter(ServerPlayer player, Vec3 spot) {
         if (Mines.underground(player)) return tunnel(player);
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         if (!level.noCollision(type.getDimensions().makeBoundingBox(spot))) return false;
         MonsterBase m = place(player, type, spot, player.position().subtract(spot).multiply(1, 0, 1).normalize());
@@ -546,7 +546,7 @@ public class HorrorCommands {
     public static boolean face(ServerPlayer player) {
         if (com.horrormod.fear.Ward.guarded(player)) return false;
         if (Mines.underground(player)) return fright(player); // no ambush in the mine
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         for (double d = 3; d >= 1.5; d -= 0.5) {
@@ -567,7 +567,7 @@ public class HorrorCommands {
             tunnel(player);
             return;
         }
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();
         Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
         for (int up = 5; up >= 2; up--) {
@@ -587,7 +587,7 @@ public class HorrorCommands {
     }
 
     public static boolean window(ServerPlayer player, boolean always) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         BlockPos origin = player.blockPosition();
         if (level.canSeeSky(origin.above())) return false; // only when the player is under a roof
         EntityType<MonsterBase> type = HorrorMod.HOUND.get();

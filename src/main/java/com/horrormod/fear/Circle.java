@@ -49,7 +49,7 @@ public class Circle {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         Ring ring = RINGS.get(player.getUUID());
         if (ring == null) return;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.getLevel();
         if (!player.isAlive() || player.isSpectator()) {
             RINGS.remove(player.getUUID());
             return;

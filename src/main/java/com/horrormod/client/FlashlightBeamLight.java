@@ -96,7 +96,7 @@ public class FlashlightBeamLight {
     }
 
     private static void lamp(Map<BlockPos, Integer> want, Vec3 at, int level) {
-        BlockPos pos = BlockPos.containing(at);
+        BlockPos pos = new BlockPos(at);
         BlockState there = world.getBlockState(pos);
         if (!there.isAir() && !there.is(Blocks.LIGHT)) pos = pos.above(); // grass, a fence: just over it
         want.merge(pos.immutable(), level, Math::max);
