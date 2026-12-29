@@ -9,9 +9,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** The director: noises at any hour; at night scenes and appearances, one after another. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Events {
     private static class Lure {
         BlockPos pos;
@@ -80,8 +79,8 @@ public class Events {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.isSpectator() || !player.isAlive()) return;
         if (com.horrormod.trap.Trap.inTrap(player)) return;
         Lure lure = LURES.get(player.getUUID());

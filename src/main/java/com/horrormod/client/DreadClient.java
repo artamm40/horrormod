@@ -1,24 +1,25 @@
 package com.horrormod.client;
 
+
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ComputeFovModifierEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Dread: red at the edges, beating like a heart. */
 public class DreadClient {
-    private static final ResourceLocation EDGES = new ResourceLocation(HorrorMod.ID, "textures/gui/dread_vignette.png");
+    private static final ResourceLocation EDGES = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/dread_vignette.png");
 
     private static float strength() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return 0;
-        MobEffectInstance effect = mc.player.getEffect(HorrorMod.DREAD.get());
+        MobEffectInstance effect = mc.player.getEffect(HorrorMod.DREAD);
         return effect == null ? 0 : Math.min(1.0F, effect.getDuration() / 20.0F);
     }
 
@@ -28,11 +29,12 @@ public class DreadClient {
         return (float) Math.max(Math.exp(-Math.pow((t - 0.1) / 0.06, 2)), 0.7 * Math.exp(-Math.pow((t - 0.32) / 0.07, 2)));
     }
 
-    @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
     public static class DreadOverlay {
         @SubscribeEvent
-        public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("dread", (gui, graphics, partialTick, width, height) -> {
+        public static void register(RegisterGuiLayersEvent event) {
+            event.registerBelowAll(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "dread"), (graphics, delta) -> {
+                int width = graphics.guiWidth(), height = graphics.guiHeight();
                 float k = strength();
                 if (k <= 0) return;
                 RenderSystem.enableBlend();
@@ -45,7 +47,7 @@ public class DreadClient {
         }
     }
 
-    @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class View {
         @SubscribeEvent
         public static void fov(ComputeFovModifierEvent event) {

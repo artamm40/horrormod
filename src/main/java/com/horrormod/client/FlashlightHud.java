@@ -1,22 +1,25 @@
 package com.horrormod.client;
 
+
 import com.horrormod.HorrorMod;
 import com.horrormod.fear.Protection;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Bottom right: how lit it is around you, shown by a see-through flashlight with four levels. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
 public class FlashlightHud {
-    private static final ResourceLocation SHEET = new ResourceLocation(HorrorMod.ID, "textures/gui/flashlight_hud.png");
+    private static final ResourceLocation SHEET = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/flashlight_hud.png");
     @SubscribeEvent
-    public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("light_around", (gui, graphics, partialTick, width, height) -> {
+    public static void register(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "light_around"), (graphics, delta) -> {
+            int width = graphics.guiWidth(), height = graphics.guiHeight();
+            float partialTick = delta.getGameTimeDeltaPartialTick(false);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
             int level = Protection.level(mc.player);

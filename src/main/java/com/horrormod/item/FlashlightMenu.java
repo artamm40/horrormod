@@ -1,5 +1,7 @@
 package com.horrormod.item;
 
+import com.horrormod.compat.Nbt;
+
 import com.horrormod.HorrorMod;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,7 +56,7 @@ public class FlashlightMenu extends AbstractContainerMenu {
 
     private static ItemStack battery(int energy) {
         ItemStack stack = new ItemStack(HorrorMod.BATTERY.get());
-        if (energy < BatteryItem.FULL) stack.getOrCreateTag().putInt("Energy", energy);
+        if (energy < BatteryItem.FULL) Nbt.edit(stack, t -> t.putInt("Energy", energy));
         return stack;
     }
 

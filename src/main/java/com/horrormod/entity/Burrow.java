@@ -45,7 +45,7 @@ class Burrow {
     }
 
     boolean start(ServerPlayer player) {
-        if (active() || it.tickCount < rest || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) {
+        if (active() || it.tickCount < rest || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), it)) {
             return false;
         }
         BlockPos goal = player.blockPosition();

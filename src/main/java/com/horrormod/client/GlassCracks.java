@@ -16,16 +16,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /** Draws the spider web of cracks over struck glass. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class GlassCracks {
     private record Crack(int stage, long until) {
     }
@@ -84,9 +84,9 @@ public class GlassCracks {
         for (float[] p : c) {
             float u = side.getAxis() == Direction.Axis.X ? p[2] : p[0];
             float v = side.getAxis() == Direction.Axis.Y ? p[2] : 1 - p[1];
-            out.vertex(pose.last().pose(), p[0], p[1], p[2]).color(255, 255, 255, 255).uv(u, v)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                    .normal(pose.last().normal(), side.getStepX(), side.getStepY(), side.getStepZ()).endVertex();
+            out.addVertex(pose.last().pose(), p[0], p[1], p[2]).setColor(255, 255, 255, 255).setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                    .setNormal(pose.last(), side.getStepX(), side.getStepY(), side.getStepZ());
         }
     }
 }

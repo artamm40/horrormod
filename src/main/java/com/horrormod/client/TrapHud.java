@@ -1,5 +1,6 @@
 package com.horrormod.client;
 
+
 import com.horrormod.HorrorMod;
 import com.horrormod.net.TrapState;
 import net.minecraft.network.chat.Component;
@@ -7,17 +8,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Top centre: the face (green or red), the campfire or the hiding timer. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class TrapHud {
-    private static final ResourceLocation RED = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_red.png");
-    private static final ResourceLocation GREEN = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_green.png");
-    private static final ResourceLocation FIRE = new ResourceLocation(HorrorMod.ID, "textures/gui/trap_fire.png");
+    private static final ResourceLocation RED = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/trap_red.png");
+    private static final ResourceLocation GREEN = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/trap_green.png");
+    private static final ResourceLocation FIRE = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/trap_fire.png");
     private static TrapState state = new TrapState(TrapState.NONE, 0, 0);
     private static long heard;
 
@@ -35,8 +36,10 @@ public class TrapHud {
     }
 
     @SubscribeEvent
-    public static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("trap", (gui, graphics, partialTick, width, height) -> {
+    public static void register(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "trap"), (graphics, delta) -> {
+            int width = graphics.guiWidth(), height = graphics.guiHeight();
+            float partialTick = delta.getGameTimeDeltaPartialTick(false);
             // the server stops talking when the game is over
             if (state.phase() == TrapState.NONE || System.currentTimeMillis() - heard > 3000) return;
             Font font = Minecraft.getInstance().font;

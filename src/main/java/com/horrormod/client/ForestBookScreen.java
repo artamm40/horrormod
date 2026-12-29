@@ -47,7 +47,7 @@ public class ForestBookScreen extends Screen {
     }
 
     private static ResourceLocation art(String name) {
-        return new ResourceLocation(HorrorMod.ID, "textures/gui/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/" + name + ".png");
     }
 
     private static ItemStack of(Item item) {

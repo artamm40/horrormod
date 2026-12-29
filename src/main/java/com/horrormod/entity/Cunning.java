@@ -273,7 +273,7 @@ class Cunning {
 
     /** When it gets no closer it tears its way through. True while it is busy with a block. */
     boolean dig(ServerPlayer prey) {
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) return false;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), it)) return false;
         if (digging == null) {
             if (++checkTicks < 10) return false;
             checkTicks = 0;
@@ -340,7 +340,7 @@ class Cunning {
 
     /** Something over its head while it climbs: that goes first. */
     boolean digAbove() {
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), it)) return false;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), it)) return false;
         BlockPos over = BlockPos.containing(it.getX(), it.getBoundingBox().maxY + 0.2, it.getZ());
         if (!breakable(over)) return false;
         digging = over;

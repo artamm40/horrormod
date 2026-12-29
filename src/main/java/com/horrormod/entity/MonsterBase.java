@@ -51,12 +51,12 @@ import com.horrormod.fear.Fear;
 import com.horrormod.fear.Learn;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** The antlered hound. */
@@ -145,7 +145,7 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     private void tearWebs() {
-        if (tickCount % 3 != 0 || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (tickCount % 3 != 0 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) return;
         var box = getBoundingBox().inflate(0.5, 0.1, 0.5);
         boolean torn = false;
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
@@ -408,7 +408,7 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     /** What it does differently once it knows the trick. */
     private void outwit(double dy, double flat) {
-        boolean grief = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
+        boolean grief = net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this);
         if (grief && learned(Learn.Tactic.PILLAR) > 0 && dy > 1.5 && dy < 4.5 && flat < 2.5 && tickCount % (28 - 3 * learned(Learn.Tactic.PILLAR)) == 0) {
             BlockPos under = prey.getOnPos();
             BlockState state = level().getBlockState(under);
@@ -637,7 +637,6 @@ public class MonsterBase extends Monster implements GeoEntity {
 
     public MonsterBase(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        setMaxUpStep(1.0F); // a ledge must not stop the chase
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true); // paths lead through closed doors
     }
 
@@ -646,7 +645,8 @@ public class MonsterBase extends Monster implements GeoEntity {
                 .add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.ATTACK_DAMAGE, damage)
                 .add(Attributes.MOVEMENT_SPEED, 0.31)
-                .add(Attributes.FOLLOW_RANGE, 64);
+                .add(Attributes.FOLLOW_RANGE, 64)
+                .add(Attributes.STEP_HEIGHT, 1.0); // a ledge must not stop the chase
     }
 
     @Override
@@ -659,9 +659,9 @@ public class MonsterBase extends Monster implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(ANIM, "");
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ANIM, "");
     }
 
     String animation() {
@@ -751,7 +751,7 @@ public class MonsterBase extends Monster implements GeoEntity {
                 shatter();
                 return;
             }
-            if (!cameOut && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            if (!cameOut && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) {
                 breakIn = 1;
                 Vec3 to = pane.subtract(position());
                 inward = Math.abs(to.x) > Math.abs(to.z) ? new Vec3(Math.signum(to.x), 0, 0)
@@ -1005,7 +1005,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             if (p != witness && p != victim && distanceTo(p) > 48) continue;
-            p.addEffect(new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
+            p.addEffect(new MobEffectInstance(HorrorMod.MOROK, 100, 0, false, false, true));
             level.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1.2, p.getZ(),
                     35, 1.2, 1.0, 1.2, 0.01); // few: particles near the camera are costly
         }
@@ -1574,7 +1574,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             stopSmashing();
             return false;
         }
-        if (besieging() || !net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) return false;
+        if (besieging() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) return false;
         if (breaching == 0) {
             if (distanceTo(prey) > 16 || Math.abs(dy) > 2.5) {
                 noReach = Math.max(0, noReach - 1);
@@ -1669,7 +1669,7 @@ public class MonsterBase extends Monster implements GeoEntity {
             BlockState state = level().getBlockState(p);
             if (!state.is(BlockTags.WOODEN_DOORS) || state.getValue(DoorBlock.OPEN)) continue;
             if (++doorTicks % 12 == 1) playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.5F, 0.7F);
-            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 24 - 4 * learned(Learn.Tactic.HOUSE) : 45) && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this)) {
+            if (doorTicks > (learned(Learn.Tactic.HOUSE) > 0 ? 24 - 4 * learned(Learn.Tactic.HOUSE) : 45) && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) {
                 level().destroyBlock(p, true);
                 doorTicks = 0;
             }
@@ -1693,7 +1693,7 @@ public class MonsterBase extends Monster implements GeoEntity {
         sees |= climbing || crawlPath != null || cunning.working() || burrow.active() || breaching > 0;
         sees |= prey != null && distanceTo(prey) < 24 && besieging();
         sees |= prey != null && distanceTo(prey) < 14
-                && net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level(), this);
+                && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this);
         // it has lost you here before: this time it knows where to look
         sees |= prey != null && distanceTo(prey) <= 32 && Learn.knows(prey);
         lostTicks = sees ? 0 : lostTicks + 5;

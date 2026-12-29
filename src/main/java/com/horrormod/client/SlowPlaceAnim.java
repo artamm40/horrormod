@@ -1,5 +1,7 @@
 package com.horrormod.client;
 
+import net.minecraft.resources.ResourceLocation;
+
 import com.horrormod.HorrorMod;
 import com.horrormod.item.SlowPlace;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -14,24 +16,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Pouring salt and setting a trap: what the hands do, and the bar under the crosshair. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class SlowPlaceAnim implements IClientItemExtensions {
     public static final SlowPlaceAnim INSTANCE = new SlowPlaceAnim();
-
-    /** The arm reaching down, as others see it. */
-    private static final HumanoidModel.ArmPose REACH = HumanoidModel.ArmPose.create("HORRORMOD_PLACE", false,
-            (model, entity, arm) -> {
-                ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
-                part.xRot = -0.65F + Mth.sin(entity.tickCount * 0.7F) * 0.18F;
-                part.yRot = 0;
-            });
 
     private static float winding;
     private static long woundAt;
@@ -44,7 +38,7 @@ public class SlowPlaceAnim implements IClientItemExtensions {
 
     @Override
     public HumanoidModel.ArmPose getArmPose(LivingEntity who, InteractionHand hand, ItemStack stack) {
-        return who.isUsingItem() && who.getUsedItemHand() == hand ? REACH : null;
+        return who.isUsingItem() && who.getUsedItemHand() == hand ? HumanoidModel.ArmPose.BRUSH : null;
     }
 
     @Override
@@ -55,7 +49,7 @@ public class SlowPlaceAnim implements IClientItemExtensions {
         }
         float side = arm == HumanoidArm.RIGHT ? 1 : -1;
         float time = player.getTicksUsingItem() + partial;
-        float done = Math.min(1, time / stack.getUseDuration());
+        float done = Math.min(1, time / stack.getUseDuration(player));
         if (item.pours()) { // the bag tipped and shaken, moving along
             pose.translate(side * (0.34F - done * 0.18F), -0.36F + Mth.sin(time * 1.3F) * 0.025F, -0.72F);
             pose.mulPose(Axis.ZP.rotationDegrees(side * (55 + Mth.sin(time * 1.3F) * 14)));
@@ -67,13 +61,15 @@ public class SlowPlaceAnim implements IClientItemExtensions {
     }
 
     @SubscribeEvent
-    public static void overlay(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("slow_place", (gui, graphics, partial, width, height) -> {
+    public static void overlay(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "slow_place"), (graphics, delta) -> {
+            int width = graphics.guiWidth(), height = graphics.guiHeight();
+            float partial = delta.getGameTimeDeltaPartialTick(false);
             LocalPlayer player = Minecraft.getInstance().player;
             if (player == null) return;
             ItemStack used = player.getUseItem();
             if (player.isUsingItem() && used.getItem() instanceof SlowPlace) {
-                bar(graphics, width, height, (player.getTicksUsingItem() + partial) / used.getUseDuration());
+                bar(graphics, width, height, (player.getTicksUsingItem() + partial) / used.getUseDuration(player));
             } else if (System.currentTimeMillis() - woundAt < 300) {
                 bar(graphics, width, height, winding);
             }

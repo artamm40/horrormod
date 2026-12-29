@@ -19,7 +19,7 @@ public final class MenuScene {
     }
 
     private static ResourceLocation art(String name) {
-        return new ResourceLocation(HorrorMod.ID, "textures/gui/menu/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/menu/" + name + ".png");
     }
 
     /** @param main the main menu shows it in full; behind the other screens it is calmer and darker */

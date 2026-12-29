@@ -23,14 +23,13 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -42,10 +41,10 @@ import java.util.UUID;
  * find the campfire while it moves only when it is not being looked at.
  * One game at a time, since there is only one wendigo.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Trap {
     public static final ResourceKey<Level> DIMENSION =
-            ResourceKey.create(Registries.DIMENSION, new ResourceLocation(HorrorMod.ID, "trap"));
+            ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "trap"));
     private static final int FLOOR = 64;            // where the player stands on the flat world
     private static final int HIDE_TICKS = 600, SEEK_TICKS = 1200, PATH = 180;
     public static final int HIDE_GAME = 0, LIGHT_GAME = 1, FIRE_GAME = 2;
@@ -179,8 +178,8 @@ public class Trap {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (DOOMED.remove(player.getUUID())) {
             player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE);
             return;
@@ -427,7 +426,7 @@ public class Trap {
     }
 
     @SubscribeEvent
-    public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
+    public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
         session = null;
             voiceListener = null;
         DOOMED.clear();
@@ -446,9 +445,9 @@ public class Trap {
 
     /** Stops the game from even trying to spawn animals and monsters there. */
     @SubscribeEvent
-    public static void spawning(net.minecraftforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
+    public static void spawning(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
         if (event.getLevel().getLevel().dimension() == DIMENSION) {
-            event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+            event.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
         }
     }
 

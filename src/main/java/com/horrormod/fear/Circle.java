@@ -7,9 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -18,7 +17,7 @@ import java.util.UUID;
 /**
  * "The ring": deer call from one side, then another, closer each time, then silence and it charges.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Circle {
     private static final int[] WHEN = {1, 80, 150, 210, 260, 300};
     private static final int[] RADIUS = {30, 25, 20, 15, 10, 7};
@@ -45,8 +44,8 @@ public class Circle {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Ring ring = RINGS.get(player.getUUID());
         if (ring == null) return;
         ServerLevel level = player.serverLevel();

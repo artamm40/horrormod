@@ -2,20 +2,23 @@
  "type": "minecraft:crafting_shaped",
  "category": "equipment",
  "pattern": [
-  "I I",
-  "IPI",
+  " G ",
+  "IRI",
   " I "
  ],
  "key": {
+  "G": {
+   "item": "minecraft:glass"
+  },
   "I": {
    "item": "minecraft:iron_ingot"
   },
-  "P": {
-   "item": "minecraft:stone_pressure_plate"
+  "R": {
+   "item": "minecraft:redstone"
   }
  },
  "result": {
-  "item": "horrormod:bear_trap",
-  "count": 1
+  "nbt": "{Cells:[I;-1,-1]}",
+  "id": "horrormod:flashlight"
  }
 }

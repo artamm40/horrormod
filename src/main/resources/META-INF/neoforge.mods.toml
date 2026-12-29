@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[4,)"
 license="All rights reserved"
 [[mods]]
 modId="horrormod"
@@ -7,14 +7,14 @@ version="0.58.0"
 displayName="When the Dying Go: Wendigo"
 description="One Wendigo stalks you, learns your habits and breaks into your home."
 [[dependencies.horrormod]]
-modId="forge"
-mandatory=true
-versionRange="[47,)"
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.horrormod]]
 modId="geckolib"
-mandatory=true
-versionRange="[4.4,)"
+type="required"
+versionRange="[4.7,)"
 ordering="NONE"
 side="BOTH"

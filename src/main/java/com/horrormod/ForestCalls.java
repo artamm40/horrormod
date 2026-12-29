@@ -6,16 +6,15 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Deer calls somewhere in the forest, with no deer to be seen. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class ForestCalls {
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.tickCount % 200 != 0 || player.isSpectator()) return;
         if (com.horrormod.fear.Events.lureNear(player)) return;
         ServerLevel level = player.serverLevel();

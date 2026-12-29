@@ -1,5 +1,7 @@
 package com.horrormod.item;
 
+import com.horrormod.compat.Nbt;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
@@ -18,7 +20,7 @@ public class BatteryItem extends Item {
     }
 
     public static int energy(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().contains("Energy") ? stack.getTag().getInt("Energy") : FULL;
+        return Nbt.of(stack).contains("Energy") ? Nbt.of(stack).getInt("Energy") : FULL;
     }
 
     @Override
@@ -37,7 +39,7 @@ public class BatteryItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.horrormod.charge", 100 * energy(stack) / FULL));
     }
 }

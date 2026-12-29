@@ -11,17 +11,16 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Waking up: the door stands open, there are tracks on the floor, and it is sitting in the corner. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Nights {
     private static final Map<UUID, Integer> WAKING = new HashMap<>();
 
@@ -32,8 +31,8 @@ public class Nights {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Integer left = WAKING.get(player.getUUID());
         if (left == null) return;
         if (left > 0) WAKING.put(player.getUUID(), left - 1);
@@ -60,7 +59,7 @@ public class Nights {
             return false;
         }
         it.startSit(player);
-        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), 140, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK, 140, 0, false, false, true));
         return true;
     }
 }

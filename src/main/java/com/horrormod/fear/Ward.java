@@ -15,16 +15,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 
 /** Everything that keeps the wendigo off: salt, the ward post, the bone amulet. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Ward {
     private static final int RING = 8;
 
@@ -98,7 +98,7 @@ public class Ward {
     }
 
     @SubscribeEvent
-    public static void attacked(LivingAttackEvent event) {
+    public static void attacked(LivingIncomingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getSource().getEntity() instanceof MonsterBase wendigo) || wendigo.scripted()) return;
         Level level = player.level();

@@ -1,5 +1,6 @@
 package com.horrormod.block;
 
+
 import com.horrormod.HorrorMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +43,11 @@ public class WardTotemBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
+        return simpleCodec(WardTotemBlock::new);
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, FUEL);
     }
@@ -57,7 +63,14 @@ public class WardTotemBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult done = use(state, level, pos, player, hand, hit);
+        return done == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                : net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                  BlockHitResult hit) {
         ItemStack held = player.getItemInHand(hand);
         int fuel = state.getValue(FUEL);

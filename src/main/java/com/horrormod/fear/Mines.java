@@ -30,7 +30,7 @@ public class Mines {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag) {
+        public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
             tag.putLongArray("areas", areas.stream().mapToLong(Long::longValue).toArray());
             return tag;
         }
@@ -95,8 +95,8 @@ public class Mines {
             }
             return false;
         }
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, player)) return false;
-        Dug dug = level.getDataStorage().computeIfAbsent(Dug::load, Dug::new, "horrormod_crawlways");
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, player)) return false;
+        Dug dug = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Dug::new, (tag, registries) -> Dug.load(tag)), "horrormod_crawlways");
         long area = BlockPos.asLong(player.getBlockX() >> 5, player.getBlockY() >> 4, player.getBlockZ() >> 5);
         if (dug.areas.contains(area)) return false;
         for (int i = 0; i < 300; i++) {

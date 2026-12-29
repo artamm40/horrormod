@@ -1,37 +1,40 @@
 package com.horrormod.net;
 
 import com.horrormod.HorrorMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class Net {
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(HorrorMod.ID, "main"), () -> "1", "1"::equals, "1"::equals);
-
-    public static void register() {
-        CHANNEL.registerMessage(0, TrapState.class, TrapState::write, TrapState::read, TrapState::handle);
-        CHANNEL.registerMessage(1, CrawlState.class, CrawlState::write, CrawlState::read, CrawlState::handle);
-        CHANNEL.registerMessage(2, OpenFlashlight.class, OpenFlashlight::write, OpenFlashlight::read,
-                OpenFlashlight::handle);
-        CHANNEL.registerMessage(3, GlassCrack.class, GlassCrack::write, GlassCrack::read, GlassCrack::handle);
+    static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
+        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, name));
     }
 
-    public static void toServer(CrawlState state) {
-        CHANNEL.sendToServer(state);
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar net = event.registrar("1");
+        net.playToClient(TrapState.TYPE, TrapState.CODEC, TrapState::handle);
+        net.playToClient(GlassCrack.TYPE, GlassCrack.CODEC, GlassCrack::handle);
+        net.playToServer(CrawlState.TYPE, CrawlState.CODEC, CrawlState::handle);
+        net.playToServer(OpenFlashlight.TYPE, OpenFlashlight.CODEC, OpenFlashlight::handle);
     }
 
-    public static void toServer(OpenFlashlight packet) {
-        CHANNEL.sendToServer(packet);
+    public static void toServer(CustomPacketPayload packet) {
+        PacketDistributor.sendToServer(packet);
     }
 
-    public static void near(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, GlassCrack packet) {
-        CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> level.getChunkAt(pos)), packet);
+    public static void near(ServerLevel level, BlockPos pos, GlassCrack packet) {
+        PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(pos), packet);
     }
 
     public static void send(ServerPlayer player, TrapState state) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), state);
+        PacketDistributor.sendToPlayer(player, state);
     }
 }

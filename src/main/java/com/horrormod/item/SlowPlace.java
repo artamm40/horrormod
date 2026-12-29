@@ -1,6 +1,5 @@
 package com.horrormod.item;
 
-import com.horrormod.client.SlowPlaceAnim;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,11 +17,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.Consumer;
 
 /** Salt and the trap are not slapped down: the button is held while it is poured or set. */
 public class SlowPlace extends ItemNameBlockItem {
@@ -56,7 +53,7 @@ public class SlowPlace extends ItemNameBlockItem {
     }
 
     @Override
-    public int getUseDuration(ItemStack stack) {
+    public int getUseDuration(ItemStack stack, LivingEntity who) {
         return ticks;
     }
 
@@ -92,10 +89,5 @@ public class SlowPlace extends ItemNameBlockItem {
             }
         }
         return stack;
-    }
-
-    @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(SlowPlaceAnim.INSTANCE);
     }
 }

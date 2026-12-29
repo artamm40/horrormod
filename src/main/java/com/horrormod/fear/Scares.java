@@ -1,6 +1,6 @@
 package com.horrormod.fear;
 
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 import com.horrormod.HorrorMod;
 import com.horrormod.ModSounds;
 import com.horrormod.block.Torches;
@@ -30,16 +30,15 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Longer scenes: dead silence, steps on the roof, the torches going out. One at a time per player. */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Scares {
     private enum Kind { SILENCE, ROOF, LIGHTS, KNOCK, SLAM, EYES, DARK, PANIC, FACE, STEPS, BRANCHES, FOG, CLAW, NIGHTMARE, SCRATCH, GLASS, MIMIC, STARE, DASH, BREATH, KNOCKS, BLACKOUT, FLASH, ORBIT, SCREAM, HAZE, VISIONS, CALL, HEART, FREEZE }
 
@@ -75,7 +74,7 @@ public class Scares {
     /** Every sound dies; twenty seconds later something clicks right behind. */
     public static boolean silence(ServerPlayer player) {
         if (!begin(player, Kind.SILENCE)) return false;
-        Together.effect(player, new MobEffectInstance(HorrorMod.SILENCE.get(), SILENCE_TICKS, 0, false, false, false));
+        Together.effect(player, new MobEffectInstance(HorrorMod.SILENCE, SILENCE_TICKS, 0, false, false, false));
         return true;
     }
 
@@ -234,7 +233,7 @@ public class Scares {
             Together.inside(player, ModSounds.SCREAMER.get(), 1.0F, 1.0F);
         }
         if (scene.ticks < 112) return false; // the face is seen first, then the haze falls
-        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), 100, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK, 100, 0, false, false, true));
         return true;
     }
 
@@ -249,7 +248,7 @@ public class Scares {
 
     public static boolean fog(ServerPlayer player) {
         if (!begin(player, Kind.FOG)) return false;
-        Together.effect(player, new MobEffectInstance(HorrorMod.FOG.get(), 600, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.FOG, 600, 0, false, false, true));
         return true;
     }
 
@@ -697,8 +696,8 @@ public class Scares {
 
     /** Sleeping is not quite safe either. */
     @SubscribeEvent
-    public static void sleep(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void sleep(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.isSleeping() && player.getSleepTimer() == 60 && Fear.stage(player) >= 3
                 && player.getRandom().nextInt(4) == 0) {
             nightmare(player);
@@ -719,11 +718,11 @@ public class Scares {
     }
 
     private static void morok(ServerPlayer player, int ticks) {
-        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK.get(), ticks, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.MOROK, ticks, 0, false, false, true));
     }
 
     private static void dread(ServerPlayer player, int ticks) {
-        Together.effect(player, new MobEffectInstance(HorrorMod.DREAD.get(), ticks, 0, false, false, true));
+        Together.effect(player, new MobEffectInstance(HorrorMod.DREAD, ticks, 0, false, false, true));
     }
 
     private static void face(MonsterBase deer, ServerPlayer player) {
@@ -860,8 +859,8 @@ public class Scares {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Scene scene = SCENES.get(player.getUUID());
         if (scene == null) return;
         if (!player.isAlive() || player.isSpectator()) {
@@ -910,7 +909,7 @@ public class Scares {
     }
 
     @SubscribeEvent
-    public static void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void logout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         drop(event.getEntity().getUUID());
     }
 

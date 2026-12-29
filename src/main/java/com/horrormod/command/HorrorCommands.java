@@ -11,7 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.common.Tags;
+import net.neoforged.neoforge.common.Tags;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
@@ -23,9 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.Comparator;
 import java.util.List;
@@ -51,7 +51,7 @@ import static net.minecraft.commands.Commands.literal;
  * /horror ai                    - turn AI back on for the nearest monster
  * /horror peek hound            - peek from behind a tree in front of you
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class HorrorCommands {
     private static final String[] ANIMS = {"idle", "walk", "run", "swim", "attack", "death", "stalk", "howl", "sniff", "peek_out_right", "peek_idle_right", "peek_hide_right",
             "peek_out_left", "peek_idle_left", "peek_hide_left", "window", "window_break", "window_climb", "break", "crawl", "climb", "sit", "windup", "dash", "pounce"};
@@ -426,7 +426,7 @@ public class HorrorCommands {
     /** Walled up in a pocket of rock some way off, it digs towards the player. */
     private static boolean tunnel(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(level, player)) return false;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, player)) return false;
         int tried = 0;
         for (int i = 0; i < 400 && tried < 3; i++) {
             double a = player.getRandom().nextDouble() * Math.PI * 2, r = 7 + player.getRandom().nextDouble() * 7;

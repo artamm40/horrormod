@@ -1,5 +1,6 @@
 package com.horrormod.block;
 
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -23,7 +24,7 @@ import java.util.List;
 /** A torch that burns down in five minutes and can be snuffed. */
 public class BurningWallTorchBlock extends WallTorchBlock {
     public BurningWallTorchBlock(Properties properties) {
-        super(properties, ParticleTypes.FLAME);
+        super(ParticleTypes.FLAME, properties);
         registerDefaultState(defaultBlockState().setValue(Torches.BURN, 0).setValue(Torches.LIT, true));
     }
 
@@ -49,7 +50,14 @@ public class BurningWallTorchBlock extends WallTorchBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        InteractionResult done = use(state, level, pos, player, hand, hit);
+        return done == InteractionResult.PASS ? net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                : net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
                                  BlockHitResult hit) {
         return Torches.use(state, level, pos, player, hand);
     }
@@ -60,7 +68,7 @@ public class BurningWallTorchBlock extends WallTorchBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader level, BlockPos pos, BlockState state) {
         return new ItemStack(Items.TORCH);
     }
 }

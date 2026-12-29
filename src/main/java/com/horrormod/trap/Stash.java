@@ -76,7 +76,10 @@ final class Stash {
         for (int i = 0; i < 2; i++) {
             level.setBlock(spots[i], Blocks.CHEST.defaultBlockState(), 3);
             if (!(level.getBlockEntity(spots[i]) instanceof ChestBlockEntity chest)) return;
-            chest.setCustomName(Component.translatable("stash.horrormod.chest", player.getGameProfile().getName()));
+            ItemStack named = new ItemStack(Items.CHEST);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.translatable("stash.horrormod.chest", player.getGameProfile().getName()));
+            chest.applyComponentsFromItemStack(named);
             chests[i] = chest;
         }
         Inventory inventory = player.getInventory();
@@ -105,13 +108,12 @@ final class Stash {
         player.sendSystemMessage(Component.translatable("stash.horrormod.message", spot));
 
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", "Where your things are");
-        tag.putString("author", "Forester");
-        book.setHoverName(Component.translatable("book.horrormod.stash.title").withStyle(x -> x.withItalic(false)));
-        ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.stash.page", spot))));
-        tag.put("pages", pages);
+        book.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                Component.translatable("book.horrormod.stash.title").withStyle(x -> x.withItalic(false)));
+        book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+                net.minecraft.server.network.Filterable.passThrough("Where your things are"), "Forester", 0,
+                java.util.List.of(net.minecraft.server.network.Filterable.passThrough(
+                        Component.translatable("book.horrormod.stash.page", spot))), true));
 
         BlockPos bed = player.getRespawnPosition();
         ServerLevel home = player.server.getLevel(player.getRespawnDimension());

@@ -1,5 +1,7 @@
 package com.horrormod.item;
 
+import com.horrormod.compat.Nbt;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,20 +28,20 @@ public class FlashlightItem extends Item {
 
     public static boolean isOn(ItemStack stack) {
         return stack.getItem() instanceof FlashlightItem
-                && !(stack.hasTag() && stack.getTag().getBoolean("Off")) && charge(stack) > 0;
+                && !Nbt.of(stack).getBoolean("Off") && charge(stack) > 0;
     }
 
     /** Seconds left in each battery, -1 for an empty place. A new flashlight has two full ones. */
     public static int[] cells(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains(TAG)) {
-            int[] saved = stack.getTag().getIntArray(TAG);
+        if (Nbt.of(stack).contains(TAG)) {
+            int[] saved = Nbt.of(stack).getIntArray(TAG);
             if (saved.length == CELLS) return saved.clone();
         }
         return new int[]{BatteryItem.FULL, BatteryItem.FULL};
     }
 
     public static void setCells(ItemStack stack, int[] cells) {
-        stack.getOrCreateTag().putIntArray(TAG, cells);
+        Nbt.edit(stack, t -> t.putIntArray(TAG, cells));
     }
 
     /** 0..1 of what two full batteries hold. */
@@ -77,7 +79,7 @@ public class FlashlightItem extends Item {
         }
         setCells(stack, cells);
         if (charge(stack) <= 0) {
-            stack.getTag().putBoolean("Off", true);
+            Nbt.edit(stack, t -> t.putBoolean("Off", true));
             level.playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.6F, 0.7F);
         }
     }
@@ -97,7 +99,8 @@ public class FlashlightItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            stack.getOrCreateTag().putBoolean("Off", isOn(stack));
+            boolean off = isOn(stack);
+            Nbt.edit(stack, t -> t.putBoolean("Off", off));
             if (charge(stack) <= 0) player.displayClientMessage(Component.translatable("message.horrormod.no_batteries"), true);
             level.playSound(null, player.blockPosition(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS,
                     0.6F, isOn(stack) ? 1.5F : 1.1F);

@@ -1,5 +1,8 @@
 package com.horrormod.block;
 
+import com.horrormod.compat.Nbt;
+import net.minecraft.world.entity.LivingEntity;
+
 import com.horrormod.HorrorMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -21,16 +24,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Torches last five minutes. A placed torch goes through ten stages of half a minute, growing dimmer.
  * In the hand the item keeps its wear in the "Burn" tag (the same ten steps). They do not stack.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Torches {
     public static final int BURNT = 10;
     public static final int STAGE_TICKS = 600;
@@ -105,7 +107,7 @@ public class Torches {
         } else if (flint) {
             if (!player.isCreative()) {
                 if (held.is(Items.FLINT)) held.shrink(1);
-                else held.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+                else held.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             }
             level.setBlock(pos, state.setValue(LIT, true), 3);
             level.scheduleTick(pos, state.getBlock(), STAGE_TICKS);
@@ -122,7 +124,7 @@ public class Torches {
         int burn = state.getValue(BURN) + 1; // having stood at all costs a step: it never comes back new
         if (burn >= HAND_STEPS) return new ItemStack(Items.STICK);
         ItemStack torch = new ItemStack(Items.TORCH);
-        torch.getOrCreateTag().putInt("Burn", burn);
+        Nbt.edit(torch, t -> t.putInt("Burn", burn));
         return torch;
     }
 
@@ -140,7 +142,7 @@ public class Torches {
             for (InteractionHand hand : InteractionHand.values()) {
                 ItemStack held = player.getItemInHand(hand);
                 if (!held.is(Items.TORCH)) continue;
-                int burn = held.hasTag() ? held.getTag().getInt("Burn") : 0;
+                int burn = Nbt.of(held).getInt("Burn");
                 ours = ours.setValue(BURN, Math.min(burn, BURNT - 1));
                 break;
             }
@@ -164,8 +166,8 @@ public class Torches {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var data = player.getPersistentData();
         if (!player.isCreative() && player.tickCount % 10 == 0) unstack(player);
         if (player.isCreative() || player.isSpectator()) return;
@@ -174,14 +176,14 @@ public class Torches {
         int ticks = data.getInt("HorrorTorchTicks") + 1;
         if (ticks >= HAND_STEP_TICKS) {
             ticks = 0;
-            int burn = torch.getOrCreateTag().getInt("Burn") + 1;
+            int burn = Nbt.of(torch).getInt("Burn") + 1;
             if (burn >= HAND_STEPS) {
-                torch.removeTagKey("Burn");
+                Nbt.edit(torch, t -> t.remove("Burn"));
                 torch.shrink(1);
                 player.level().playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH,
                         SoundSource.PLAYERS, 0.5F, 1.6F);
             } else {
-                torch.getOrCreateTag().putInt("Burn", burn);
+                Nbt.edit(torch, t -> t.putInt("Burn", burn));
             }
         }
         data.putInt("HorrorTorchTicks", ticks);

@@ -6,10 +6,10 @@
    "item": "minecraft:book"
   },
   {
-   "item": "minecraft:string"
+   "item": "minecraft:bone"
   }
  ],
  "result": {
-  "item": "horrormod:craft_book"
+  "id": "horrormod:forest_notes"
  }
 }

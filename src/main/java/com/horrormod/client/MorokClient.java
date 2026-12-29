@@ -1,5 +1,6 @@
 package com.horrormod.client;
 
+
 import com.horrormod.HorrorMod;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -9,11 +10,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -23,22 +24,23 @@ import org.lwjgl.opengl.GL30;
  * after any shader pack has done its work. The HUD stays sharp.
  */
 public class MorokClient {
-    private static final ResourceLocation VIGNETTE = new ResourceLocation(HorrorMod.ID, "textures/gui/morok_vignette.png");
+    private static final ResourceLocation VIGNETTE = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/morok_vignette.png");
     private static final TextureTarget[] SMALL = new TextureTarget[4]; // 1/2, 1/4, 1/8, 1/16
 
     /** 0..1, fading out during the last second. */
     private static float strength() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return 0;
-        MobEffectInstance effect = mc.player.getEffect(HorrorMod.MOROK.get());
+        MobEffectInstance effect = mc.player.getEffect(HorrorMod.MOROK);
         return effect == null ? 0 : Math.min(1.0F, effect.getDuration() / 20.0F);
     }
 
-    @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
     public static class Overlay {
         @SubscribeEvent
-        public static void register(RegisterGuiOverlaysEvent event) {
-            event.registerBelowAll("morok", (gui, graphics, partialTick, width, height) -> {
+        public static void register(RegisterGuiLayersEvent event) {
+            event.registerBelowAll(ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "morok"), (graphics, delta) -> {
+                int width = graphics.guiWidth(), height = graphics.guiHeight();
                 float k = strength();
                 if (k <= 0) return;
                 graphics.flush();
@@ -82,7 +84,7 @@ public class MorokClient {
     }
 
     /** Black fog on top of that. Shader packs may ignore it; the overlay still darkens the screen. */
-    @Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
     public static class Fog {
         @SubscribeEvent
         public static void distance(ViewportEvent.RenderFog event) {

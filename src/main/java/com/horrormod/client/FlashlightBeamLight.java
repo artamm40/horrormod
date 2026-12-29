@@ -15,10 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -27,15 +26,14 @@ import java.util.Map;
  * The beam of every flashlight in sight, drawn by putting unseen lamps into this client's copy of the world.
  * The server never has them: no melted ice, no changed crops or spawning.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, value = Dist.CLIENT)
 public class FlashlightBeamLight {
     private static final Map<BlockPos, Integer> LIT = new HashMap<>();
     private static ClientLevel world;
     private static int ticks;
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != world) { // another world: the old one is gone with its lamps
             world = mc.level;

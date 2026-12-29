@@ -21,11 +21,10 @@ import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ServerChatEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,7 +38,7 @@ import java.util.regex.Pattern;
  * It reads what is said in the chat and now and then
  * leaves a sign nearby that answers. Twice a day at most.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Whispers {
     private static final int PER_DAY = 2, GAP = 4800, KEPT = 4, LINE = 15;
     private static final Pattern CHOICE = Pattern.compile("(\\p{L}{3,}) (?:или|or) (\\p{L}{3,})");
@@ -113,8 +112,8 @@ public class Whispers {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 20 != 0) return;
+    public static void tick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (event.getServer().getTickCount() % 20 != 0) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Pending next = pending.get(player.getUUID());
             if (next != null && event.getServer().getTickCount() >= next.due()) {
@@ -277,7 +276,7 @@ public class Whispers {
     // ---- kept with the world: how many today, and where they stand
 
     private static Log log(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(Log::load, Log::new, "horrormod_whispers");
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(new SavedData.Factory<>(Log::new, (tag, registries) -> Log.load(tag)), "horrormod_whispers");
     }
 
     private static final class Log extends SavedData {
@@ -313,7 +312,7 @@ public class Whispers {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag) {
+        public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
             tag.putLong("day", day);
             tag.putLong("at", at);
             tag.putInt("count", count);

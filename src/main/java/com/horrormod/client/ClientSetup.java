@@ -11,15 +11,15 @@ import com.mojang.math.Axis;
 import com.horrormod.entity.MonsterBase;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
-@Mod.EventBusSubscriber(modid = HorrorMod.ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -27,20 +27,28 @@ public class ClientSetup {
     }
 
     @SubscribeEvent
-    public static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
-        event.enqueueWork(() -> net.minecraft.client.gui.screens.MenuScreens.register(
-                HorrorMod.FLASHLIGHT_MENU.get(), FlashlightScreen::new));
+    public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         // a lit flashlight has its own model, with a glowing lens
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(HorrorMod.FLASHLIGHT.get(),
-                new ResourceLocation(HorrorMod.ID, "on"),
+                ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "on"),
                 (stack, level, entity, seed) -> com.horrormod.item.FlashlightItem.isOn(stack) ? 1 : 0));
+    }
+
+    @SubscribeEvent
+    public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(HorrorMod.FLASHLIGHT_MENU.get(), FlashlightScreen::new);
+    }
+
+    @SubscribeEvent
+    public static void hands(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(SlowPlaceAnim.INSTANCE, HorrorMod.SALT.get(), HorrorMod.BEAR_TRAP_ITEM.get());
     }
 
     /** The game's own book, turned to our colours: green for the notes, dried blood for the craft book. */
     @SubscribeEvent
-    public static void bookColours(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 ? 0x88A468 : -1, HorrorMod.FOREST_NOTES.get());
-        event.register((stack, layer) -> layer == 0 ? 0xC07058 : -1, HorrorMod.CRAFT_BOOK.get());
+    public static void bookColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 ? 0xFF88A468 : -1, HorrorMod.FOREST_NOTES.get());
+        event.register((stack, layer) -> layer == 0 ? 0xFFC07058 : -1, HorrorMod.CRAFT_BOOK.get());
     }
 
     private static final float SIZE = 0.5F;
@@ -53,7 +61,7 @@ public class ClientSetup {
         }
 
         private ResourceLocation path(String p) {
-            return new ResourceLocation(HorrorMod.ID, p);
+            return ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, p);
         }
 
         @Override
@@ -103,8 +111,9 @@ public class ClientSetup {
         }
 
         @Override
-        protected void applyRotations(MonsterBase entity, PoseStack pose, float age, float yaw, float partial) {
-            super.applyRotations(entity, pose, age, yaw, partial);
+        protected void applyRotations(MonsterBase entity, PoseStack pose, float age, float yaw, float partial,
+                                      float scale) {
+            super.applyRotations(entity, pose, age, yaw, partial, scale);
             if (entity.clingsToCeiling()) { // feet on the roof, back to the floor
                 pose.translate(0, 0.8F / SIZE, 0);
                 pose.mulPose(Axis.ZP.rotationDegrees(180));

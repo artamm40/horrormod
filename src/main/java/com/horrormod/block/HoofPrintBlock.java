@@ -25,6 +25,11 @@ public class HoofPrintBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    protected com.mojang.serialization.MapCodec<? extends HorizontalDirectionalBlock> codec() {
+        return simpleCodec(HoofPrintBlock::new);
+    }
+
+    @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
     }

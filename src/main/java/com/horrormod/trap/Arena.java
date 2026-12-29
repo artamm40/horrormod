@@ -45,7 +45,7 @@ class Arena {
         }
 
         @Override
-        public CompoundTag save(CompoundTag tag) {
+        public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
             tag.putInt("games", games);
             return tag;
         }
@@ -58,7 +58,7 @@ class Arena {
     static Arena of(ServerLevel level, int game, int length, RandomSource random) {
         BlockPos start = new BlockPos(game * 3000, FLOOR, 0);
         Arena arena = new Arena(level, start, random, game == Trap.LIGHT_GAME);
-        Built built = level.getDataStorage().computeIfAbsent(Built::load, Built::new, "horrormod_arenas");
+        Built built = level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Built::new, (tag, registries) -> Built.load(tag)), "horrormod_arenas");
         if ((built.games & 1 << game) == 0) {
             if (game == Trap.HIDE_GAME) arena.hiding();
             else if (game == Trap.LIGHT_GAME) arena.path(length);

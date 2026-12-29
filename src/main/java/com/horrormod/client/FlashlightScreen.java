@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /** The battery compartment, drawn as a big opened flashlight. */
 public class FlashlightScreen extends AbstractContainerScreen<FlashlightMenu> {
-    private static final ResourceLocation TEXTURE = new ResourceLocation(HorrorMod.ID, "textures/gui/flashlight_menu.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/flashlight_menu.png");
 
     public FlashlightScreen(FlashlightMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);

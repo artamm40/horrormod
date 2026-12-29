@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.gui.ModListScreen;
+import net.neoforged.neoforge.client.gui.ModListScreen;
 
 import java.util.Random;
 
@@ -34,7 +34,7 @@ public class WendigoMenuScreen extends Screen {
     private Runnable pending;
 
     private static ResourceLocation art(String name) {
-        return new ResourceLocation(HorrorMod.ID, "textures/gui/menu/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(HorrorMod.ID, "textures/gui/menu/" + name + ".png");
     }
 
     static void fadeIn() {

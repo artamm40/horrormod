@@ -1,14 +1,19 @@
 package com.horrormod.net;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** What the screen of a trapped player shows. */
-public record TrapState(int phase, int seconds, int strikes) {
+public record TrapState(int phase, int seconds, int strikes) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
+    public static final Type<TrapState> TYPE = Net.type("trap");
+    public static final net.minecraft.network.codec.StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, TrapState> CODEC =
+            net.minecraft.network.codec.StreamCodec.of((buf, p) -> p.write(buf), TrapState::read);
+
+    @Override
+    public Type<TrapState> type() {
+        return TYPE;
+    }
+
     public static final int NONE = 0, HIDE = 1, SEEK = 2, GREEN = 3, RED = 4, FIRE = 5, BLINK = 6;
 
     void write(FriendlyByteBuf buf) {
@@ -21,9 +26,7 @@ public record TrapState(int phase, int seconds, int strikes) {
         return new TrapState(buf.readByte(), buf.readShort(), buf.readByte());
     }
 
-    void handle(Supplier<NetworkEvent.Context> context) {
-        context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> com.horrormod.client.TrapHud.accept(this)));
-        context.get().setPacketHandled(true);
+    static void handle(TrapState p, net.neoforged.neoforge.network.handling.IPayloadContext context) {
+        context.enqueueWork(() -> com.horrormod.client.TrapHud.accept(p));
     }
 }

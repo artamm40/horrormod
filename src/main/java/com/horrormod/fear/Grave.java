@@ -25,15 +25,14 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /**
  * In the morning there is a grave dug near the bed, with their name on it. Nothing else happens all day.
  * If it is still open when night comes, something has to lie in it.
  */
-@Mod.EventBusSubscriber(modid = HorrorMod.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = HorrorMod.ID)
 public class Grave {
     private static final String TAG = "HorrorGrave", AT = "HorrorGraveAt";
     private static final int OPEN = 1, KNOCKING = 2, RISING = 3;
@@ -125,8 +124,8 @@ public class Grave {
     }
 
     @SubscribeEvent
-    public static void graveTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+    public static void graveTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.tickCount % 10 != 0 || !player.isAlive() || player.isSpectator()) return;
         CompoundTag kept = kept(player);
         if (!kept.contains(TAG)) return;
@@ -200,13 +199,12 @@ public class Grave {
 
     private static void gift(ServerLevel level, BlockPos post) {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        CompoundTag tag = book.getOrCreateTag();
-        tag.putString("title", "From the ground");
-        tag.putString("author", "Forester");
-        book.setHoverName(Component.translatable("book.horrormod.grave.title").withStyle(x -> x.withItalic(false)));
-        ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.translatable("book.horrormod.grave.1"))));
-        tag.put("pages", pages);
+        book.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                Component.translatable("book.horrormod.grave.title").withStyle(x -> x.withItalic(false)));
+        book.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT, new net.minecraft.world.item.component.WrittenBookContent(
+                net.minecraft.server.network.Filterable.passThrough("From the ground"), "Forester", 0,
+                java.util.List.of(net.minecraft.server.network.Filterable.passThrough(
+                        Component.translatable("book.horrormod.grave.1"))), true));
         for (ItemStack stack : new ItemStack[]{new ItemStack(HorrorMod.AMULET.get()), book}) {
             ItemEntity item = new ItemEntity(level, post.getX() + 0.5, post.getY() + 0.5, post.getZ() + 0.5, stack,
                     0, 0.1, 0);
