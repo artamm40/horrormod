@@ -37,7 +37,8 @@ public class DiagShot {
 
     private static void shot(String name) {
         Minecraft mc = Minecraft.getInstance();
-        System.out.println("DIAGSHOT " + name + " screen=" + mc.screen);
+        System.out.println("DIAGSHOT " + name + " screen=" + mc.screen + (mc.level == null ? "" : " dim=" + mc.level.dimension().location() + " pos=" + mc.player.position()));
+        if (mc.getSingleplayerServer() != null && name.startsWith("a")) cmd("data get entity @e[type=horrormod:hound,limit=1] Pos");
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> {});
     }
 
@@ -96,7 +97,7 @@ public class DiagShot {
             });
         });
         add(500, () -> { cmd("kill @e[type=horrormod:hound]"); cmd("fill ~-6 ~ ~-3 ~6 ~7 ~12 minecraft:air"); cmd("clear @s");
-            cmd("tp @s ~ ~ ~ 0 0"); });
+            cmd("tp @s 0 200 0 0 0"); cmd("fill -7 199 -3 7 199 12 minecraft:grass_block"); cmd("tp @s 0 200 0 0 0"); });
         add(8000, () -> cmd("summon horrormod:hound ~ ~ ~4 {NoAI:1b,Rotation:[135f,0f],PersistenceRequired:1b}"));
         add(6000, () -> shot("a0idle_night"));
         add(500, () -> cmd("time set noon"));
@@ -107,6 +108,10 @@ public class DiagShot {
         }
         add(500, () -> cmd("kill @e[type=horrormod:hound]"));
         add(1500, () -> shot("a_zdeath"));
+        add(2000, () -> cmd("execute in minecraft:the_nether run tp @s 0 90 0"));
+        add(45000, () -> shot("n1nether"));
+        add(500, () -> cmd("execute in minecraft:overworld run tp @s 0 200 0 0 0"));
+        add(20000, () -> shot("n2back"));
         add(2000, () -> cmd("horror trap hide"));
         add(45000, () -> shot("t1hide"));
         add(500, () -> cmd("horror trap exit"));
