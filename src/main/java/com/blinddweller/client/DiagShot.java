@@ -91,7 +91,7 @@ public class DiagShot {
         scene("silent", new Vec3(0, 200, -8), new Vec3(0, 200, 8));
         add(300, () -> {});
 
-        scene("walknoise", new Vec3(0, 200, -8), new Vec3(0, 200, 6));
+        scene("walknoise", new Vec3(0, 200, -4), new Vec3(0, 200, 6));
         add(10, () -> noise(3));
         add(200, () -> {});
 
@@ -100,6 +100,8 @@ public class DiagShot {
         add(120, () -> shot("4charge"));
         add(40, () -> {});
 
+        add(40, () -> Minecraft.getInstance().player.respawn());
+        add(60, () -> cmd("gamemode creative"));
         scene("lure", new Vec3(0, 200, -8), new Vec3(0, 200, 4));
         add(10, () -> server(p -> Dweller.noiseAt(p.serverLevel(), new Vec3(10, 200, 8), 7)));
         add(140, () -> {});
