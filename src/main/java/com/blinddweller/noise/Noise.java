@@ -35,6 +35,10 @@ public final class Noise {
         return STATES.computeIfAbsent(player.getUUID(), id -> new State());
     }
 
+    public static int level(ServerPlayer player) {
+        return of(player).level;
+    }
+
     public static void make(ServerPlayer player, int level) {
         if (level <= 0 || player.isSpectator()) return;
         level = Math.min(MAX, level);

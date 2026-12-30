@@ -1,6 +1,8 @@
 package com.blinddweller.noise;
 
 import com.blinddweller.BlindDweller;
+import com.blinddweller.entity.Dweller;
+import net.minecraftforge.event.entity.ProjectileImpactEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -156,6 +158,14 @@ public final class Listeners {
     @SubscribeEvent
     public static void toss(ItemTossEvent event) {
         if (event.getPlayer() instanceof ServerPlayer player) Noise.make(player, 2);
+    }
+
+    /** A thrown thing makes noise where it lands, not where it was thrown from: that lures the dweller away. */
+    @SubscribeEvent
+    public static void landed(ProjectileImpactEvent event) {
+        if (event.getProjectile().level() instanceof ServerLevel level) {
+            Dweller.noiseAt(level, event.getRayTraceResult().getLocation(), 7);
+        }
     }
 
     @SubscribeEvent
