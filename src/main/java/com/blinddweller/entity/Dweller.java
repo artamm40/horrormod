@@ -216,7 +216,7 @@ public class Dweller extends Monster implements GeoEntity {
             }
             case SNIFF -> search();
         }
-        if (state() == State.SEEK || state() == State.CHARGE || state() == State.SNIFF) maybeAttack();
+        maybeAttack(); // in whatever state: a noise right beside it is answered at once
         if (state() != State.CHARGE && leapTicks > 0) flying();
         if (state() != State.SEEK && state() != State.CHARGE) {
             stopClimbing();
@@ -363,7 +363,7 @@ public class Dweller extends Monster implements GeoEntity {
         if (inspected == null) {
             if (inspectWait > 0) return false;
             for (ServerPlayer p : ((ServerLevel) level()).players()) {
-                if (!p.isSpectator() && p.isAlive() && distanceTo(p) < 5 && Noise.level(p) <= 1 && hasLineOfSight(p)) {
+                if (!p.isSpectator() && p.isAlive() && distanceTo(p) < 5 && Math.abs(p.getY() - getY()) < 2 && Noise.level(p) <= 1 && hasLineOfSight(p)) {
                     inspected = p;
                     inspectTicks = 0;
                 }
@@ -371,7 +371,7 @@ public class Dweller extends Monster implements GeoEntity {
             if (inspected == null) return false;
         }
         inspectTicks++;
-        if (!inspected.isAlive() || inspected.level() != level() || distanceTo(inspected) > 7 || inspectTicks > 110) {
+        if (!inspected.isAlive() || inspected.level() != level() || distanceTo(inspected) > 7 || Math.abs(inspected.getY() - getY()) >= 2 || inspectTicks > 110) {
             inspected = null;
             inspectWait = 500;
             return false;
