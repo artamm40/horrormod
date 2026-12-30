@@ -3,12 +3,18 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="blinddweller"
-version="0.1.0"
+version="0.2.0"
 displayName="Blind Dweller"
 description="It cannot see you. It can hear you."
 [[dependencies.blinddweller]]
 modId="forge"
 mandatory=true
 versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.blinddweller]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.4,)"
 ordering="NONE"
 side="BOTH"

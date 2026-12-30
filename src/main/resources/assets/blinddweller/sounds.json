@@ -1,0 +1,61 @@
+{
+ "click": {
+  "subtitle": "subtitles.blinddweller.click",
+  "sounds": [
+   "blinddweller:click1",
+   "blinddweller:click2",
+   "blinddweller:click3"
+  ]
+ },
+ "listen": {
+  "subtitle": "subtitles.blinddweller.listen",
+  "sounds": [
+   "blinddweller:listen1",
+   "blinddweller:listen2"
+  ]
+ },
+ "breath": {
+  "subtitle": "subtitles.blinddweller.breath",
+  "sounds": [
+   "blinddweller:breath1",
+   "blinddweller:breath2"
+  ]
+ },
+ "sniff": {
+  "subtitle": "subtitles.blinddweller.sniff",
+  "sounds": [
+   "blinddweller:sniff1",
+   "blinddweller:sniff2"
+  ]
+ },
+ "growl": {
+  "subtitle": "subtitles.blinddweller.growl",
+  "sounds": [
+   "blinddweller:growl1",
+   "blinddweller:growl2"
+  ]
+ },
+ "screech": {
+  "subtitle": "subtitles.blinddweller.screech",
+  "sounds": [
+   "blinddweller:screech1",
+   "blinddweller:screech2"
+  ]
+ },
+ "attack": {
+  "subtitle": "subtitles.blinddweller.attack",
+  "sounds": [
+   "blinddweller:attack1",
+   "blinddweller:attack2"
+  ]
+ },
+ "step": {
+  "subtitle": "subtitles.blinddweller.step",
+  "sounds": [
+   "blinddweller:step1",
+   "blinddweller:step2",
+   "blinddweller:step3",
+   "blinddweller:step4"
+  ]
+ }
+}

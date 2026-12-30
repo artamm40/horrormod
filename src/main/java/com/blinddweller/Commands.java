@@ -1,0 +1,67 @@
+package com.blinddweller;
+
+import com.blinddweller.entity.Dweller;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** /dweller spawn and /dweller remove. There is only ever one in the world. */
+@Mod.EventBusSubscriber(modid = BlindDweller.ID)
+public final class Commands {
+
+    @SubscribeEvent
+    public static void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("dweller").requires(s -> s.hasPermission(2))
+                .then(net.minecraft.commands.Commands.literal("spawn").executes(Commands::spawn))
+                .then(net.minecraft.commands.Commands.literal("remove").executes(c -> {
+                    int n = remove(c.getSource());
+                    c.getSource().sendSuccess(() -> Component.literal("Двеллеров убрано: " + n), false);
+                    return n;
+                })));
+    }
+
+    private static int remove(CommandSourceStack source) {
+        List<Entity> old = new ArrayList<>();
+        for (ServerLevel level : source.getServer().getAllLevels()) {
+            for (Entity e : level.getAllEntities()) {
+                if (e instanceof Dweller) old.add(e);
+            }
+        }
+        old.forEach(Entity::discard);
+        return old.size();
+    }
+
+    private static int spawn(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack source = c.getSource();
+        ServerLevel level = source.getLevel();
+        Vec3 from = source.getPosition();
+        float yaw = source.getRotation().y * ((float) Math.PI / 180F);
+        remove(source);
+        // a free spot ahead, as far as there is room for it
+        for (int away = 12; away >= 3; away--) {
+            for (int up = 3; up >= -6; up--) {
+                BlockPos p = BlockPos.containing(from.x - Math.sin(yaw) * away, from.y + up, from.z + Math.cos(yaw) * away);
+                Vec3 at = Vec3.atBottomCenterOf(p);
+                if (level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty()
+                        || !level.noCollision(BlindDweller.DWELLER.get().getDimensions().makeBoundingBox(at))) continue;
+                Dweller d = BlindDweller.DWELLER.get().create(level);
+                d.moveTo(at.x, at.y, at.z, source.getRotation().y + 180, 0);
+                level.addFreshEntity(d);
+                source.sendSuccess(() -> Component.literal("Он где-то рядом. Не шуми."), false);
+                return 1;
+            }
+        }
+        source.sendFailure(Component.literal("Тут ему негде встать"));
+        return 0;
+    }
+}
