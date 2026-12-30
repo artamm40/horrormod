@@ -78,7 +78,10 @@ public class DiagShot {
         add(20, () -> cmd("gamerule doMobSpawning false"));
         add(10, () -> cmd("time set noon"));
         add(10, () -> cmd("gamerule sendCommandFeedback false"));
-        add(10, () -> cmd("fill -20 199 -20 20 199 20 minecraft:stone"));
+        add(10, () -> cmd("gamemode creative"));
+        add(10, () -> cmd("forceload add -32 -32 32 32"));
+        add(100, () -> cmd("tp @s 0 210 0"));
+        add(200, () -> cmd("fill -20 199 -20 20 199 20 minecraft:stone"));
         add(10, () -> cmd("gamemode survival"));
 
         scene("look", new Vec3(0, 200, -4), new Vec3(0, 200, 0));
