@@ -45,7 +45,8 @@ public class DiagShot {
 
     /** Waits, then records the loudest level seen during the action. */
     private static void measure(String name, Runnable start, int ticks, Runnable stop) {
-        add(60, () -> System.out.println("DIAG quiet-before " + name + " level=" + NoiseHud.level()));
+        add(70, () -> {});
+        add(1, () -> System.out.println("DIAG quiet-before " + name + " level=" + NoiseHud.level()));
         add(1, () -> { peak = 0; watching = true; start.run(); });
         add(ticks, () -> shot(name));
         add(2, () -> { stop.run(); });
