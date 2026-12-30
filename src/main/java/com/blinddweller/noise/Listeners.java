@@ -53,7 +53,7 @@ public final class Listeners {
         if (ground || water || flying || player.onClimbable()) {
             double fell = s.fallFrom - now.y;
             if (!s.onGround && ground && !water && !flying && fell > 0.6) {
-                Noise.make(player, soften(player, 4 + (int) fell));
+                Noise.make(player, soften(player, 4 + Math.max(0, (int) fell - 1)));
             }
             s.fallFrom = now.y;
         } else if (now.y > s.fallFrom) {
@@ -68,7 +68,8 @@ public final class Listeners {
         } else if (player.onClimbable()) {
             if (Math.abs(dy) > 0.05) Noise.make(player, player.isShiftKeyDown() ? 1 : 3);
         } else if (ground && speed > 0.02) {
-            int level = player.isShiftKeyDown() || player.isCrouching() ? 1 : player.isSprinting() ? 6 : 3;
+            // below 0.1 a player is only creeping or sliding to a stop
+            int level = player.isShiftKeyDown() || player.isCrouching() || speed < 0.1 ? 1 : player.isSprinting() ? 6 : 3;
             Noise.make(player, soften(player, level));
         }
     }
