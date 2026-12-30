@@ -23,6 +23,8 @@ public final class Noise {
         public Vec3 heardAt;
         private int hold, sent = -1;
         public Vec3 last;
+        /** How the player is moving, blocks a tick: what gives away where they are heading. */
+        public Vec3 drift = Vec3.ZERO;
         public boolean onGround = true, inWater;
         public double fallFrom;
     }
@@ -37,6 +39,10 @@ public final class Noise {
 
     public static int level(ServerPlayer player) {
         return of(player).level;
+    }
+
+    public static Vec3 drift(ServerPlayer player) {
+        return of(player).drift;
     }
 
     public static void make(ServerPlayer player, int level) {

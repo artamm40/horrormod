@@ -53,11 +53,11 @@ public class DiagShot {
     /** Once a second, what it is doing. */
     @SubscribeEvent
     public static void watch(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || test.isEmpty() || ++serverTicks % 20 != 0) return;
+        if (event.phase != TickEvent.Phase.END || test.isEmpty() || ++serverTicks % 10 != 0) return;
         var p = event.getServer().getPlayerList().getPlayers().get(0);
         Dweller d = find(p);
         if (d == null) { System.out.println("DIAG " + test + " no dweller"); return; }
-        System.out.printf("DIAG %s t=%d %s dist=%.1f pos=%.1f,%.1f,%.1f pose=%s hp=%.0f%n", test, serverTicks / 20,
+        System.out.printf("DIAG %s t=%d %s dist=%.1f pos=%.1f,%.1f,%.1f pose=%s hp=%.0f%n", test, serverTicks,
                 d.state(), d.distanceTo(p), d.getX(), d.getY(), d.getZ(), d.getPose(), p.getHealth());
     }
 
@@ -81,54 +81,52 @@ public class DiagShot {
         add(10, () -> cmd("fill -20 199 -20 20 199 20 minecraft:stone"));
         add(10, () -> cmd("gamemode survival"));
 
-        // pictures of it first
-        scene("look", new Vec3(0, 200, -5), new Vec3(0, 200, 0));
-        add(60, () -> shot("1idle"));
-        add(1, () -> server(p -> find(p).hear(p.position().add(3, 0, 0), 3)));
-        add(25, () -> shot("2listen"));
-        add(20, () -> shot("3creep"));
+        scene("look", new Vec3(0, 200, -4), new Vec3(0, 200, 0));
+        add(20, () -> server(p -> find(p).hear(p.position(), 3)));
+        add(40, () -> shot("1listen"));
+        scene("night", new Vec3(0, 200, -5), new Vec3(0, 200, 0));
+        add(5, () -> cmd("time set midnight"));
+        add(60, () -> server(p -> find(p).hear(p.position(), 3)));
+        add(40, () -> shot("2night"));
+        add(5, () -> cmd("time set noon"));
 
-        scene("silent", new Vec3(0, 200, -8), new Vec3(0, 200, 8));
-        add(300, () -> {});
+        // blow: how soon after a noise beside it does health drop
+        scene("blow", new Vec3(0, 200, -2), new Vec3(0, 200, 0));
+        add(10, () -> noise(6));
+        add(60, () -> {});
+        add(5, () -> Minecraft.getInstance().player.respawn());
+        add(60, () -> cmd("gamemode survival"));
 
-        scene("walknoise", new Vec3(0, 200, -4), new Vec3(0, 200, 6));
-        add(10, () -> noise(3));
-        add(200, () -> {});
-
-        scene("shout", new Vec3(0, 200, -12), new Vec3(0, 200, 12));
+        scene("leap", new Vec3(0, 200, -6), new Vec3(0, 200, 8));
         add(10, () -> noise(10));
-        add(120, () -> shot("4charge"));
-        add(40, () -> {});
-
-        add(40, () -> Minecraft.getInstance().player.respawn());
+        add(8, () -> noise(8));
+        add(8, () -> noise(8));
+        add(8, () -> noise(8));
+        add(60, () -> {});
+        add(5, () -> Minecraft.getInstance().player.respawn());
         add(60, () -> cmd("gamemode creative"));
-        scene("lure", new Vec3(0, 200, -8), new Vec3(0, 200, 4));
-        add(10, () -> server(p -> Dweller.noiseAt(p.serverLevel(), new Vec3(10, 200, 8), 7)));
-        add(140, () -> {});
+
+        // it arrives, finds silence, searches, and comes to smell the one holding still
+        scene("search", new Vec3(3, 200, -6), new Vec3(0, 200, 10));
+        add(10, () -> server(p -> Dweller.noiseAt(p.serverLevel(), new Vec3(0, 200, -6), 7)));
+        add(460, () -> {});
 
         scene("wall", new Vec3(0, 200, -8), new Vec3(0, 200, 6));
         add(10, () -> cmd("fill -20 200 -2 20 203 -2 minecraft:oak_planks"));
         add(20, () -> noise(10));
         add(100, () -> noise(10));
-        add(200, () -> server(p -> {
-            int gone = 0;
-            for (int x = -20; x <= 20; x++) for (int y = 200; y <= 203; y++)
-                if (p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, y, -2)).isAir()) gone++;
-            System.out.println("DIAG wall holes=" + gone);
-        }));
+        add(100, () -> {});
 
         scene("pillar", new Vec3(0.5, 200, -6.5), new Vec3(0.5, 200, 6));
         add(5, () -> { cmd("fill 0 200 -7 0 205 -7 minecraft:stone"); cmd("tp @s 0.5 206 -6.5"); });
         add(20, () -> noise(10));
-        add(80, () -> noise(10));
         add(80, () -> noise(10));
         add(80, () -> {});
 
         scene("gap", new Vec3(0.5, 200, -8), new Vec3(0.5, 200, 6));
         add(5, () -> { cmd("fill -20 200 -3 20 204 -1 minecraft:obsidian"); cmd("fill 0 200 -3 0 200 -1 minecraft:air"); });
         add(20, () -> noise(10));
-        add(100, () -> noise(10));
-        add(200, () -> {});
+        add(120, () -> {});
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

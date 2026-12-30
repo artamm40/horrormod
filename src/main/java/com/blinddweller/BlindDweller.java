@@ -23,7 +23,7 @@ public class BlindDweller {
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
 
     public static final RegistryObject<EntityType<Dweller>> DWELLER = ENTITIES.register("dweller",
-            () -> EntityType.Builder.of(Dweller::new, MobCategory.MONSTER).sized(0.95F, 1.9F).clientTrackingRange(8).build("dweller"));
+            () -> EntityType.Builder.of(Dweller::new, MobCategory.MONSTER).sized(0.8F, 1.65F).clientTrackingRange(8).build("dweller"));
 
     public static final RegistryObject<SoundEvent> CLICK = sound("click"), LISTEN = sound("listen"), BREATH = sound("breath"),
             SNIFF = sound("sniff"), GROWL = sound("growl"), SCREECH = sound("screech"), ATTACK = sound("attack"), STEP = sound("step");

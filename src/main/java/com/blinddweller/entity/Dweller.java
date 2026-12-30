@@ -52,8 +52,10 @@ public class Dweller extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> ATTACKING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LEAPING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> ALERT = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDimensions CRAWLING = EntityDimensions.scalable(0.6F, 0.8F);
-    private static final double WALK = 0.6, CREEP = 0.8, RUN = 1.35;
+    private static final double WALK = 0.6, CREEP = 0.55, RUN = 1.4;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
@@ -63,6 +65,12 @@ public class Dweller extends Monster implements GeoEntity {
     private BlockPos digging;
     private List<BlockPos> crawlPath;
     private Vec3 lastPos = Vec3.ZERO;
+    /** Which way the last sound was moving, and the places still to be searched. */
+    private Vec3 trail = Vec3.ZERO;
+    private final ArrayDeque<Vec3> spots = new ArrayDeque<>();
+    private int riled, leapTicks, pounceWait, spotTicks, listenTicks, inspectTicks, inspectWait;
+    private boolean struck;
+    private ServerPlayer inspected;
 
     public Dweller(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -88,6 +96,8 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.define(STATE, 0);
         entityData.define(ATTACKING, 0);
         entityData.define(CLIMBING, false);
+        entityData.define(LEAPING, false);
+        entityData.define(ALERT, false);
     }
 
     public State state() {
@@ -101,6 +111,10 @@ public class Dweller extends Monster implements GeoEntity {
         crawlPath = null;
         stopDigging();
         getNavigation().stop();
+        entityData.set(ALERT, false);
+        inspected = null;
+        if (next == State.CHARGE) riled = 600;
+        if (next == State.SNIFF) planSearch();
         if (next == State.LISTEN) playSound(BlindDweller.LISTEN.get(), 1.6F, pitch());
         if (next == State.CHARGE) playSound(BlindDweller.SCREECH.get(), 3.0F, pitch());
         if (next == State.SNIFF) playSound(BlindDweller.SNIFF.get(), 1.0F, pitch());
@@ -125,13 +139,25 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     public void hear(Vec3 at, int loudness) {
+        hear(at, loudness, Vec3.ZERO);
+    }
+
+    private void hear(Vec3 at, int loudness, Vec3 drift) {
         if (isNoAi() || !isAlive()) return;
         boolean again = heardAgo > 15 && heardAgo < 200; // a second sound, not the same one going on
+        // it runs to where the sound is going, not where it was
+        Vec3 lead = drift.scale(8);
+        if (lead.length() > 2.5) lead = lead.normalize().scale(2.5);
         heard = at;
+        if (drift.lengthSqr() > 0.001) trail = drift.normalize();
+        if (state() == State.CHARGE && level().clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.5, 0), at.add(lead).add(0, 0.5, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
+                .getType() == net.minecraft.world.phys.HitResult.Type.MISS) heard = at.add(lead);
         heardAgo = 0;
         State s = state();
         if (s == State.CHARGE) return;
-        if (loudness >= 7 || (again && s != State.LISTEN && loudness >= 3) || s == State.SEEK && loudness >= 5) enter(State.CHARGE);
+        if (loudness >= 7 || (again && s != State.LISTEN && loudness >= 3) || s == State.SEEK && loudness >= 5
+                || entityData.get(ALERT) && loudness >= 3) enter(State.CHARGE);
         else if (s == State.WANDER || s == State.SNIFF) enter(State.LISTEN);
     }
 
@@ -142,13 +168,14 @@ public class Dweller extends Monster implements GeoEntity {
             if (p.isSpectator() || !p.isAlive()) continue;
             int level = Noise.level(p);
             if (level <= 0) continue;
-            double left = 1 - p.position().distanceTo(position()) / reach(level);
+            // standing still with its ears up, it catches fainter things
+            double left = 1 - p.position().distanceTo(position()) / (reach(level) * (entityData.get(ALERT) ? 1.4 : 1));
             if (left >= 0 && (loudest == null || left > best)) {
                 loudest = p;
                 best = left;
             }
         }
-        if (loudest != null) hear(loudest.position(), Noise.level(loudest));
+        if (loudest != null) hear(loudest.position(), Noise.level(loudest), Noise.drift(loudest));
     }
 
     // ---- behaviour ----
@@ -160,10 +187,12 @@ public class Dweller extends Monster implements GeoEntity {
         heardAgo++;
         stateTicks++;
         if (cooldown > 0) cooldown--;
+        if (riled > 0) riled--;
+        if (pounceWait > 0) pounceWait--;
+        if (inspectWait > 0) inspectWait--;
         int swing = entityData.get(ATTACKING);
         if (swing > 0) {
             entityData.set(ATTACKING, swing - 1);
-            if (swing == 9) strike();
         }
         listenToPlayers();
         tearWebs();
@@ -174,26 +203,21 @@ public class Dweller extends Monster implements GeoEntity {
             case WANDER -> wander();
             case LISTEN -> {
                 face(heard);
-                if (stateTicks > 34) enter(State.SEEK);
+                if (stateTicks > (riled > 0 ? 12 : 30)) enter(State.SEEK);
             }
             case SEEK -> {
                 go(heard, CREEP, moving);
                 if (arrived() || stateTicks > 400) enter(State.SNIFF);
             }
             case CHARGE -> {
-                go(heard, RUN, moving);
+                if (leapTicks > 0) flying();
+                else if (!pounce()) go(heard, RUN, moving);
                 if (arrived() && heardAgo > 15 || stateTicks > 400 && heardAgo > 100) enter(State.SNIFF);
             }
-            case SNIFF -> {
-                if (stateTicks % 60 == 59) playSound(BlindDweller.SNIFF.get(), 1.0F, pitch());
-                if (stateTicks > 40 && stateTicks % 40 == 0) { // shuffles about, nose to the ground
-                    Vec3 to = LandRandomPos.getPos(this, 4, 2);
-                    if (to != null) getNavigation().moveTo(to.x, to.y, to.z, WALK);
-                }
-                if (stateTicks > 160) enter(State.WANDER);
-            }
+            case SNIFF -> search();
         }
         if (state() == State.SEEK || state() == State.CHARGE || state() == State.SNIFF) maybeAttack();
+        if (state() != State.CHARGE && leapTicks > 0) flying();
         if (state() != State.SEEK && state() != State.CHARGE) {
             stopClimbing();
             standUp();
@@ -229,18 +253,26 @@ public class Dweller extends Monster implements GeoEntity {
         return from + net.minecraft.util.Mth.clamp(d, -max, max);
     }
 
-    /** Whoever it runs into after hearing something, it goes for; it does not need to see them. */
+    /** The blow lands at once, without any wind-up to step away from. It does not need to see them. */
     private void maybeAttack() {
-        if (cooldown > 0 || entityData.get(ATTACKING) > 0) return;
-        ServerPlayer near = within(2.4);
-        if (near == null) return;
+        if (cooldown > 0) return;
+        ServerPlayer near = within(2.8);
+        if (near == null || !hasLineOfSight(near)) return;
         boolean loud = Noise.level(near) > 1;
-        boolean bumped = distanceTo(near) < 1.25;
-        if (!loud && !bumped && !(state() == State.CHARGE && distanceTo(near) < 1.9)) return;
-        face(near.position());
-        entityData.set(ATTACKING, 16);
-        cooldown = 30;
-        playSound(BlindDweller.ATTACK.get(), 2.0F, pitch());
+        boolean bumped = distanceTo(near) < 1.15;
+        if (!loud && !bumped && !(state() == State.CHARGE && distanceTo(near) < 2.3)) return;
+        strike(near);
+    }
+
+    private void strike(ServerPlayer p) {
+        float yaw = (float) Math.toDegrees(Math.atan2(p.getZ() - getZ(), p.getX() - getX())) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setYHeadRot(yaw);
+        doHurtTarget(p);
+        entityData.set(ATTACKING, 14);
+        cooldown = 24;
+        struck = true;
     }
 
     private ServerPlayer within(double range) {
@@ -252,9 +284,108 @@ public class Dweller extends Monster implements GeoEntity {
         return found;
     }
 
-    private void strike() {
-        ServerPlayer p = within(2.8);
-        if (p != null) doHurtTarget(p);
+    /** From a few blocks off it throws itself at a sound it has just heard. */
+    private boolean pounce() {
+        if (heard == null || pounceWait > 0 || !onGround() || heardAgo > 8 || getPose() == Pose.SWIMMING) return false;
+        double dx = heard.x - getX(), dy = heard.y - getY(), dz = heard.z - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
+        if (flat < 3.5 || flat > 8 || Math.abs(dy) > 1.6) return false;
+        if (level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), heard.add(0, 1, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
+                .getType() != net.minecraft.world.phys.HitResult.Type.MISS) return false;
+        getNavigation().stop();
+        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        double push = Math.min(1.1, flat / 7.0);
+        setDeltaMovement(dx / flat * push, 0.45, dz / flat * push);
+        leapTicks = 14;
+        pounceWait = 90;
+        struck = false;
+        entityData.set(LEAPING, true);
+        playSound(BlindDweller.GROWL.get(), 2.0F, 1.15F);
+        return true;
+    }
+
+    private void flying() {
+        getNavigation().stop();
+        ServerPlayer near = within(2.2);
+        if (!struck && near != null) strike(near);
+        if (--leapTicks <= 0 || leapTicks < 8 && onGround()) {
+            leapTicks = 0;
+            entityData.set(LEAPING, false);
+        }
+    }
+
+    // ---- searching ----
+
+    /** A few places worth a look: further the way the sound was going, then to either side. */
+    private void planSearch() {
+        spots.clear();
+        spotTicks = 0;
+        listenTicks = 30;
+        entityData.set(ALERT, true);
+        Vec3 from = heard != null ? heard : position();
+        Vec3 way = trail.lengthSqr() > 0.01 ? trail : Vec3.directionFromRotation(0, getYRot());
+        Vec3 side = new Vec3(-way.z, 0, way.x);
+        spots.add(from.add(way.scale(5)));
+        spots.add(from.add(side.scale(random.nextBoolean() ? 4 : -4)));
+        spots.add(from.add(way.scale(-3)).add(side.scale(random.nextInt(7) - 3)));
+    }
+
+    private void search() {
+        if (inspect()) return;
+        if (listenTicks > 0) { // stock still, ears turning
+            getNavigation().stop();
+            entityData.set(ALERT, true);
+            if (listenTicks == 20) playSound(BlindDweller.CLICK.get(), 1.8F, pitch());
+            listenTicks--;
+            return;
+        }
+        entityData.set(ALERT, false);
+        Vec3 spot = spots.peek();
+        if (spot == null) {
+            enter(State.WANDER);
+            return;
+        }
+        if (spotTicks == 0) {
+            getNavigation().moveTo(spot.x, spot.y, spot.z, WALK);
+            playSound(BlindDweller.SNIFF.get(), 0.9F, pitch());
+        }
+        if (++spotTicks > 8 && getNavigation().isDone() || spotTicks > 70) {
+            spots.poll();
+            spotTicks = 0;
+            listenTicks = 25 + random.nextInt(20);
+        }
+    }
+
+    /** Someone holding their breath close by: it comes right up and smells them. A sound now is the end. */
+    private boolean inspect() {
+        if (inspected == null) {
+            if (inspectWait > 0) return false;
+            for (ServerPlayer p : ((ServerLevel) level()).players()) {
+                if (!p.isSpectator() && p.isAlive() && distanceTo(p) < 5 && Noise.level(p) <= 1 && hasLineOfSight(p)) {
+                    inspected = p;
+                    inspectTicks = 0;
+                }
+            }
+            if (inspected == null) return false;
+        }
+        inspectTicks++;
+        if (!inspected.isAlive() || inspected.level() != level() || distanceTo(inspected) > 7 || inspectTicks > 110) {
+            inspected = null;
+            inspectWait = 500;
+            return false;
+        }
+        entityData.set(ALERT, false);
+        if (distanceTo(inspected) > 1.8) {
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(inspected.getX(), inspected.getY(), inspected.getZ(), CREEP);
+        } else {
+            face(inspected.position());
+            if (inspectTicks % 45 == 20) playSound(BlindDweller.SNIFF.get(), 1.0F, pitch());
+            if (inspectTicks % 45 == 40) playSound(BlindDweller.BREATH.get(), 0.9F, pitch());
+        }
+        return true;
     }
 
     // ---- getting there: walk, climb, squeeze through, break ----
@@ -510,33 +641,49 @@ public class Dweller extends Monster implements GeoEntity {
 
     private static final RawAnimation IDLE = loop("idle"), WALKING = loop("walk"), CREEPING = loop("creep"), RUNNING = loop("run"),
             LISTENING = loop("listen"), SNIFFING = loop("sniff"), CLIMB = loop("climb"), CRAWL = loop("crawl"),
-            BITE = RawAnimation.begin().thenPlay("attack");
+            BITE = RawAnimation.begin().thenPlay("attack"),
+            POUNCE = RawAnimation.begin().thenPlayAndHold("leap");
 
     private static RawAnimation loop(String name) {
         return RawAnimation.begin().thenLoop(name);
     }
 
-    private boolean biting;
+    private boolean rewind;
 
     private PlayState animate(AnimationState<Dweller> a) {
-        if (entityData.get(ATTACKING) > 0) {
-            biting = true;
-            return a.setAndContinue(BITE);
+        boolean bite = entityData.get(ATTACKING) > 0, leap = entityData.get(LEAPING);
+        if (bite || leap) {
+            rewind = true;
+            a.getController().setAnimationSpeed(1);
+            return a.setAndContinue(bite ? BITE : POUNCE);
         }
-        if (biting) {
+        if (rewind) {
             a.getController().forceAnimationReset();
-            biting = false;
+            rewind = false;
         }
         State s = state();
-        if (entityData.get(CLIMBING)) return a.setAndContinue(CLIMB);
-        if (getPose() == Pose.SWIMMING) return a.setAndContinue(CRAWL);
-        if (a.isMoving()) return a.setAndContinue(s == State.CHARGE ? RUNNING : s == State.SEEK ? CREEPING : WALKING);
-        return a.setAndContinue(s == State.LISTEN ? LISTENING : s == State.SNIFF ? SNIFFING : IDLE);
+        RawAnimation next;
+        double speed = 1;
+        if (entityData.get(CLIMBING)) next = CLIMB;
+        else if (getPose() == Pose.SWIMMING) next = CRAWL;
+        else if (a.isMoving()) {
+            // paced so the paws keep up with the ground
+            if (s == State.CHARGE) next = RUNNING;
+            else if (s == State.SEEK) {
+                next = CREEPING;
+                speed = 1.9;
+            } else {
+                next = WALKING;
+                speed = 1.35;
+            }
+        } else next = entityData.get(ALERT) || s == State.LISTEN ? LISTENING : s == State.SNIFF ? SNIFFING : IDLE;
+        a.getController().setAnimationSpeed(speed);
+        return a.setAndContinue(next);
     }
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", 5, this::animate));
+        controllers.add(new AnimationController<>(this, "body", 3, this::animate));
     }
 
     @Override

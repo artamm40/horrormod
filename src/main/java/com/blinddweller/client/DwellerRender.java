@@ -11,13 +11,16 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class DwellerRender extends GeoEntityRenderer<Dweller> {
 
     private DwellerRender(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(new ResourceLocation(BlindDweller.ID, "dweller")));
-        shadowRadius = 0.8F;
+        shadowRadius = 0.65F;
+        withScale(0.82F);
+        addRenderLayer(new AutoGlowingGeoLayer<>(this));
     }
 
     /** The ears are torn thin skin: seen from both sides, holes and all. */
