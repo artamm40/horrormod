@@ -44,6 +44,7 @@ public final class Listeners {
         s.last = now;
         double dx = now.x - last.x, dy = now.y - last.y, dz = now.z - last.z;
         double speed = Math.sqrt(dx * dx + dz * dz);
+        s.drift = speed > 4 ? Vec3.ZERO : new Vec3(dx, 0, dz);
         boolean ground = player.onGround(), water = player.isInWater();
         if (speed > 4 || Math.abs(dy) > 8) { // teleported
             s.onGround = ground;
