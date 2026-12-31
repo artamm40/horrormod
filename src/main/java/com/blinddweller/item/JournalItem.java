@@ -6,8 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
+import com.blinddweller.net.Net;
+import net.minecraft.server.level.ServerPlayer;
 
 /** What somebody managed to write down about it. Right click reads it. */
 public final class JournalItem extends Item {
@@ -17,9 +17,7 @@ public final class JournalItem extends Item {
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        if (level.isClientSide) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> com.blinddweller.client.JournalScreen.open());
-        }
+        if (player instanceof ServerPlayer reader) Net.journal(reader, PageItem.found(reader), false);
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 }

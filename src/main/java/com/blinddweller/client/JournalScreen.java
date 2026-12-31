@@ -1,6 +1,7 @@
 package com.blinddweller.client;
 
 import com.blinddweller.BlindDweller;
+import com.blinddweller.item.PageItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -27,10 +28,13 @@ public final class JournalScreen extends Screen {
 
     private final List<Craft> crafts;
     private int page;
+    /** Torn pages this reader has glued in. */
+    private final int torn;
     private PageButton forward, back;
 
-    private JournalScreen() {
+    private JournalScreen(int torn) {
         super(Component.translatable("item.blinddweller.journal"));
+        this.torn = torn;
         ItemStack none = ItemStack.EMPTY, iron = new ItemStack(Items.IRON_INGOT), copper = new ItemStack(Items.COPPER_INGOT);
         crafts = List.of(
                 new Craft("locator", new ItemStack[]{none, iron, none, copper, new ItemStack(Items.REDSTONE), copper, none, iron, none},
@@ -41,12 +45,14 @@ public final class JournalScreen extends Screen {
                         none, none, none}, new ItemStack(BlindDweller.JOURNAL.get())));
     }
 
-    public static void open() {
-        Minecraft.getInstance().setScreen(new JournalScreen());
+    public static void open(int torn, boolean newest) {
+        JournalScreen book = new JournalScreen(torn);
+        if (newest) book.page = NOTES + torn - 1;
+        Minecraft.getInstance().setScreen(book);
     }
 
     private int pages() {
-        return NOTES + crafts.size();
+        return NOTES + torn + (torn < PageItem.ALL ? 1 : 0) + crafts.size();
     }
 
     @Override
@@ -91,14 +97,21 @@ public final class JournalScreen extends Screen {
         String number = (page + 1) + " / " + pages();
         g.drawString(font, number, left + 148 - font.width(number), 18, 0x3A2A18, false);
         ItemStack hovered = null;
-        if (page < NOTES) text(g, "blinddweller.book." + page, left + 36, 32);
-        else hovered = craft(g, crafts.get(page - NOTES), left, mouseX, mouseY);
+        if (page < NOTES) text(g, Component.translatable("blinddweller.book." + page), left + 36, 32);
+        else if (page < NOTES + torn) {
+            int number_ = page - NOTES + 1;
+            Component title = Component.translatable("blinddweller.page.title", number_).withStyle(ChatFormatting.BOLD);
+            g.drawString(font, title, left + 93 - font.width(title) / 2, 31, 0x4A1810, false);
+            text(g, Component.translatable("blinddweller.page." + number_), left + 36, 45);
+        } else if (torn < PageItem.ALL && page == NOTES + torn) {
+            text(g, Component.translatable("blinddweller.page.missing", PageItem.ALL - torn), left + 36, 45);
+        } else hovered = craft(g, crafts.get(page - (pages() - crafts.size())), left, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partial);
         if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
     }
 
-    private void text(GuiGraphics g, String key, int x, int y) {
-        for (var line : font.split(Component.translatable(key), 116)) {
+    private void text(GuiGraphics g, Component words, int x, int y) {
+        for (var line : font.split(words, 116)) {
             g.drawString(font, line, x, y, 0x000000, false);
             y += 9;
         }
@@ -124,7 +137,7 @@ public final class JournalScreen extends Screen {
             if (mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18) hovered = item;
         }
         g.drawString(font, "→", x + 68, y + 23, 0x3A2A18, false);
-        text(g, "blinddweller.book.craft." + c.key, left + 36, 103);
+        text(g, Component.translatable("blinddweller.book.craft." + c.key), left + 36, 103);
         return hovered;
     }
 }

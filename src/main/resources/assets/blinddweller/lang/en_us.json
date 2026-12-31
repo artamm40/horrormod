@@ -44,5 +44,17 @@
   "blinddweller.book.3": "Some nights it stands far off on two legs, watching.\n\nDo not go closer. It will leave.\n\nThose who were loud left things in the caves.",
   "blinddweller.book.craft.locator": "The echolocator. Shows how near it is. Point it at the thing for more.",
   "blinddweller.book.craft.pebble": "From cobblestone or deepslate. Right click to throw: it clatters where it lands.",
-  "blinddweller.book.craft.journal": "This notebook. Lost it? Make another."
+  "blinddweller.book.craft.journal": "This notebook. Lost it? Make another.",
+  "item.blinddweller.page": "Torn Page",
+  "item.blinddweller.page.tip": "Use: glue it into the notes",
+  "blinddweller.page.glued": "Page glued in (%s of %s)",
+  "blinddweller.page.all": "All the pages are already in",
+  "blinddweller.page.title": "Page %s of 6",
+  "blinddweller.page.missing": "Pages are torn out here. Missing: %s.\n\nThey are in chests, down there.",
+  "blinddweller.page.1": "Third day on the new seam. At night something knocked inside the stone. Three times. Prokhor says water. Water does not wait for an answer.",
+  "blinddweller.page.2": "I saw it. Blind. Ears up like wings. It passed two steps away while I held my breath. It did not care about the lamp.",
+  "blinddweller.page.3": "Prokhor shouted to me down the drift. It turned its head not to him but to the wall between us. And began to dig.",
+  "blinddweller.page.4": "We lined a room with wool. It is quiet here. I throw a stone and it goes to the clatter. Each time it listens longer.",
+  "blinddweller.page.5": "Went up for food. It stood by the trees on two legs. Far off. So it does not need the dark. It needs quiet, to hear us.",
+  "blinddweller.page.6": "The food is gone. I am going to the lair, there must be another way out. If you read this, do not call me. If you hear my voice below, it is not me."
 }

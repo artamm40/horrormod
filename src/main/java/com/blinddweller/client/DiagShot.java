@@ -97,12 +97,22 @@ public class DiagShot {
 
         add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 0 12"); });
         add(40, () -> cmd("fill -10 149 -10 10 149 20 minecraft:smooth_stone"));
-        add(20, () -> { cmd("time set noon"); cmd("kill @e[type=item]"); cmd("tp @s 0.5 150 0.5 0 12"); });
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:journal"));
-        add(60, () -> {});
-        add(5, () -> shot("60hand"));
-        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
-        add(30, () -> shot("61third"));
+        add(20, () -> { cmd("time set noon"); cmd("tp @s 0.5 150 0.5 0 12"); cmd("item replace entity @s weapon.mainhand with blinddweller:page 9"); });
+        add(10, () -> cmd("gamemode survival"));
+        for (int n = 1; n <= 7; n++) {
+            int i = n;
+            add(10, () -> server(p -> p.gameMode.useItem(p, p.level(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND)));
+            add(10, () -> server(p -> System.out.println("DIAG page use " + i + " found " + com.blinddweller.item.PageItem.found(p) + " left " + p.getMainHandItem().getCount())));
+            if (n == 1 || n == 6) add(10, () -> shot("70page" + i));
+            add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
+        }
+        add(5, () -> Minecraft.getInstance().execute(() -> JournalScreen.open(2, false)));
+        add(10, () -> { if (Minecraft.getInstance().screen instanceof JournalScreen j) j.turn(6); });
+        add(10, () -> shot("71missing"));
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
+        add(5, () -> cmd("kill @s"));
+        add(40, () -> { Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.respawn()); });
+        add(40, () -> server(p -> System.out.println("DIAG pages after death " + com.blinddweller.item.PageItem.found(p))));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
