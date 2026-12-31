@@ -95,37 +95,14 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 5"); });
-        add(40, () -> cmd("fill -12 140 -8 30 149 8 minecraft:air"));
-        add(10, () -> cmd("fill -12 140 -8 30 140 8 minecraft:stone"));
-        add(10, () -> cmd("fill -12 149 -8 3 149 8 minecraft:smooth_stone"));
-        add(10, () -> { cmd("fill 12 149 -8 30 149 8 minecraft:smooth_stone"); cmd("time set noon"); cmd("item replace entity @s weapon.mainhand with blinddweller:journal"); });
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 0 12"); });
+        add(40, () -> cmd("fill -10 149 -10 10 149 20 minecraft:smooth_stone"));
+        add(20, () -> { cmd("time set noon"); cmd("kill @e[type=item]"); cmd("tp @s 0.5 150 0.5 0 12"); });
+        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:journal"));
         add(60, () -> {});
-        add(10, () -> Minecraft.getInstance().execute(() -> JournalScreen.open()));
-        add(20, () -> {});
-        add(2, () -> shot("50book"));
-        add(10, () -> { if (Minecraft.getInstance().screen instanceof JournalScreen j) j.turn(4); });
-        add(2, () -> shot("51craft"));
-        add(5, () -> Minecraft.getInstance().setScreen(null));
-        // across a nine wide drop
-        for (int n = 1; n <= 4; n++) {
-            int i = n;
-            add(10, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 150 0.5 -90 5"); cmd("effect give @s minecraft:resistance 600 4 true"); });
-            add(20, () -> { cmd("summon blinddweller:dweller 15.5 150 0.5"); cmd("gamemode survival"); });
-            add(10, () -> {});
-            for (int k = 0; k < 8; k++) add(20, () -> noise(8));
-            add(10, () -> server(p -> { var d = find(p); System.out.println("DIAG gap " + i + (d == null ? " it left" : " dist " + d.distanceTo(p) + " y " + d.getY())); }));
-        }
-        // in the water
-        add(10, () -> { cmd("dweller remove"); cmd("fill -12 149 -8 30 149 8 minecraft:smooth_stone"); cmd("fill -3 147 -3 3 149 3 minecraft:water"); });
-        for (int n = 1; n <= 4; n++) {
-            int i = n;
-            add(10, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 148 0.5 -90 5"); });
-            add(20, () -> { cmd("summon blinddweller:dweller 10.5 150 0.5"); cmd("gamemode survival"); });
-            add(10, () -> {});
-            for (int k = 0; k < 6; k++) add(20, () -> noise(8));
-            add(10, () -> server(p -> { var d = find(p); System.out.println("DIAG water " + i + (d == null ? " it left" : " dist " + d.distanceTo(p)) + " hp " + p.getHealth()); }));
-        }
+        add(5, () -> shot("60hand"));
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
+        add(30, () -> shot("61third"));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
