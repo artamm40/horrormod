@@ -73,6 +73,8 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean struck;
     /** Came by itself in the mines: it leaves again when there is nothing left to hear. */
     private boolean visitor;
+    /** Since the last real sound; brushing against someone who holds still does not count. */
+    private int quiet;
     private BlockPos tunnelTo;
     private boolean tunnelling;
     private int tunnelTicks;
@@ -156,6 +158,7 @@ public class Dweller extends Monster implements GeoEntity {
         Vec3 lead = drift.scale(8);
         if (lead.length() > 2.5) lead = lead.normalize().scale(2.5);
         heard = at;
+        if (loudness >= 2) quiet = 0;
         if (drift.lengthSqr() > 0.001) trail = drift.normalize();
         if (state() == State.CHARGE && level().clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.5, 0), at.add(lead).add(0, 0.5, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
@@ -192,6 +195,7 @@ public class Dweller extends Monster implements GeoEntity {
         super.aiStep();
         if (level().isClientSide || isNoAi() || !isAlive()) return;
         heardAgo++;
+        quiet++;
         stateTicks++;
         if (cooldown > 0) cooldown--;
         if (riled > 0) riled--;
@@ -238,13 +242,13 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** Over a minute of silence, or nobody left anywhere near: back into the rock. */
     private void mayLeave() {
-        if (tickCount % 20 != 0 || state() != State.WANDER) return;
+        if (tickCount % 20 != 0 || state() == State.SEEK || state() == State.CHARGE || leapTicks > 0) return;
         ServerLevel level = (ServerLevel) level();
         double nearest = Double.MAX_VALUE;
         for (ServerPlayer p : level.players()) {
             if (!p.isSpectator() && p.isAlive()) nearest = Math.min(nearest, distanceTo(p));
         }
-        if (nearest < 48 && (heardAgo < 1500 || stateTicks < 100)) return;
+        if (nearest < 48 && quiet < 1500) return;
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 Blocks.STONE.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.5, 0.6, 0.5, 0.1);
         playSound(net.minecraft.sounds.SoundEvents.STONE_BREAK, 2.0F, 0.6F);
