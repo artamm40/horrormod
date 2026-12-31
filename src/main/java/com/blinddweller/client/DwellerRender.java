@@ -57,7 +57,7 @@ public final class DwellerRender extends GeoEntityRenderer<Dweller> {
         if (!dweller.isStanding() || away < 9) return;
         double turn = Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, dweller.yBodyRotO, dweller.yBodyRot));
         double fx = -Math.sin(turn), fz = Math.cos(turn);
-        float size = (float) Math.min(0.13, away * 0.0045);
+        float size = (float) Math.min(0.17, away * 0.006);
         double apart = Math.max(0.097, size * 1.25);
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
