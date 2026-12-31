@@ -105,7 +105,7 @@ public class DiagShot {
         add(60, () -> event("lurk"));
         add(30, () -> { shot("22lurk"); server(p -> { var d = find(p); System.out.println("DIAG lurk " + (d == null ? "none" : "dist " + d.distanceTo(p) + " watcher " + d.isWatcher())); }); });
         add(5, () -> cmd("dweller remove"));
-        add(10, () -> event("reply"));
+        add(70, () -> event("reply"));
         add(60, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity it && it.getItem().is(BlindDweller.PEBBLE.get()))
             System.out.printf("DIAG reply pebble lies %.1f away%n", it.distanceTo(p)); }));
         add(5, () -> event("follow"));
@@ -113,21 +113,21 @@ public class DiagShot {
         add(10, () -> cmd("tp @s 2.5 -30 0.5 -90 3"));
         add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 3"));
         add(340, () -> {});
-        add(5, () -> event("blackout"));
+        add(150, () -> event("blackout"));
         add(150, () -> server(p -> { int n = 0; for (int x : new int[]{-8, -4, 4, 8, 12}) if (p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -30, 1)).is(net.minecraft.world.level.block.Blocks.TORCH)) n++;
             System.out.println("DIAG blackout torches left " + n); }));
-        add(5, () -> event("rockfall"));
+        add(60, () -> event("rockfall"));
         add(60, () -> server(p -> { int n = 0; for (var at : net.minecraft.core.BlockPos.betweenClosed(-10, -30, -1, 26, -27, 1)) if (p.serverLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.GRAVEL)) n++;
             System.out.println("DIAG rockfall gravel on the floor " + n + " hp " + p.getHealth()); }));
         add(5, () -> cmd("tp @s 0.5 -30 0.5 90 10"));
         add(20, () -> shot("23rock"));
         // knock: stay quiet
-        add(5, () -> event("knock"));
-        add(260, () -> server(p -> System.out.println("DIAG knock quiet: " + (find(p) == null ? "nobody came" : "came"))));
+        add(280, () -> event("knock"));
+        add(5, () -> server(p -> System.out.println("DIAG knock quiet: " + (find(p) == null ? "nobody came" : "came"))));
         // knock: answer it
-        add(5, () -> event("knock"));
+        add(80, () -> event("knock"));
         add(80, () -> noise(8));
-        add(80, () -> server(p -> System.out.println("DIAG knock answered: " + (find(p) == null ? "nobody" : "came, dist " + find(p).distanceTo(p)) + " hp " + p.getHealth())));
+        add(5, () -> server(p -> System.out.println("DIAG knock answered: " + (find(p) == null ? "nobody" : "came, dist " + find(p).distanceTo(p)) + " hp " + p.getHealth())));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
