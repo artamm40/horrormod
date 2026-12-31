@@ -92,16 +92,21 @@ public final class LanternLight {
         for (UUID id : new HashSet<>(LIT.keySet())) drop(event.getServer(), id);
     }
 
-    /** One lantern for everyone, the first time they come into the world. */
+    /** A lantern and a locator for everyone, the first time they come into the world. */
     @SubscribeEvent
     public static void joined(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        player.awardRecipesByKey(new ResourceLocation[]{new ResourceLocation(BlindDweller.ID, "lantern")});
+        player.awardRecipesByKey(new ResourceLocation[]{new ResourceLocation(BlindDweller.ID, "lantern"),
+                new ResourceLocation(BlindDweller.ID, "locator")});
+        give(player, "blinddweller.lantern", new ItemStack(BlindDweller.LANTERN.get()));
+        give(player, "blinddweller.locator", new ItemStack(BlindDweller.LOCATOR.get()));
+    }
+
+    private static void give(ServerPlayer player, String mark, ItemStack stack) {
         CompoundTag kept = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
-        if (kept.getBoolean("blinddweller.lantern")) return;
-        kept.putBoolean("blinddweller.lantern", true);
+        if (kept.getBoolean(mark)) return;
+        kept.putBoolean(mark, true);
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
-        ItemStack lantern = new ItemStack(BlindDweller.LANTERN.get());
-        if (!player.getInventory().add(lantern)) player.drop(lantern, false);
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
     }
 }

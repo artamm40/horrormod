@@ -80,6 +80,8 @@ public class Dweller extends Monster implements GeoEntity {
     private BlockPos tunnelTo;
     private boolean tunnelling;
     private int tunnelTicks;
+    /** While above zero it is coming straight at a sound through the rock, very fast. */
+    private int rush;
     private ServerPlayer inspected;
 
     public Dweller(EntityType<? extends Monster> type, Level level) {
@@ -125,6 +127,8 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.set(ALERT, false);
         inspected = null;
         if (next == State.CHARGE) riled = 600;
+        // now and then, in the deep, it does not bother with the way round at all
+        if (next == State.CHARGE && heard != null && random.nextFloat() < 0.3F && canRush(heard)) rush();
         if (next == State.SNIFF) planSearch();
         if (next == State.LISTEN) playSound(BlindDweller.LISTEN.get(), 1.6F, pitch());
         if (next == State.CHARGE) playSound(BlindDweller.SCREECH.get(), 3.0F, pitch());
@@ -208,6 +212,7 @@ public class Dweller extends Monster implements GeoEntity {
         heardAgo++;
         quiet++;
         if (lured > 0) lured--;
+        if (rush > 0) rush--;
         stateTicks++;
         if (cooldown > 0) cooldown--;
         if (riled > 0) riled--;
@@ -572,6 +577,29 @@ public class Dweller extends Monster implements GeoEntity {
 
     // ---- tunnelling: in the deep it does not go round, it goes through ----
 
+    private boolean canRush(Vec3 to) {
+        double away = position().distanceTo(to);
+        return away > 6 && away < 24 && ForgeEventFactory.getMobGriefingEvent(level(), this)
+                && Mine.under((ServerLevel) level(), blockPosition())
+                && level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), to.add(0, 1, 0),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
+                .getType() != net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    /** Head first into the rock: a hole one block wide, straight at the sound. */
+    public void rush() {
+        stopDigging();
+        stopClimbing();
+        tunnelling = true;
+        tunnelTo = null;
+        rush = 200;
+        playSound(BlindDweller.GROWL.get(), 2.5F, 1.1F);
+    }
+
+    public boolean isDigging() {
+        return tunnelling || digging != null;
+    }
+
     private boolean startTunnel(Vec3 to) {
         if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level(), this)
                 || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 32) return false;
@@ -586,6 +614,7 @@ public class Dweller extends Monster implements GeoEntity {
     private void endTunnel() {
         tunnelling = false;
         tunnelTo = null;
+        rush = 0;
     }
 
     /** Safe to claw through: not too hard, nothing inside, and no water or lava behind it. */
@@ -610,7 +639,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     private boolean tunnel(Vec3 target, double speed) {
         BlockPos goal = BlockPos.containing(target), at = BlockPos.containing(getX(), getY() + 0.2, getZ());
-        if (++tunnelTicks % 30 == 0) {
+        if (++tunnelTicks % 30 == 0 && rush == 0) {
             Path walk = getNavigation().createPath(goal, 1);
             if (walk != null && walk.canReach()) {
                 endTunnel();
@@ -700,10 +729,12 @@ public class Dweller extends Monster implements GeoEntity {
             return;
         }
         BlockState s = level().getBlockState(digging);
-        int need = Math.max(8, (int) (s.getDestroySpeed(level(), digging) * (tunnelling ? 10 : 18)));
+        int need = rush > 0 ? 3 : Math.max(8, (int) (s.getDestroySpeed(level(), digging) * (tunnelling ? 10 : 18)));
         getNavigation().stop();
         face(Vec3.atCenterOf(digging));
-        if (digTicks % 8 == 0) {
+        if (rush > 0) { // no pause to swing: claws going all the time
+            if (digTicks == 0) playSound(s.getSoundType().getHitSound(), 2.5F, 1.0F);
+        } else if (digTicks % 8 == 0) {
             playSound(s.getSoundType().getHitSound(), tunnelling ? 2.0F : 1.4F, 0.7F);
             entityData.set(ATTACKING, 8); // swings at it; too short to reach the strike frame
         }

@@ -43,7 +43,7 @@ import java.util.UUID;
 public final class Mine {
     public static final GameRules.Key<GameRules.BooleanValue> HUNTS =
             GameRules.register("dwellerHunts", GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
-    public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive"};
+    public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive", "burrow"};
 
     private static final float ARRIVES = 100;
     private static final int REST = 20 * 60 * 5;
@@ -74,7 +74,7 @@ public final class Mine {
         return WATCHED.computeIfAbsent(p.getUUID(), id -> new Watch());
     }
 
-    private static void later(int ticks, Runnable run) {
+    public static void later(int ticks, Runnable run) {
         LATER.add(new Later(new int[]{ticks}, run));
     }
 
@@ -112,11 +112,15 @@ public final class Mine {
                 continue;
             }
             w.under += 20;
-            if (there) continue; // it is here already; no more signs
+            if (there) { // here already: no more signs, but now and then it takes the short way
+                if (Noise.level(p) >= 3 && p.getRandom().nextFloat() < 0.02F) rushAt(p);
+                continue;
+            }
             // about four minutes for a quiet one, a minute and a half for someone mining away
             w.pressure += 0.4F + Noise.level(p) * 0.18F;
             if (w.pressure >= ARRIVES) {
-                if (play(p, "arrive")) w.pressure = 0;
+                boolean fast = p.getRandom().nextFloat() < 0.35F && play(p, "burrow");
+                if (fast || play(p, "arrive")) w.pressure = 0;
                 else w.pressure = ARRIVES - 10;
             } else if ((w.nextSign -= 20) <= 0 && w.under > 20 * 20) {
                 String sign = pick(p.getRandom(), w.pressure);
@@ -159,6 +163,7 @@ public final class Mine {
             case "breath" -> breath(p);
             case "scream" -> scream(p);
             case "arrive" -> arrive(p);
+            case "burrow" -> burrow(p);
             default -> false;
         };
     }
@@ -259,6 +264,52 @@ public final class Mine {
     private static boolean scream(ServerPlayer p) {
         sound(p.serverLevel(), around(p, 30), BlindDweller.SCREECH.get(), 3.0F, 0.8F);
         later(50, () -> grit(p));
+        return true;
+    }
+
+    // ---- the short way ----
+
+    /** Sends the one that is already here straight through the rock at this player. */
+    private static boolean rushAt(ServerPlayer p) {
+        for (var e : p.serverLevel().getAllEntities()) {
+            if (e instanceof Dweller d && d.isAlive() && !d.isDigging() && d.distanceTo(p) > 5 && d.distanceTo(p) < 28
+                    && under(p.serverLevel(), d.blockPosition())) {
+                d.hear(p.position(), 10);
+                d.rush();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Claws in the rock, very fast, and then it is out of a hole one block wide. */
+    private static boolean burrow(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!under(level, p.blockPosition()) || !ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        if (coming) return false;
+        if (exists(level.getServer())) return rushAt(p);
+        BlockPos at = search(p, 8, 14, a -> Math.abs(a.getY() - p.getBlockY()) <= 1 && rock(level, a)
+                && !level.getBlockState(a.below()).getCollisionShape(level, a.below()).isEmpty()
+                && !level.getBlockState(a.above()).getCollisionShape(level, a.above()).isEmpty());
+        if (at == null) return false;
+        coming = true;
+        for (int t = 1; t < 30; t += 4) {
+            later(t, () -> sound(level, Vec3.atCenterOf(at), SoundEvents.STONE_HIT, 2.5F, 1.0F));
+        }
+        later(30, () -> {
+            coming = false;
+            if (exists(level.getServer())) return;
+            level.destroyBlock(at, true);
+            Dweller d = BlindDweller.DWELLER.get().create(level);
+            d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+            d.setPose(net.minecraft.world.entity.Pose.SWIMMING);
+            d.visit();
+            level.addFreshEntity(d);
+            if (p.isAlive() && p.level() == level) {
+                d.hear(p.position(), 10);
+                d.rush();
+            }
+        });
         return true;
     }
 
