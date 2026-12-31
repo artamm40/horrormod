@@ -64,7 +64,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** The last thing it heard, and how long ago. */
     private Vec3 heard;
-    private int heardAgo = 10_000, stateTicks, cooldown, stuck, digTicks, climbTicks, crawlStep, crawlTicks;
+    private int fooled, heardAgo = 10_000, stateTicks, cooldown, stuck, digTicks, climbTicks, crawlStep, crawlTicks;
     private BlockPos digging;
     private List<BlockPos> crawlPath;
     private Vec3 lastPos = Vec3.ZERO;
@@ -160,6 +160,16 @@ public class Dweller extends Monster implements GeoEntity {
         }
     }
 
+    /** A thrown pebble: for a few seconds it is sure that is where someone is. */
+    public static void lureTo(ServerLevel level, Vec3 at) {
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Dweller d && d.position().distanceTo(at) <= reach(9)) {
+                d.hear(at, 9);
+                d.fooled = 80;
+            }
+        }
+    }
+
     public void hear(Vec3 at, int loudness) {
         if (leaving > 0 || stalker) return; // its mind is made up
         hear(at, loudness, Vec3.ZERO);
@@ -191,7 +201,7 @@ public class Dweller extends Monster implements GeoEntity {
         for (ServerPlayer p : ((ServerLevel) level()).players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int level = Noise.level(p);
-            if (level <= 0) continue;
+            if (level <= 0 || fooled > 0 && level < 7) continue; // only real din turns it from the pebble
             // standing still with its ears up, it catches fainter things
             double left = 1 - p.position().distanceTo(position()) / (reach(level) * (entityData.get(ALERT) ? 1.4 : 1));
             if (left >= 0 && (loudest == null || left > best)) {
@@ -218,6 +228,7 @@ public class Dweller extends Monster implements GeoEntity {
         }
         if (isNoAi()) return;
         heardAgo++;
+        if (fooled > 0) fooled--;
         quiet++;
         if (rush > 0) rush--;
         stateTicks++;

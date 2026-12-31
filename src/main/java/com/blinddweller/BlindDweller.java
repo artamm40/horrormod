@@ -29,6 +29,12 @@ public class BlindDweller {
 
     public static final RegistryObject<Item> LOCATOR = ITEMS.register("locator", com.blinddweller.item.LocatorItem::new);
 
+    public static final RegistryObject<Item> PEBBLE = ITEMS.register("pebble", com.blinddweller.item.PebbleItem::new);
+
+    public static final RegistryObject<EntityType<com.blinddweller.entity.Pebble>> PEBBLE_THROWN = ENTITIES.register("pebble",
+            () -> EntityType.Builder.<com.blinddweller.entity.Pebble>of(com.blinddweller.entity.Pebble::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10).build("pebble"));
+
     public static final RegistryObject<EntityType<Dweller>> DWELLER = ENTITIES.register("dweller",
             () -> EntityType.Builder.of(Dweller::new, MobCategory.MONSTER).sized(0.8F, 1.65F).clientTrackingRange(8).build("dweller"));
 
@@ -46,7 +52,9 @@ public class BlindDweller {
         SOUNDS.register(bus);
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(LOCATOR);
+            if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
+            e.accept(LOCATOR);
+            e.accept(PEBBLE);
         });
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DWELLER.get(), Dweller.attributes().build()));
         Net.register();

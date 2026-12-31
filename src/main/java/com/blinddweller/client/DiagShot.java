@@ -95,27 +95,27 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 151 0.5 -90 2"); });
-        add(40, () -> cmd("fill -8 149 -12 56 149 12 minecraft:grass_block"));
-        add(20, () -> cmd("fill 57 149 -12 60 149 12 minecraft:grass_block"));
-        add(10, () -> cmd("tp @s 0.5 150 0.5 -90 2"));
-        add(10, () -> { cmd("time set midnight"); cmd("item replace entity @s weapon.mainhand with blinddweller:locator"); });
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 2"); });
+        add(40, () -> cmd("fill -16 149 -16 24 149 16 minecraft:grass_block"));
+        add(20, () -> cmd("tp @s 0.5 150 0.5 0 -5"));
+        add(10, () -> { cmd("time set noon"); cmd("item replace entity @s weapon.mainhand with blinddweller:pebble 16"); });
+        add(10, () -> server(p -> { for (String r : new String[]{"locator", "pebble", "pebble_deepslate"}) {
+            var rec = p.server.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("blinddweller", r));
+            System.out.println("DIAG recipe " + r + " " + rec.map(x -> x.getResultItem(p.server.registryAccess()).toString()).orElse("MISSING")); } }));
         add(10, () -> cmd("gamemode survival"));
-        // by itself: the timer run out
-        add(60, () -> server(p -> com.blinddweller.mine.Mine.dueStare(p)));
-        add(60, () -> server(p -> { var d = find(p); System.out.println("DIAG stare natural: " + (d == null ? "none" : "dist " + d.distanceTo(p))); }));
-        add(5, () -> server(p -> { var d = find(p); if (d != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.position().add(0, 1, 0)); }));
-        add(15, () -> shot("19far"));
-        add(160, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG stare after being looked at: " + (find(p) == null ? "gone" : "still"))));
-        // by command: walk up to it
-        add(5, () -> event("stare"));
-        add(40, () -> server(p -> { var d = find(p); System.out.println("DIAG stare cmd: " + (d == null ? "none" : "dist " + d.distanceTo(p)));
-            if (d != null) { var to = p.position().subtract(d.position()).normalize().scale(10); p.teleportTo(d.getX() + to.x, d.getY(), d.getZ() + to.z);
-                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.position().add(0, 1, 0)); } }));
-        add(6, () -> shot("20close"));
-        add(140, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG stare after approach: " + (find(p) == null ? "gone" : "still") + " hp " + p.getHealth())));
+        // it stands to the east, the pebble is thrown south
+        add(5, () -> cmd("summon blinddweller:dweller 12.5 150 0.5"));
+        add(20, () -> server(p -> { p.getMainHandItem().use(p.level(), p, net.minecraft.world.InteractionHand.MAIN_HAND).getObject();
+            System.out.println("DIAG thrown, noise " + Noise.level(p)); }));
+        add(3, () -> shot("21pebble"));
+        for (int i = 1; i <= 8; i++) {
+            int n = i;
+            add(10, () -> { noise(3); server(p -> { var d = find(p); System.out.printf("DIAG lure %d %s dweller=%.1f,%.1f hp=%.0f noise=%d%n",
+                    n, d.state(), d.getX(), d.getZ(), p.getHealth(), Noise.level(p)); }); });
+        }
+        add(5, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity it)
+            System.out.printf("DIAG lying %s at %.1f,%.1f%n", it.getItem(), it.getX(), it.getZ());
+            System.out.println("DIAG in hand " + p.getMainHandItem()); }));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

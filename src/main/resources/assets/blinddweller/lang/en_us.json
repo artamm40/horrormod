@@ -13,5 +13,8 @@
   "item.blinddweller.locator.tip1": "Held, it shows how near the dweller is",
   "item.blinddweller.locator.tip2": "Point it at the thing for a stronger reading. Jumping lamps: it digs",
   "item.blinddweller.locator.tip3": "Use: switch on or off",
-  "subtitles.blinddweller.bones": "Bones cracking"
+  "subtitles.blinddweller.bones": "Bones cracking",
+  "item.blinddweller.pebble": "Pebble",
+  "item.blinddweller.pebble.tip": "Throw it: the dweller goes after the clatter",
+  "entity.blinddweller.pebble": "Pebble"
 }

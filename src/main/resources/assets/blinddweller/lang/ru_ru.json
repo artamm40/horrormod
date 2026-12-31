@@ -13,5 +13,8 @@
   "item.blinddweller.locator.tip1": "В руке показывает, насколько он близко",
   "item.blinddweller.locator.tip2": "Направь на него, и сигнал станет сильнее. Лампочки скачут: копает",
   "item.blinddweller.locator.tip3": "ПКМ: включить или выключить",
-  "subtitles.blinddweller.bones": "Хруст костей"
+  "subtitles.blinddweller.bones": "Хруст костей",
+  "item.blinddweller.pebble": "Камушек",
+  "item.blinddweller.pebble.tip": "Брось, и он пойдёт на стук",
+  "entity.blinddweller.pebble": "Камушек"
 }

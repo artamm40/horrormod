@@ -149,10 +149,6 @@ public final class Mine {
 
     // ---- at night, under the open sky ----
 
-    public static void dueStare(ServerPlayer p) {
-        watch(p).nextStare = 0;
-    }
-
     private static void night(ServerPlayer p, Watch w) {
         ServerLevel level = p.serverLevel();
         if (!level.dimensionType().hasSkyLight() || !level.isNight() || !level.canSeeSky(p.blockPosition())) return;
