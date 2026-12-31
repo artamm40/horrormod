@@ -2,7 +2,7 @@ package com.blinddweller.noise;
 
 /** Turns a slice of microphone sound into a noise level. */
 public final class Loudness {
-    private static final double SILENT = -50, SCREAM = -8; // decibels below full volume
+    private static final double SILENT = -48, SCREAM = -18; // decibels below full volume
 
     public static int of(short[] samples) {
         if (samples == null || samples.length == 0) return 0;
