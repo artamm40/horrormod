@@ -97,7 +97,7 @@ public class DiagShot {
 
         add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 2"); });
         add(40, () -> cmd("fill -16 149 -16 24 149 16 minecraft:grass_block"));
-        add(20, () -> cmd("tp @s 0.5 150 0.5 0 -5"));
+        add(20, () -> cmd("tp @s 0.5 150 0.5 0 6"));
         add(10, () -> { cmd("time set noon"); cmd("item replace entity @s weapon.mainhand with blinddweller:pebble 16"); });
         add(10, () -> server(p -> { for (String r : new String[]{"locator", "pebble", "pebble_deepslate"}) {
             var rec = p.server.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("blinddweller", r));
