@@ -290,7 +290,7 @@ public class Dweller extends Monster implements GeoEntity {
         turnTo(who);
     }
 
-    private void turnTo(Player who) {
+    private void turnTo(ServerPlayer who) {
         float yaw = (float) Math.toDegrees(Math.atan2(who.getZ() - getZ(), who.getX() - getX())) - 90;
         setYRot(yaw);
         yBodyRot = yaw;
