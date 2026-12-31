@@ -309,6 +309,7 @@ public class Dweller extends Monster implements GeoEntity {
         if (near == null || !hasLineOfSight(near)) return;
         boolean loud = Noise.level(near) > 1;
         boolean bumped = distanceTo(near) < 1.15;
+        if (lured > 0 && !loud) return; // all ears for the bell: it brushes past whoever holds still
         if (!loud && !bumped && !(state() == State.CHARGE && distanceTo(near) < 2.3)) return;
         strike(near);
     }
@@ -335,7 +336,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** From a few blocks off it throws itself at a sound it has just heard. */
     private boolean pounce() {
-        if (heard == null || pounceWait > 0 || !onGround() || heardAgo > 8 || getPose() == Pose.SWIMMING) return false;
+        if (heard == null || lured > 0 || pounceWait > 0 || !onGround() || heardAgo > 8 || getPose() == Pose.SWIMMING) return false;
         double dx = heard.x - getX(), dy = heard.y - getY(), dz = heard.z - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
         if (flat < 3.5 || flat > 8 || Math.abs(dy) > 1.6) return false;
         if (level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), heard.add(0, 1, 0),
