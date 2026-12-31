@@ -84,13 +84,13 @@ public class DiagShot {
         add(200, () -> cmd("fill -20 199 -20 20 199 20 minecraft:stone"));
         add(10, () -> cmd("gamemode survival"));
 
-        add(10, () -> { cmd("gamerule doDaylightCycle false"); cmd("tp @s 0.5 200 -2.5 0 8"); });
+        add(10, () -> { cmd("time set midnight"); cmd("tp @s 0.5 200 -2.5 0 8"); });
         add(20, () -> cmd("summon blinddweller:dweller 0.5 200 0.5 {NoAI:1b,Rotation:[180f,0f]}"));
         add(100, () -> server(p -> System.out.println("DIAG light sky=" + p.serverLevel().getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition())
                 + " client=" + Minecraft.getInstance().level.getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition()))));
-        add(10, () -> shot("1noon"));
+        add(10, () -> shot("2night"));
         add(5, () -> cmd("time set midnight"));
-        add(300, () -> shot("2night"));
+        add(300, () -> shot("4late"));
         add(5, () -> cmd("fill -3 203 -3 3 203 3 minecraft:light"));
         add(60, () -> shot("3lit"));
         add(5, () -> { cmd("fill -3 203 -3 3 203 3 minecraft:air"); cmd("time set noon"); });
