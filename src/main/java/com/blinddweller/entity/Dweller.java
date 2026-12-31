@@ -75,6 +75,8 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean visitor;
     /** Since the last real sound; brushing against someone who holds still does not count. */
     private int quiet;
+    /** While a bell has its ears, softer things than running do not turn it. */
+    private int lured;
     private BlockPos tunnelTo;
     private boolean tunnelling;
     private int tunnelTicks;
@@ -147,6 +149,15 @@ public class Dweller extends Monster implements GeoEntity {
         }
     }
 
+    public static void lureAt(ServerLevel level, Vec3 at) {
+        for (Entity e : level.getAllEntities()) {
+            if (e instanceof Dweller d && d.position().distanceTo(at) <= reach(10)) {
+                d.lured = 30;
+                d.hear(at, 10);
+            }
+        }
+    }
+
     public void hear(Vec3 at, int loudness) {
         hear(at, loudness, Vec3.ZERO);
     }
@@ -185,7 +196,7 @@ public class Dweller extends Monster implements GeoEntity {
                 best = left;
             }
         }
-        if (loudest != null) hear(loudest.position(), Noise.level(loudest), Noise.drift(loudest));
+        if (loudest != null && (lured <= 0 || Noise.level(loudest) >= 7)) hear(loudest.position(), Noise.level(loudest), Noise.drift(loudest));
     }
 
     // ---- behaviour ----
@@ -196,6 +207,7 @@ public class Dweller extends Monster implements GeoEntity {
         if (level().isClientSide || isNoAi() || !isAlive()) return;
         heardAgo++;
         quiet++;
+        if (lured > 0) lured--;
         stateTicks++;
         if (cooldown > 0) cooldown--;
         if (riled > 0) riled--;

@@ -8,5 +8,11 @@
   "subtitles.blinddweller.screech": "Визг",
   "subtitles.blinddweller.attack": "Щелчок челюстей",
   "subtitles.blinddweller.step": "Шлёпающие шаги",
-  "gamerule.dwellerHunts": "Двеллер приходит в шахты"
+  "gamerule.dwellerHunts": "Двеллер приходит в шахты",
+  "item.blinddweller.lantern": "Фонарь звонаря",
+  "item.blinddweller.little_bell": "Колокольчик",
+  "entity.blinddweller.bell": "Колокольчик",
+  "item.blinddweller.lantern.tip1": "Светит туда, куда смотришь",
+  "item.blinddweller.lantern.tip2": "ПКМ: бросить колокольчик-приманку (раз в 30 с)",
+  "item.blinddweller.lantern.tip3": "Shift+ПКМ: прикрыть свет. Пламя дрожит, когда он рядом"
 }

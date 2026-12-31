@@ -8,5 +8,11 @@
   "subtitles.blinddweller.screech": "Screech",
   "subtitles.blinddweller.attack": "Jaws snap",
   "subtitles.blinddweller.step": "Wet footsteps",
-  "gamerule.dwellerHunts": "The dweller visits the mines"
+  "gamerule.dwellerHunts": "The dweller visits the mines",
+  "item.blinddweller.lantern": "Ringer's Lantern",
+  "item.blinddweller.little_bell": "Little Bell",
+  "entity.blinddweller.bell": "Little Bell",
+  "item.blinddweller.lantern.tip1": "Lights where you look",
+  "item.blinddweller.lantern.tip2": "Use: throw a lure bell (every 30 s)",
+  "item.blinddweller.lantern.tip3": "Sneak+use: shutter the light. The flame gutters when it is near"
 }
