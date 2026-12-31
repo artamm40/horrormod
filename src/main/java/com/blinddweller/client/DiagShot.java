@@ -95,20 +95,15 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 0 20"); });
-        add(40, () -> cmd("fill -10 149 -10 10 149 24 minecraft:smooth_stone"));
-        add(20, () -> { cmd("time set noon"); cmd("kill @e[type=item]"); cmd("tp @s 0.5 150 0.5 0 12"); });
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:pebble 16"));
-        add(60, () -> {});
-        add(5, () -> shot("40hand"));
-        add(5, () -> server(p -> { var e = BlindDweller.PEBBLE_THROWN.get().create(p.serverLevel()); e.setPos(0.5, 151.4, 2.2);
-            e.setItem(new net.minecraft.world.item.ItemStack(BlindDweller.PEBBLE.get())); e.setNoGravity(true); p.serverLevel().addFreshEntity(e);
-            var lying = new net.minecraft.world.entity.item.ItemEntity(p.serverLevel(), -0.5, 150.1, 2.0, new net.minecraft.world.item.ItemStack(BlindDweller.PEBBLE.get()), 0, 0, 0);
-            p.serverLevel().addFreshEntity(lying); }));
-        add(6, () -> shot("41air"));
-        add(40, () -> cmd("gamemode survival"));
-        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
-        add(30, () -> shot("42third"));
+        add(5, () -> { com.blinddweller.world.Ruins.MADE.set(0); cmd("tp @s 3000 120 3000"); });
+        add(600, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG natural ruins " + com.blinddweller.world.Ruins.MADE.get())));
+        add(5, () -> server(p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSource(new net.minecraft.commands.CommandSource() {
+            public void sendSystemMessage(net.minecraft.network.chat.Component m) { System.out.println("DIAG find: " + m.getString()); }
+            public boolean acceptsSuccess() { return true; }
+            public boolean acceptsFailure() { return true; }
+            public boolean shouldInformAdmins() { return false; }
+        }), "dweller structure find")));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

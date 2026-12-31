@@ -34,5 +34,7 @@
   "blinddweller.ruin.shaft.1": "DO NOT DIG",
   "blinddweller.ruin.shaft.2": "ANY FURTHER",
   "blinddweller.ruin.shelter.1": "QUIET HERE",
-  "blinddweller.ruin.shelter.2": "STAY"
+  "blinddweller.ruin.shelter.2": "STAY",
+  "blinddweller.cmd.ruin": "Nearest cave place: %s %s %s",
+  "blinddweller.cmd.no_ruin": "No untouched cave places nearby. Explore new ground."
 }
