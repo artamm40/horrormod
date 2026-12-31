@@ -236,7 +236,7 @@ public class Dweller extends Monster implements GeoEntity {
         visitor = true;
     }
 
-    /** A minute of silence, or nobody left anywhere near: back into the rock. */
+    /** Over a minute of silence, or nobody left anywhere near: back into the rock. */
     private void mayLeave() {
         if (tickCount % 20 != 0 || state() != State.WANDER) return;
         ServerLevel level = (ServerLevel) level();
@@ -244,7 +244,7 @@ public class Dweller extends Monster implements GeoEntity {
         for (ServerPlayer p : level.players()) {
             if (!p.isSpectator() && p.isAlive()) nearest = Math.min(nearest, distanceTo(p));
         }
-        if (nearest < 48 && (heardAgo < 1200 || stateTicks < 200 || nearest < 8)) return;
+        if (nearest < 48 && (heardAgo < 1500 || stateTicks < 100)) return;
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
                 Blocks.STONE.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.5, 0.6, 0.5, 0.1);
         playSound(net.minecraft.sounds.SoundEvents.STONE_BREAK, 2.0F, 0.6F);
