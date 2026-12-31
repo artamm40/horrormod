@@ -103,7 +103,8 @@ public class DiagShot {
         add(10, () -> shot("16dig"));
         add(8, () -> shot("17dive"));
         add(8, () -> shot("18almost"));
-        add(60, () -> server(p -> System.out.println("DIAG left, still there: " + (find(p) != null))));
+        add(100, () -> {});
+        add(20, () -> server(p -> System.out.println("DIAG left, still there: " + (find(p) != null))));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
