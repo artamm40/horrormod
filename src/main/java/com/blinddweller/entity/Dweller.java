@@ -1,6 +1,7 @@
 package com.blinddweller.entity;
 
 import com.blinddweller.BlindDweller;
+import com.blinddweller.mine.Mine;
 import com.blinddweller.noise.Noise;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -70,6 +71,11 @@ public class Dweller extends Monster implements GeoEntity {
     private final ArrayDeque<Vec3> spots = new ArrayDeque<>();
     private int riled, leapTicks, pounceWait, spotTicks, listenTicks, inspectTicks, inspectWait;
     private boolean struck;
+    /** Came by itself in the mines: it leaves again when there is nothing left to hear. */
+    private boolean visitor;
+    private BlockPos tunnelTo;
+    private boolean tunnelling;
+    private int tunnelTicks;
     private ServerPlayer inspected;
 
     public Dweller(EntityType<? extends Monster> type, Level level) {
@@ -109,6 +115,7 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.set(STATE, next.ordinal());
         stateTicks = 0;
         crawlPath = null;
+        endTunnel();
         stopDigging();
         getNavigation().stop();
         entityData.set(ALERT, false);
@@ -207,12 +214,12 @@ public class Dweller extends Monster implements GeoEntity {
             }
             case SEEK -> {
                 go(heard, CREEP, moving);
-                if (arrived() || stateTicks > 400) enter(State.SNIFF);
+                if (arrived() || stateTicks > 400 && !tunnelling) enter(State.SNIFF);
             }
             case CHARGE -> {
                 if (leapTicks > 0) flying();
                 else if (!pounce()) go(heard, RUN, moving);
-                if (arrived() && heardAgo > 15 || stateTicks > 400 && heardAgo > 100) enter(State.SNIFF);
+                if (arrived() && heardAgo > 15 || stateTicks > 400 && heardAgo > 100 && !tunnelling) enter(State.SNIFF);
             }
             case SNIFF -> search();
         }
@@ -222,6 +229,32 @@ public class Dweller extends Monster implements GeoEntity {
             stopClimbing();
             standUp();
         }
+        if (visitor) mayLeave();
+    }
+
+    public void visit() {
+        visitor = true;
+    }
+
+    /** A minute of silence, or nobody left anywhere near: back into the rock. */
+    private void mayLeave() {
+        if (tickCount % 20 != 0 || state() != State.WANDER) return;
+        ServerLevel level = (ServerLevel) level();
+        double nearest = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) {
+            if (!p.isSpectator() && p.isAlive()) nearest = Math.min(nearest, distanceTo(p));
+        }
+        if (nearest < 48 && (heardAgo < 1200 || stateTicks < 200 || nearest < 8)) return;
+        level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                Blocks.STONE.defaultBlockState()), getX(), getY() + 0.5, getZ(), 60, 0.5, 0.6, 0.5, 0.1);
+        playSound(net.minecraft.sounds.SoundEvents.STONE_BREAK, 2.0F, 0.6F);
+        playSound(BlindDweller.CLICK.get(), 1.2F, 0.8F);
+        discard();
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !visitor && super.shouldBeSaved(); // a visit does not outlive the chunk it was in
     }
 
     private void wander() {
@@ -397,8 +430,10 @@ public class Dweller extends Monster implements GeoEntity {
             dig();
             return;
         }
+        if (tunnelling && tunnel(to, speed)) return;
         if (climb(dx, dy, dz, flat, speed)) return;
         if (crawl(to, speed)) return;
+        if (startTunnel(to)) return;
         if (stateTicks % 10 == 1 || getNavigation().isDone()) getNavigation().moveTo(to.x, to.y, to.z, speed);
         if (getNavigation().isDone() && flat > 0.5) getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
         stuck = moving ? 0 : stuck + 1;
@@ -518,6 +553,95 @@ public class Dweller extends Monster implements GeoEntity {
         return true;
     }
 
+    // ---- tunnelling: in the deep it does not go round, it goes through ----
+
+    private boolean startTunnel(Vec3 to) {
+        if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level(), this)
+                || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 32) return false;
+        Path walk = getNavigation().createPath(BlockPos.containing(to), 1);
+        if (walk != null && walk.canReach()) return false;
+        tunnelling = true;
+        tunnelTo = null;
+        stopClimbing();
+        return true;
+    }
+
+    private void endTunnel() {
+        tunnelling = false;
+        tunnelTo = null;
+    }
+
+    /** Safe to claw through: not too hard, nothing inside, and no water or lava behind it. */
+    private boolean diggable(BlockPos p) {
+        if (!breakable(p)) return false;
+        for (Direction d : Direction.values()) {
+            if (!level().getFluidState(p.relative(d)).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** The blocks that must go to step from here one over to the side d, and up, level or down. */
+    private BlockPos[] step(BlockPos at, Direction d, int up) {
+        BlockPos side = at.relative(d);
+        BlockPos cell = side.above(up);
+        BlockPos[] clear = up > 0 ? new BlockPos[]{at.above(), cell} : up < 0 ? new BlockPos[]{side, cell} : new BlockPos[]{cell};
+        for (BlockPos p : clear) {
+            if (!open(p) && !diggable(p)) return null;
+        }
+        return floor(cell) ? clear : null;
+    }
+
+    private boolean tunnel(Vec3 target, double speed) {
+        BlockPos goal = BlockPos.containing(target), at = BlockPos.containing(getX(), getY() + 0.2, getZ());
+        if (++tunnelTicks % 30 == 0) {
+            Path walk = getNavigation().createPath(goal, 1);
+            if (walk != null && walk.canReach()) {
+                endTunnel();
+                return false;
+            }
+        }
+        if (tunnelTo == null || at.equals(tunnelTo) && position().distanceToSqr(Vec3.atBottomCenterOf(tunnelTo)) < 0.12
+                || at.distManhattan(tunnelTo) > 2) {
+            int dx = goal.getX() - at.getX(), dy = goal.getY() - at.getY(), dz = goal.getZ() - at.getZ();
+            if (Math.abs(dx) + Math.abs(dz) <= 1 && Math.abs(dy) <= 1) {
+                endTunnel();
+                return false;
+            }
+            Direction x = dx >= 0 ? Direction.EAST : Direction.WEST, z = dz >= 0 ? Direction.SOUTH : Direction.NORTH;
+            Direction first = Math.abs(dx) >= Math.abs(dz) ? x : z, second = first == x ? z : x;
+            int up = Integer.signum(dy);
+            tunnelTo = null;
+            for (Direction d : new Direction[]{first, second, second.getOpposite()}) {
+                for (int rise : up == 0 ? new int[]{0} : new int[]{up, 0}) {
+                    if (tunnelTo == null && step(at, d, rise) != null) tunnelTo = at.relative(d).above(rise);
+                }
+                if (tunnelTo != null) break;
+            }
+            if (tunnelTo == null) { // obsidian, water or a long drop: no way through here
+                endTunnel();
+                return false;
+            }
+        }
+        Direction d = Direction.getNearest(tunnelTo.getX() - at.getX(), 0, tunnelTo.getZ() - at.getZ());
+        BlockPos[] clear = at.equals(tunnelTo) ? new BlockPos[0] : step(at, d, Integer.signum(tunnelTo.getY() - at.getY()));
+        if (clear == null) {
+            tunnelTo = null;
+            return true;
+        }
+        for (BlockPos p : clear) {
+            if (!open(p)) {
+                digging = p;
+                digTicks = 0;
+                return true;
+            }
+        }
+        if (!open(tunnelTo.above()) || !open(at.above())) setPose(Pose.SWIMMING);
+        else standUp();
+        getNavigation().stop();
+        getMoveControl().setWantedPosition(tunnelTo.getX() + 0.5, tunnelTo.getY(), tunnelTo.getZ() + 0.5, speed);
+        return true;
+    }
+
     private void standUp() {
         if (getPose() == Pose.SWIMMING && level().noCollision(this,
                 super.getDimensions(Pose.STANDING).makeBoundingBox(position()).deflate(1.0E-4))) {
@@ -559,11 +683,11 @@ public class Dweller extends Monster implements GeoEntity {
             return;
         }
         BlockState s = level().getBlockState(digging);
-        int need = Math.max(12, (int) (s.getDestroySpeed(level(), digging) * 18));
+        int need = Math.max(8, (int) (s.getDestroySpeed(level(), digging) * (tunnelling ? 10 : 18)));
         getNavigation().stop();
         face(Vec3.atCenterOf(digging));
         if (digTicks % 8 == 0) {
-            playSound(s.getSoundType().getHitSound(), 1.4F, 0.7F);
+            playSound(s.getSoundType().getHitSound(), tunnelling ? 2.0F : 1.4F, 0.7F);
             entityData.set(ATTACKING, 8); // swings at it; too short to reach the strike frame
         }
         level().destroyBlockProgress(getId(), digging, Math.min(9, ++digTicks * 10 / need));
