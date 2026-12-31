@@ -58,7 +58,36 @@ public final class Commands {
                 return 1;
             }));
         }
+        structure.then(net.minecraft.commands.Commands.literal("find").executes(c -> find(c.getSource())));
         return structure;
+    }
+
+    /** Where the nearest unopened chest of the cave places is, among the chunks that are loaded. */
+    private static int find(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var p = source.getPlayerOrException();
+        var level = p.serverLevel();
+        net.minecraft.core.BlockPos best = null;
+        var here = p.chunkPosition();
+        for (int x = -12; x <= 12; x++) {
+            for (int z = -12; z <= 12; z++) {
+                var chunk = level.getChunkSource().getChunkNow(here.x + x, here.z + z);
+                if (chunk == null) continue;
+                for (var entry : chunk.getBlockEntities().entrySet()) {
+                    if (entry.getValue() instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                            && chest.saveWithoutMetadata().getString("LootTable").startsWith(BlindDweller.ID + ":")
+                            && (best == null || entry.getKey().distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) {
+                        best = entry.getKey().immutable();
+                    }
+                }
+            }
+        }
+        if (best == null) {
+            source.sendFailure(Component.translatable("blinddweller.cmd.no_ruin"));
+            return 0;
+        }
+        var at = best;
+        source.sendSuccess(() -> Component.translatable("blinddweller.cmd.ruin", at.getX(), at.getY(), at.getZ()), false);
+        return 1;
     }
 
     /** /dweller event name: each sign of it, and its arrival, on demand. */

@@ -34,5 +34,7 @@
   "blinddweller.ruin.shaft.1": "НЕ КОПАЙТЕ",
   "blinddweller.ruin.shaft.2": "ДАЛЬШЕ",
   "blinddweller.ruin.shelter.1": "ЗДЕСЬ ТИХО",
-  "blinddweller.ruin.shelter.2": "СИДИ"
+  "blinddweller.ruin.shelter.2": "СИДИ",
+  "blinddweller.cmd.ruin": "Ближайшая постройка: %s %s %s",
+  "blinddweller.cmd.no_ruin": "Рядом нет нетронутых построек. Отойдите в новые места."
 }
