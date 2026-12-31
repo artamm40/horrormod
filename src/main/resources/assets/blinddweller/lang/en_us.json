@@ -36,5 +36,13 @@
   "blinddweller.ruin.shelter.1": "QUIET HERE",
   "blinddweller.ruin.shelter.2": "STAY",
   "blinddweller.cmd.ruin": "Nearest cave place: %s %s %s",
-  "blinddweller.cmd.no_ruin": "No untouched cave places nearby. Explore new ground."
+  "blinddweller.cmd.no_ruin": "No untouched cave places nearby. Explore new ground.",
+  "item.blinddweller.journal": "Notes on the Blind One",
+  "blinddweller.book.0": "It lives down deep. It has no use for eyes: it does not see you.\n\nIt hears. A step, a pickaxe, a voice — all tell it where you are.",
+  "blinddweller.book.1": "Crouch and you are hardly heard. Wool muffles steps.\n\nA shout carries farthest. Stone will not save you: it digs.",
+  "blinddweller.book.2": "Throw a pebble aside and it follows the clatter. That buys a few seconds.\n\nIf you see \"Freeze\", do not move.",
+  "blinddweller.book.3": "Some nights it stands far off on two legs, watching.\n\nDo not go closer. It will leave.\n\nThose who were loud left things in the caves.",
+  "blinddweller.book.craft.locator": "The echolocator. Shows how near it is. Point it at the thing for more.",
+  "blinddweller.book.craft.pebble": "From cobblestone or deepslate. Right click to throw: it clatters where it lands.",
+  "blinddweller.book.craft.journal": "This notebook. Lost it? Make another."
 }

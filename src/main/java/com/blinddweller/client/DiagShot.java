@@ -95,15 +95,37 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { com.blinddweller.world.Ruins.MADE.set(0); cmd("tp @s 3000 120 3000"); });
-        add(600, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG natural ruins " + com.blinddweller.world.Ruins.MADE.get())));
-        add(5, () -> server(p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSource(new net.minecraft.commands.CommandSource() {
-            public void sendSystemMessage(net.minecraft.network.chat.Component m) { System.out.println("DIAG find: " + m.getString()); }
-            public boolean acceptsSuccess() { return true; }
-            public boolean acceptsFailure() { return true; }
-            public boolean shouldInformAdmins() { return false; }
-        }), "dweller structure find")));
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 5"); });
+        add(40, () -> cmd("fill -12 140 -8 30 149 8 minecraft:air"));
+        add(10, () -> cmd("fill -12 140 -8 30 140 8 minecraft:stone"));
+        add(10, () -> cmd("fill -12 149 -8 3 149 8 minecraft:smooth_stone"));
+        add(10, () -> { cmd("fill 12 149 -8 30 149 8 minecraft:smooth_stone"); cmd("time set noon"); cmd("item replace entity @s weapon.mainhand with blinddweller:journal"); });
+        add(60, () -> {});
+        add(10, () -> Minecraft.getInstance().execute(() -> JournalScreen.open()));
+        add(20, () -> {});
+        add(2, () -> shot("50book"));
+        add(10, () -> { if (Minecraft.getInstance().screen instanceof JournalScreen j) j.turn(4); });
+        add(2, () -> shot("51craft"));
+        add(5, () -> Minecraft.getInstance().setScreen(null));
+        // across a nine wide drop
+        for (int n = 1; n <= 4; n++) {
+            int i = n;
+            add(10, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 150 0.5 -90 5"); cmd("effect give @s minecraft:resistance 600 4 true"); });
+            add(20, () -> { cmd("summon blinddweller:dweller 15.5 150 0.5"); cmd("gamemode survival"); });
+            add(10, () -> {});
+            for (int k = 0; k < 8; k++) add(20, () -> noise(8));
+            add(10, () -> server(p -> { var d = find(p); System.out.println("DIAG gap " + i + (d == null ? " it left" : " dist " + d.distanceTo(p) + " y " + d.getY())); }));
+        }
+        // in the water
+        add(10, () -> { cmd("dweller remove"); cmd("fill -12 149 -8 30 149 8 minecraft:smooth_stone"); cmd("fill -3 147 -3 3 149 3 minecraft:water"); });
+        for (int n = 1; n <= 4; n++) {
+            int i = n;
+            add(10, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 148 0.5 -90 5"); });
+            add(20, () -> { cmd("summon blinddweller:dweller 10.5 150 0.5"); cmd("gamemode survival"); });
+            add(10, () -> {});
+            for (int k = 0; k < 6; k++) add(20, () -> noise(8));
+            add(10, () -> server(p -> { var d = find(p); System.out.println("DIAG water " + i + (d == null ? " it left" : " dist " + d.distanceTo(p)) + " hp " + p.getHealth()); }));
+        }
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
@@ -136,7 +158,7 @@ public class DiagShot {
             return;
         }
         if (mc.player == null) return;
-        if (mc.screen != null) mc.setScreen(null); // a death screen or a pause must not stop the run
+        if (mc.screen != null && !(mc.screen instanceof JournalScreen)) mc.setScreen(null); // a death screen or a pause must not stop the run
         if (!built) { built = true; build(); wait = 100; return; }
         if (at < script.size()) {
             Step s = script.get(at++);
