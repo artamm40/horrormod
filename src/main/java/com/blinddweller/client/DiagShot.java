@@ -95,39 +95,21 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> cmd("gamerule dwellerHunts false"));
-        add(5, () -> { cmd("tp @s 0.5 -29 0.5 -90 0"); });
-        add(40, () -> cmd("fill -20 -34 -10 28 -22 10 minecraft:stone"));
-        // a straight gallery, three wide and four high, with torches
-        add(20, () -> cmd("fill -10 -30 -1 26 -27 1 minecraft:air"));
-        add(10, () -> { for (int x : new int[]{-8, -4, 4, 8, 12}) cmd("setblock " + x + " -30 1 minecraft:torch"); });
-        add(10, () -> { cmd("tp @s 0.5 -30 0.5 -90 3"); cmd("gamemode survival"); cmd("effect give @s minecraft:night_vision 600 0 true"); });
-        add(60, () -> event("lurk"));
-        add(30, () -> { shot("22lurk"); server(p -> { var d = find(p); System.out.println("DIAG lurk " + (d == null ? "none" : "dist " + d.distanceTo(p) + " watcher " + d.isWatcher())); }); });
-        add(5, () -> cmd("dweller remove"));
-        add(70, () -> event("reply"));
-        add(60, () -> server(p -> { for (var e : p.serverLevel().getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity it && it.getItem().is(BlindDweller.PEBBLE.get()))
-            System.out.printf("DIAG reply pebble lies %.1f away%n", it.distanceTo(p)); }));
-        add(5, () -> event("follow"));
-        add(20, () -> {});
-        add(10, () -> cmd("tp @s 2.5 -30 0.5 -90 3"));
-        add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 3"));
-        add(340, () -> {});
-        add(150, () -> event("blackout"));
-        add(150, () -> server(p -> { int n = 0; for (int x : new int[]{-8, -4, 4, 8, 12}) if (p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -30, 1)).is(net.minecraft.world.level.block.Blocks.TORCH)) n++;
-            System.out.println("DIAG blackout torches left " + n); }));
-        add(60, () -> event("rockfall"));
-        add(60, () -> server(p -> { int n = 0; for (var at : net.minecraft.core.BlockPos.betweenClosed(-10, -30, -1, 26, -27, 1)) if (p.serverLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.GRAVEL)) n++;
-            System.out.println("DIAG rockfall gravel on the floor " + n + " hp " + p.getHealth()); }));
-        add(5, () -> cmd("tp @s 0.5 -30 0.5 90 10"));
-        add(20, () -> shot("23rock"));
-        // knock: stay quiet
-        add(280, () -> event("knock"));
-        add(5, () -> server(p -> System.out.println("DIAG knock quiet: " + (find(p) == null ? "nobody came" : "came"))));
-        // knock: answer it
-        add(80, () -> event("knock"));
-        add(80, () -> noise(8));
-        add(5, () -> server(p -> System.out.println("DIAG knock answered: " + (find(p) == null ? "nobody" : "came, dist " + find(p).distanceTo(p)) + " hp " + p.getHealth())));
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 2"); });
+        add(40, () -> cmd("fill -8 149 -8 64 149 8 minecraft:stone"));
+        add(20, () -> cmd("fill 30 150 -8 31 155 8 minecraft:stone"));
+        add(10, () -> { cmd("time set noon"); cmd("tp @s 0.5 150 0.5 -90 5"); });
+        add(10, () -> cmd("gamemode survival"));
+        add(10, () -> cmd("summon blinddweller:dweller 55.5 150 0.5"));
+        add(40, () -> server(p -> System.out.println("DIAG voice start dist " + find(p).distanceTo(p) + " " + find(p).state())));
+        // a shout from 55 blocks, through a wall
+        add(1, () -> server(p -> Noise.voice(p.getUUID(), 10)));
+        for (int i = 1; i <= 8; i++) {
+            int n = i;
+            add(1, () -> {});
+            add(20, () -> server(p -> Noise.voice(p.getUUID(), 10)));
+            add(1, () -> server(p -> { var d = find(p); System.out.println("DIAG shout " + n + (d == null ? " gone" : " " + d.state() + " dist=" + d.distanceTo(p))); }));
+        }
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

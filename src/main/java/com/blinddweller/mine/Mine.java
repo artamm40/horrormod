@@ -47,7 +47,7 @@ public final class Mine {
             "follow", "reply", "knock", "lurk", "rockfall", "blackout"};
 
     private static final float ARRIVES = 100;
-    private static final int REST = 20 * 60 * 3;
+    private static final int REST = 20 * 60 * 4;
 
     private static final class Watch {
         float pressure;
@@ -121,8 +121,8 @@ public final class Mine {
                 if (Noise.level(p) >= 3 && p.getRandom().nextFloat() < 0.02F) rushAt(p);
                 continue;
             }
-            // about three minutes for a quiet one, one for someone mining away
-            w.pressure += 0.55F + Noise.level(p) * 0.25F;
+            // about four minutes for a quiet one, under two for someone mining away
+            w.pressure += 0.4F + Noise.level(p) * 0.1F;
             if (w.pressure >= ARRIVES) {
                 boolean fast = p.getRandom().nextFloat() < 0.35F && play(p, "burrow");
                 if (fast || play(p, "arrive")) w.pressure = 0;

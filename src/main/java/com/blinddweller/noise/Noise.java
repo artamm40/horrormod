@@ -19,6 +19,8 @@ public final class Noise {
 
     public static final class State {
         public int level;
+        /** Whether that level is from talking: a voice carries farther than a pickaxe. */
+        public boolean voice;
         /** Where the latest loud sound was made. */
         public Vec3 heardAt;
         private int hold, sent = -1;
@@ -41,6 +43,10 @@ public final class Noise {
         return of(player).level;
     }
 
+    public static boolean isVoice(ServerPlayer player) {
+        return of(player).voice;
+    }
+
     public static Vec3 drift(ServerPlayer player) {
         return of(player).drift;
     }
@@ -53,6 +59,7 @@ public final class Noise {
             s.level = level;
             s.hold = HOLD;
             s.heardAt = player.position();
+            s.voice = false;
         }
     }
 
@@ -63,7 +70,10 @@ public final class Noise {
     static void tick(ServerPlayer player) {
         State s = of(player);
         Integer spoken = VOICE.remove(player.getUUID());
-        if (spoken != null) make(player, spoken);
+        if (spoken != null && spoken >= s.level) {
+            make(player, spoken);
+            s.voice = !player.isSpectator();
+        }
         if (s.hold > 0) s.hold--;
         else if (s.level > 0) {
             s.level--;

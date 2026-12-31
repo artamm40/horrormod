@@ -64,6 +64,9 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** The last thing it heard, and how long ago. */
     private Vec3 heard;
+    /** Someone else it heard while busy with a louder one. */
+    private Vec3 also;
+    private int alsoTick;
     private int fooled, heardAgo = 10_000, stateTicks, cooldown, stuck, digTicks, climbTicks, crawlStep, crawlTicks;
     private BlockPos digging;
     private List<BlockPos> crawlPath;
@@ -196,18 +199,31 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private void listenToPlayers() {
-        ServerPlayer loudest = null;
-        double best = 0;
+        ServerPlayer loudest = null, second = null;
+        double best = 0, next = 0;
         for (ServerPlayer p : ((ServerLevel) level()).players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int level = Noise.level(p);
             if (level <= 0 || fooled > 0 && level < 7) continue; // only real din turns it from the pebble
-            // standing still with its ears up, it catches fainter things
-            double left = 1 - p.position().distanceTo(position()) / (reach(level) * (entityData.get(ALERT) ? 1.4 : 1));
-            if (left >= 0 && (loudest == null || left > best)) {
+            // standing still with its ears up, it catches fainter things; a voice carries farther
+            double range = reach(level) * (Noise.isVoice(p) ? 1.6 : 1) * (entityData.get(ALERT) ? 1.4 : 1);
+            double left = 1 - p.position().distanceTo(position()) / range;
+            if (left < 0) continue;
+            // a shout from far off beats shuffling feet close by
+            double score = level + left * 3;
+            if (loudest == null || score > best) {
+                second = loudest;
+                next = best;
                 loudest = p;
-                best = left;
+                best = score;
+            } else if (second == null || score > next) {
+                second = p;
+                next = score;
             }
+        }
+        if (second != null && Noise.level(second) >= 3) { // not forgotten: it goes there later
+            also = second.position();
+            alsoTick = tickCount;
         }
         if (loudest != null) hear(loudest.position(), Noise.level(loudest), Noise.drift(loudest));
     }
@@ -490,6 +506,12 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.set(ALERT, false);
         Vec3 spot = spots.peek();
         if (spot == null) {
+            if (also != null && tickCount - alsoTick < 20 * 20) { // and there was that other sound
+                heard = also;
+                also = null;
+                enter(State.SEEK);
+                return;
+            }
             enter(State.WANDER);
             return;
         }
