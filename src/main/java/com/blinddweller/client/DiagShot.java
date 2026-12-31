@@ -84,52 +84,17 @@ public class DiagShot {
         add(200, () -> cmd("fill -20 199 -20 20 199 20 minecraft:stone"));
         add(10, () -> cmd("gamemode survival"));
 
-        scene("look", new Vec3(0, 200, -4), new Vec3(0, 200, 0));
-        add(20, () -> server(p -> find(p).hear(p.position(), 3)));
-        add(40, () -> shot("1listen"));
-        scene("night", new Vec3(0, 200, -5), new Vec3(0, 200, 0));
+        add(10, () -> { cmd("gamerule doDaylightCycle false"); cmd("tp @s 0.5 200 -2.5 0 8"); });
+        add(20, () -> cmd("summon blinddweller:dweller 0.5 200 0.5 {NoAI:1b,Rotation:[180f,0f]}"));
+        add(100, () -> server(p -> System.out.println("DIAG light sky=" + p.serverLevel().getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition())
+                + " client=" + Minecraft.getInstance().level.getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition()))));
+        add(10, () -> shot("1noon"));
         add(5, () -> cmd("time set midnight"));
-        add(60, () -> server(p -> find(p).hear(p.position(), 3)));
-        add(40, () -> shot("2night"));
-        add(5, () -> cmd("time set noon"));
-
-        // blow: how soon after a noise beside it does health drop
-        scene("blow", new Vec3(0, 200, -2), new Vec3(0, 200, 0));
-        add(10, () -> noise(6));
-        add(60, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
-        add(60, () -> cmd("gamemode survival"));
-
-        scene("leap", new Vec3(0, 200, -6), new Vec3(0, 200, 8));
-        add(10, () -> noise(10));
-        add(8, () -> noise(8));
-        add(8, () -> noise(8));
-        add(8, () -> noise(8));
-        add(60, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
-        add(60, () -> cmd("gamemode creative"));
-
-        // it arrives, finds silence, searches, and comes to smell the one holding still
-        scene("search", new Vec3(3, 200, -6), new Vec3(0, 200, 10));
-        add(10, () -> server(p -> Dweller.noiseAt(p.serverLevel(), new Vec3(0, 200, -6), 7)));
-        add(460, () -> {});
-
-        scene("wall", new Vec3(0, 200, -8), new Vec3(0, 200, 6));
-        add(10, () -> cmd("fill -20 200 -2 20 203 -2 minecraft:oak_planks"));
-        add(20, () -> noise(10));
-        add(100, () -> noise(10));
-        add(100, () -> {});
-
-        scene("pillar", new Vec3(0.5, 200, -6.5), new Vec3(0.5, 200, 6));
-        add(5, () -> { cmd("fill 0 200 -7 0 205 -7 minecraft:stone"); cmd("tp @s 0.5 206 -6.5"); });
-        add(20, () -> noise(10));
-        add(80, () -> noise(10));
-        add(80, () -> {});
-
-        scene("gap", new Vec3(0.5, 200, -8), new Vec3(0.5, 200, 6));
-        add(5, () -> { cmd("fill -20 200 -3 20 204 -1 minecraft:obsidian"); cmd("fill 0 200 -3 0 200 -1 minecraft:air"); });
-        add(20, () -> noise(10));
-        add(120, () -> {});
+        add(60, () -> shot("2night"));
+        add(5, () -> cmd("fill -3 203 -3 3 203 3 minecraft:light"));
+        add(60, () -> shot("3lit"));
+        add(5, () -> { cmd("fill -3 203 -3 3 203 3 minecraft:air"); cmd("time set noon"); });
+        add(5, () -> cmd("kill @e[type=blinddweller:dweller]"));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
