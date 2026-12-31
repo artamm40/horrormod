@@ -16,5 +16,11 @@
   "subtitles.blinddweller.bones": "Хруст костей",
   "item.blinddweller.pebble": "Камушек",
   "item.blinddweller.pebble.tip": "Брось, и он пойдёт на стук",
-  "entity.blinddweller.pebble": "Камушек"
+  "entity.blinddweller.pebble": "Камушек",
+  "blinddweller.freeze": "Замри.",
+  "blinddweller.note0": "ТИШЕ",
+  "blinddweller.note1": "ОНО СЛЫШИТ",
+  "blinddweller.note2": "НЕ КОПАЙ",
+  "blinddweller.note3": "НЕ КРИЧИ",
+  "blinddweller.note4": "ОН ЗА СПИНОЙ"
 }
