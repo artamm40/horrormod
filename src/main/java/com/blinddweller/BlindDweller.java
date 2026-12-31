@@ -30,6 +30,7 @@ public class BlindDweller {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
 
     public static final RegistryObject<Item> LANTERN = ITEMS.register("lantern", LanternItem::new);
+    public static final RegistryObject<Item> LOCATOR = ITEMS.register("locator", com.blinddweller.item.LocatorItem::new);
     /** Only what the thrown bell looks like. */
     public static final RegistryObject<Item> LITTLE_BELL = ITEMS.register("little_bell", () -> new Item(new Item.Properties()));
     public static final RegistryObject<EntityType<Bell>> BELL = ENTITIES.register("bell",
@@ -51,7 +52,10 @@ public class BlindDweller {
         SOUNDS.register(bus);
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(LANTERN);
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(LANTERN);
+                e.accept(LOCATOR);
+            }
         });
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DWELLER.get(), Dweller.attributes().build()));
         Net.register();

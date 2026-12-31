@@ -14,5 +14,19 @@
   "entity.blinddweller.bell": "Little Bell",
   "item.blinddweller.lantern.tip1": "Lights where you look",
   "item.blinddweller.lantern.tip2": "Use: throw a lure bell (every 30 s)",
-  "item.blinddweller.lantern.tip3": "Sneak+use: shutter the light. The flame gutters when it is near"
+  "item.blinddweller.lantern.tip3": "Sneak+use: shutter the light. The flame gutters when it is near",
+  "item.blinddweller.locator": "Echo Locator",
+  "item.blinddweller.locator.tip1": "Use: send a tick and learn whether it is near",
+  "item.blinddweller.locator.tip2": "The tick itself is heard only from close by",
+  "locator.blinddweller.0": "Silence: nothing near",
+  "locator.blinddweller.1": "Far off",
+  "locator.blinddweller.2": "Near",
+  "locator.blinddweller.3": "IT IS HERE",
+  "locator.blinddweller.ahead": "ahead",
+  "locator.blinddweller.behind": "behind",
+  "locator.blinddweller.right": "right",
+  "locator.blinddweller.left": "left",
+  "locator.blinddweller.above": "above",
+  "locator.blinddweller.below": "below",
+  "locator.blinddweller.digging": "digging!"
 }

@@ -93,6 +93,11 @@ public class DiagShot {
         return n;
     }
 
+    private static void ping() {
+        server(p -> System.out.println("DIAG ping: " + com.blinddweller.item.LocatorItem.answer(p, p.getMainHandItem()).getString()
+                + " signal=" + p.getMainHandItem().getTag().getInt("Signal")));
+    }
+
     private static void build() {
         add(20, () -> cmd("gamerule doMobSpawning false"));
         add(10, () -> cmd("gamerule sendCommandFeedback false"));
@@ -101,24 +106,26 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> server(p -> System.out.println("DIAG given: " + p.getInventory().countItem(com.blinddweller.BlindDweller.LANTERN.get()))));
-        // the lantern in a dark cave
-        cave("lamp", () -> { cmd("fill -10 -28 -4 14 -25 4 minecraft:air"); cmd("tp @s 0.5 -28 0.5 -90 8"); cmd("clear @s"); });
+        add(5, () -> server(p -> System.out.println("DIAG given: " + p.getInventory().countItem(com.blinddweller.BlindDweller.LOCATOR.get()))));
+        // the locator: nothing, then far, near and very close
+        cave("echo", () -> { cmd("fill -18 -28 -3 18 -25 3 minecraft:air"); cmd("tp @s -16.5 -28 0.5 -90 8"); cmd("clear @s"); });
         add(10, () -> cmd("time set midnight"));
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:lantern"));
-        add(100, () -> shot("6lamp"));
-        add(10, () -> server(p -> System.out.println("DIAG lights: " + lights(p))));
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with minecraft:air"));
-        add(100, () -> shot("7dark"));
-        add(10, () -> server(p -> System.out.println("DIAG lights after putting away: " + lights(p))));
-        // the bell: it goes to the ringing, not to someone walking close by
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:lantern"));
+        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:locator"));
+        add(20, () -> cmd("item replace entity @s weapon.offhand with blinddweller:lantern"));
+        add(40, () -> ping());
+        add(10, () -> cmd("summon blinddweller:dweller 17.5 -28 0.5 {NoAI:1b}"));
+        add(20, () -> ping());
+        add(10, () -> cmd("tp @e[type=blinddweller:dweller] -8.5 -28 0.5"));
+        add(120, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
+        add(30, () -> shot("9echo"));
+
+        // the short way: 12 blocks of rock, timed
+        cave("burrow", () -> { cmd("fill -3 -28 -2 0 -26 2 minecraft:air"); cmd("tp @s -1.5 -28 0.5 -90 8"); });
         add(10, () -> cmd("gamemode survival"));
-        add(10, () -> cmd("summon blinddweller:dweller -8.5 -28 2.5"));
-        add(40, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
-        add(30, () -> shot("8bell"));
-        add(100, () -> noise(3));
-        add(20, () -> server(p -> System.out.println("DIAG bell: dweller at " + find(p).position() + " player hp " + p.getHealth())));
+        add(10, () -> event("burrow"));
+        add(60, () -> shot("10digging"));
+        add(200, () -> {});
+        add(5, () -> Minecraft.getInstance().player.respawn());
         add(5, () -> cmd("dweller remove"));
 
         add(5, () -> test = "");
