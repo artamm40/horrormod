@@ -25,6 +25,20 @@ public final class Commands {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("dweller").requires(s -> s.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("spawn").executes(Commands::spawn))
                 .then(events())
+                .then(net.minecraft.commands.Commands.literal("leave").executes(c -> {
+                    int n = 0;
+                    for (ServerLevel level : c.getSource().getServer().getAllLevels()) {
+                        for (Entity e : level.getAllEntities()) {
+                            if (e instanceof Dweller d) {
+                                d.leave();
+                                n++;
+                            }
+                        }
+                    }
+                    int gone = n;
+                    c.getSource().sendSuccess(() -> Component.literal("Двеллеров уходит: " + gone), false);
+                    return n;
+                }))
                 .then(net.minecraft.commands.Commands.literal("remove").executes(c -> {
                     int n = remove(c.getSource());
                     c.getSource().sendSuccess(() -> Component.literal("Двеллеров убрано: " + n), false);

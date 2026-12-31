@@ -57,5 +57,13 @@
    "blinddweller:step3",
    "blinddweller:step4"
   ]
+ },
+ "bones": {
+  "subtitle": "subtitles.blinddweller.bones",
+  "sounds": [
+   "blinddweller:bones1",
+   "blinddweller:bones2",
+   "blinddweller:bones3"
+  ]
  }
 }
