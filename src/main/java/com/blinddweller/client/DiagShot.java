@@ -117,9 +117,8 @@ public class DiagShot {
         add(10, () -> cmd("summon blinddweller:dweller -8.5 -28 2.5"));
         add(40, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
         add(30, () -> shot("8bell"));
-        add(20, () -> noise(3));
-        add(20, () -> noise(3));
-        add(80, () -> server(p -> System.out.println("DIAG bell: dweller at " + find(p).position() + " player hp " + p.getHealth())));
+        add(100, () -> noise(3));
+        add(20, () -> server(p -> System.out.println("DIAG bell: dweller at " + find(p).position() + " player hp " + p.getHealth())));
         add(5, () -> cmd("dweller remove"));
 
         add(5, () -> test = "");
