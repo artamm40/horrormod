@@ -101,14 +101,15 @@ public class DiagShot {
         add(600, () -> {});
         add(5, () -> server(p -> System.out.println("DIAG natural ruins " + com.blinddweller.world.Ruins.MADE.get() + " in view distance " + p.server.getPlayerList().getViewDistance())));
         int i = 0;
-        for (String kind : com.blinddweller.world.Ruins.KINDS) {
+        for (String kind : new String[]{"lair", "shelter", "camp"}) {
             int x = 2000 + 40 * i++;
-            add(40, () -> cmd("tp @s " + x + ".5 -30 2000.5 0 0"));
+            add(100, () -> cmd("tp @s " + x + ".5 -30 2000.5 0 0"));
             add(10, () -> cmd("fill " + (x - 9) + " -34 1992 " + (x + 9) + " -22 2016 minecraft:stone"));
             add(10, () -> cmd("setblock " + x + " -30 2000 minecraft:air"));
             add(10, () -> cmd("setblock " + x + " -29 2000 minecraft:air"));
-            add(20, () -> cmd("dweller structure " + kind));
-            add(10, () -> cmd("tp @s " + x + ".5 -28.5 " + (kind.equals("shelter") ? "2005.2" : "2003.6") + " 0 25"));
+            add(60, () -> cmd("dweller structure " + kind));
+            add(10, () -> cmd("tp @s " + x + ".5 -28.5 " + (kind.equals("shelter") ? "2010.6 180 15" : "2003.6 0 25")));
+            add(30, () -> {});
             add(30, () -> shot("30" + kind));
             add(5, () -> server(p -> { int chests = 0, signs = 0; String text = "";
                 for (var at : net.minecraft.core.BlockPos.betweenClosed(x - 5, -31, 2002, x + 5, -26, 2012)) {
