@@ -8,7 +8,10 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.gameevent.GameEvent;
+import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
@@ -48,6 +51,12 @@ public class Bell extends ThrowableItemProjectile {
         setPos(hit.getLocation().subtract(way));
         setDeltaMovement(Vec3.ZERO);
         if (!level().isClientSide) entityData.set(RINGING, true);
+    }
+
+    /** The throw itself makes no sound: otherwise it would be on the thrower before the bell ever landed. */
+    @Override
+    public void gameEvent(GameEvent event, @Nullable Entity by) {
+        if (event != GameEvent.PROJECTILE_SHOOT) super.gameEvent(event, by);
     }
 
     @Override

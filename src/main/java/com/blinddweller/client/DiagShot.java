@@ -114,8 +114,8 @@ public class DiagShot {
         // the bell: it goes to the ringing, not to someone walking close by
         add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:lantern"));
         add(10, () -> cmd("gamemode survival"));
-        add(10, () -> cmd("summon blinddweller:dweller 3.5 -28 3.5"));
-        add(10, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
+        add(10, () -> cmd("summon blinddweller:dweller -8.5 -28 2.5"));
+        add(40, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
         add(30, () -> shot("8bell"));
         add(20, () -> noise(3));
         add(20, () -> noise(3));
