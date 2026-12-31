@@ -1,11 +1,12 @@
 {
- "entity.blinddweller.dweller": "Слепой двеллер",
- "subtitles.blinddweller.click": "Щелчки в темноте",
- "subtitles.blinddweller.listen": "Оно услышало",
- "subtitles.blinddweller.breath": "Хриплое дыхание",
- "subtitles.blinddweller.sniff": "Кто-то принюхивается",
- "subtitles.blinddweller.growl": "Рык",
- "subtitles.blinddweller.screech": "Визг",
- "subtitles.blinddweller.attack": "Щелчок челюстей",
- "subtitles.blinddweller.step": "Шлёпающие шаги"
+  "entity.blinddweller.dweller": "Слепой двеллер",
+  "subtitles.blinddweller.click": "Щелчки в темноте",
+  "subtitles.blinddweller.listen": "Оно услышало",
+  "subtitles.blinddweller.breath": "Хриплое дыхание",
+  "subtitles.blinddweller.sniff": "Кто-то принюхивается",
+  "subtitles.blinddweller.growl": "Рык",
+  "subtitles.blinddweller.screech": "Визг",
+  "subtitles.blinddweller.attack": "Щелчок челюстей",
+  "subtitles.blinddweller.step": "Шлёпающие шаги",
+  "gamerule.dwellerHunts": "Двеллер приходит в шахты"
 }
