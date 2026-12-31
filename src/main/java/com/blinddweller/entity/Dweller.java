@@ -226,6 +226,9 @@ public class Dweller extends Monster implements GeoEntity {
             alsoTick = tickCount;
         }
         if (loudest != null) hear(loudest.position(), Noise.level(loudest), Noise.drift(loudest));
+        // a scream through the rock: straight at it, as fast as claws go
+        if (loudest != null && rush == 0 && Noise.isVoice(loudest) && Noise.level(loudest) >= 8
+                && state() == State.CHARGE && canRush(loudest.position())) rush();
     }
 
     // ---- behaviour ----
@@ -692,7 +695,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     private boolean canRush(Vec3 to) {
         double away = position().distanceTo(to);
-        return away > 6 && away < 24 && ForgeEventFactory.getMobGriefingEvent(level(), this)
+        return away > 6 && away < 48 && ForgeEventFactory.getMobGriefingEvent(level(), this)
                 && Mine.under((ServerLevel) level(), blockPosition())
                 && level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), to.add(0, 1, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
