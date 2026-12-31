@@ -528,6 +528,7 @@ public class Dweller extends Monster implements GeoEntity {
         setYRot(yaw);
         setYBodyRot(yaw);
         setDeltaMovement(dx * along, up, dz * along);
+        setOnGround(false); // or the ground takes half the jump in the first tick
         System.out.println("DIAG leap " + distanceTo(p));
         leapTicks = t + 6;
         pounceWait = 90;
