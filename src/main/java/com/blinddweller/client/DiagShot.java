@@ -95,30 +95,20 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("effect give @s minecraft:night_vision 600 0 true"); });
-        // new ground far away: count what the world makes by itself
-        add(5, () -> { com.blinddweller.world.Ruins.MADE.set(0); cmd("tp @s 2000 120 2000"); });
-        add(600, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG natural ruins " + com.blinddweller.world.Ruins.MADE.get() + " in view distance " + p.server.getPlayerList().getViewDistance())));
-        int i = 0;
-        for (String kind : new String[]{"lair", "shelter", "camp"}) {
-            int x = 2000 + 40 * i++;
-            add(100, () -> cmd("tp @s " + x + ".5 -30 2000.5 0 0"));
-            add(10, () -> cmd("fill " + (x - 9) + " -34 1992 " + (x + 9) + " -22 2016 minecraft:stone"));
-            add(10, () -> cmd("setblock " + x + " -30 2000 minecraft:air"));
-            add(10, () -> cmd("setblock " + x + " -29 2000 minecraft:air"));
-            add(60, () -> cmd("dweller structure " + kind));
-            add(10, () -> cmd("tp @s " + x + ".5 -28.5 " + (kind.equals("shelter") ? "2010.6 180 15" : "2003.6 0 25")));
-            add(30, () -> {});
-            add(30, () -> shot("30" + kind));
-            add(5, () -> server(p -> { int chests = 0, signs = 0; String text = "";
-                for (var at : net.minecraft.core.BlockPos.betweenClosed(x - 5, -31, 2002, x + 5, -26, 2012)) {
-                    var be = p.serverLevel().getBlockEntity(at);
-                    if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c) { chests++; c.unpackLootTable(p); int n = 0; for (int k = 0; k < c.getContainerSize(); k++) if (!c.getItem(k).isEmpty()) n++; text += " items=" + n; }
-                    if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity sg) { signs++; text += " sign=" + sg.getFrontText().getMessage(1, false).getString(); }
-                }
-                System.out.println("DIAG " + kind + " chests " + chests + " signs " + signs + text); }));
-        }
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 0 20"); });
+        add(40, () -> cmd("fill -10 149 -10 10 149 24 minecraft:smooth_stone"));
+        add(20, () -> { cmd("time set noon"); cmd("kill @e[type=item]"); cmd("tp @s 0.5 150 0.5 0 12"); });
+        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:pebble 16"));
+        add(60, () -> {});
+        add(5, () -> shot("40hand"));
+        add(5, () -> server(p -> { var e = BlindDweller.PEBBLE_THROWN.get().create(p.serverLevel()); e.setPos(0.5, 151.4, 2.2);
+            e.setItem(new net.minecraft.world.item.ItemStack(BlindDweller.PEBBLE.get())); e.setNoGravity(true); p.serverLevel().addFreshEntity(e);
+            var lying = new net.minecraft.world.entity.item.ItemEntity(p.serverLevel(), -0.5, 150.1, 2.0, new net.minecraft.world.item.ItemStack(BlindDweller.PEBBLE.get()), 0, 0, 0);
+            p.serverLevel().addFreshEntity(lying); }));
+        add(6, () -> shot("41air"));
+        add(40, () -> cmd("gamemode survival"));
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)));
+        add(30, () -> shot("42third"));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

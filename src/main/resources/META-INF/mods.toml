@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="blinddweller"
-version="0.16.0"
+version="0.17.0"
 displayName="Blind Dweller"
 description="It cannot see you. It can hear you."
 [[dependencies.blinddweller]]
