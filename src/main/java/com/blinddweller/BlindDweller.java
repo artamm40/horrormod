@@ -1,8 +1,6 @@
 package com.blinddweller;
 
-import com.blinddweller.entity.Bell;
 import com.blinddweller.entity.Dweller;
-import com.blinddweller.item.LanternItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
@@ -29,12 +27,7 @@ public class BlindDweller {
 
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
 
-    public static final RegistryObject<Item> LANTERN = ITEMS.register("lantern", LanternItem::new);
     public static final RegistryObject<Item> LOCATOR = ITEMS.register("locator", com.blinddweller.item.LocatorItem::new);
-    /** Only what the thrown bell looks like. */
-    public static final RegistryObject<Item> LITTLE_BELL = ITEMS.register("little_bell", () -> new Item(new Item.Properties()));
-    public static final RegistryObject<EntityType<Bell>> BELL = ENTITIES.register("bell",
-            () -> EntityType.Builder.<Bell>of(Bell::new, MobCategory.MISC).sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(5).build("bell"));
 
     public static final RegistryObject<EntityType<Dweller>> DWELLER = ENTITIES.register("dweller",
             () -> EntityType.Builder.of(Dweller::new, MobCategory.MONSTER).sized(0.8F, 1.65F).clientTrackingRange(8).build("dweller"));
@@ -52,10 +45,7 @@ public class BlindDweller {
         SOUNDS.register(bus);
         ITEMS.register(bus);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-                e.accept(LANTERN);
-                e.accept(LOCATOR);
-            }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(LOCATOR);
         });
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DWELLER.get(), Dweller.attributes().build()));
         Net.register();

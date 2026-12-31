@@ -85,17 +85,7 @@ public class DiagShot {
         server(p -> System.out.println("DIAG event " + name + " -> " + com.blinddweller.mine.Mine.play(p, name)));
     }
 
-    private static int lights(ServerPlayer p) {
-        int n = 0;
-        for (var at : net.minecraft.core.BlockPos.betweenClosed(-20, -30, -10, 20, -20, 10)) {
-            if (p.serverLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.LIGHT)) n++;
-        }
-        return n;
-    }
 
-    private static void reading(String what) {
-        server(p -> System.out.println("DIAG emf " + what + ": " + p.getMainHandItem().getOrCreateTag().getInt("Signal")));
-    }
 
     private static void build() {
         add(20, () -> cmd("gamerule doMobSpawning false"));
@@ -105,20 +95,15 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        cave("emf", () -> { cmd("fill -18 -28 -3 40 -25 3 minecraft:air"); cmd("tp @s -16.5 -28 0.5 -90 8"); cmd("clear @s"); });
-        add(10, () -> cmd("time set midnight"));
-        add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:locator"));
-        add(10, () -> cmd("item replace entity @s weapon.offhand with blinddweller:lantern"));
-        add(80, () -> { reading("nobody"); shot("11idle"); });
-        add(10, () -> cmd("summon blinddweller:dweller 22.5 -28 0.5 {NoAI:1b}"));
-        add(40, () -> reading("39 ahead"));
-        add(5, () -> cmd("tp @e[type=blinddweller:dweller] -1.5 -28 0.5"));
-        add(40, () -> { reading("15 ahead"); shot("12near"); });
-        add(10, () -> cmd("tp @e[type=blinddweller:dweller] -10.5 -28 0.5"));
-        add(60, () -> { reading("6 ahead"); shot("13close"); });
-        add(10, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
-        add(40, () -> reading("switched off"));
-        add(5, () -> cmd("dweller remove"));
+        cave("away", () -> { cmd("fill -10 -28 -4 10 -25 4 minecraft:air"); cmd("setblock -1 -27 3 minecraft:glowstone"); cmd("setblock -1 -27 -3 minecraft:glowstone"); cmd("tp @s -4.5 -28 0.5 -90 18"); });
+        add(20, () -> cmd("summon blinddweller:dweller -0.5 -28 0.5 {NoAI:1b,Rotation:[40f,0f]}"));
+        add(40, () -> shot("14before"));
+        add(5, () -> cmd("dweller leave"));
+        add(7, () -> shot("15crack"));
+        add(10, () -> shot("16dig"));
+        add(8, () -> shot("17dive"));
+        add(8, () -> shot("18almost"));
+        add(60, () -> server(p -> System.out.println("DIAG left, still there: " + (find(p) != null))));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
