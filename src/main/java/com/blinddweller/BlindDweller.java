@@ -34,6 +34,8 @@ public class BlindDweller {
 
     public static final RegistryObject<Item> LOCATOR = ITEMS.register("locator", com.blinddweller.item.LocatorItem::new);
 
+    public static final RegistryObject<Item> JOURNAL = ITEMS.register("journal", com.blinddweller.item.JournalItem::new);
+
     public static final RegistryObject<Item> PEBBLE = ITEMS.register("pebble", com.blinddweller.item.PebbleItem::new);
 
     public static final RegistryObject<EntityType<com.blinddweller.entity.Pebble>> PEBBLE_THROWN = ENTITIES.register("pebble",
@@ -61,6 +63,7 @@ public class BlindDweller {
             if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
             e.accept(LOCATOR);
             e.accept(PEBBLE);
+            e.accept(JOURNAL);
         });
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DWELLER.get(), Dweller.attributes().build()));
         Net.register();

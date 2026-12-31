@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 import net.minecraftforge.event.ForgeEventFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -260,6 +261,7 @@ public class Dweller extends Monster implements GeoEntity {
             entityData.set(ATTACKING, swing - 1);
         }
         listenToPlayers();
+        if (outOfReach()) return;
         tearWebs();
         boolean moving = position().distanceToSqr(lastPos) > 0.0025;
         lastPos = position();
@@ -471,8 +473,71 @@ public class Dweller extends Monster implements GeoEntity {
         return true;
     }
 
+    private int blocked;
+
+    /**
+     * The one it hunts has jumped into water, or stands across a drop or high up where it cannot walk:
+     * then it either throws itself at them or gives up and digs away.
+     */
+    private boolean outOfReach() {
+        if (tickCount % 20 != 0 || leapTicks > 0 || entityData.get(CLIMBING) || heard == null
+                || state() != State.CHARGE && state() != State.SEEK) return false;
+        ServerPlayer p = within(32);
+        if (p == null || p.position().distanceTo(heard) > 6) {
+            blocked = 0;
+            return false;
+        }
+        boolean wet = p.isInWater(), seen = hasLineOfSight(p);
+        boolean cut = !wet && seen && (Math.abs(p.getY() - getY()) >= 3 || drop(p));
+        if (cut) {
+            Path walk = getNavigation().createPath(p.blockPosition(), 1);
+            cut = walk == null || !walk.canReach();
+        }
+        if (!wet && !cut) {
+            blocked = 0;
+            return false;
+        }
+        if (++blocked < 2) return false; // a second look before deciding
+        blocked = 0;
+        if (seen && distanceTo(p) <= 18 && p.getY() - getY() < 7 && random.nextFloat() < 0.7F) {
+            leapAt(p);
+            return false;
+        }
+        leave();
+        return true;
+    }
+
+    /** Is there a deep gap somewhere between here and there? */
+    private boolean drop(ServerPlayer p) {
+        Vec3 way = p.position().subtract(position());
+        for (int i = 1; i < (int) way.horizontalDistance(); i++) {
+            BlockPos at = BlockPos.containing(position().add(way.scale(i / way.horizontalDistance())));
+            if (open(at.below()) && open(at.below(2)) && open(at.below(3))) return true;
+        }
+        return false;
+    }
+
+    /** One long jump, worked out so that it comes down on them. */
+    private void leapAt(ServerPlayer p) {
+        double dx = p.getX() - getX(), dy = p.getY() - getY(), dz = p.getZ() - getZ();
+        int t = Mth.clamp((int) (Math.sqrt(dx * dx + dz * dz) * 1.3) + (int) Math.max(0, dy * 2), 12, 30);
+        double along = 0.09 / (1 - Math.pow(0.91, t)); // what the air takes, sideways and up and down
+        double up = (dy + 3.92 * t) * 0.02 / (1 - Math.pow(0.98, t)) - 3.92;
+        getNavigation().stop();
+        float yaw = (float) Math.toDegrees(Math.atan2(dz, dx)) - 90;
+        setYRot(yaw);
+        setYBodyRot(yaw);
+        setDeltaMovement(dx * along, up, dz * along);
+        leapTicks = t + 6;
+        pounceWait = 90;
+        struck = false;
+        entityData.set(LEAPING, true);
+        playSound(BlindDweller.SCREECH.get(), 3.0F, 1.1F);
+    }
+
     private void flying() {
         getNavigation().stop();
+        fallDistance = 0;
         ServerPlayer near = within(2.2);
         if (!struck && near != null) strike(near);
         if (--leapTicks <= 0 || leapTicks < 8 && onGround()) {
