@@ -95,16 +95,27 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        cave("away", () -> { cmd("fill -10 -28 -4 10 -25 4 minecraft:air"); cmd("setblock -1 -27 3 minecraft:glowstone"); cmd("setblock -1 -27 -3 minecraft:glowstone"); cmd("tp @s -4.5 -28 0.5 -90 18"); });
-        add(20, () -> cmd("summon blinddweller:dweller -0.5 -28 0.5 {NoAI:1b,Rotation:[40f,0f]}"));
-        add(40, () -> shot("14before"));
-        add(5, () -> cmd("dweller leave"));
-        add(7, () -> shot("15crack"));
-        add(10, () -> shot("16dig"));
-        add(8, () -> shot("17dive"));
-        add(8, () -> shot("18almost"));
-        add(100, () -> {});
-        add(20, () -> server(p -> System.out.println("DIAG left, still there: " + (find(p) != null))));
+        add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 151 0.5 -90 2"); });
+        add(40, () -> cmd("fill -8 149 -12 56 149 12 minecraft:grass_block"));
+        add(20, () -> cmd("fill 57 149 -12 60 149 12 minecraft:grass_block"));
+        add(10, () -> cmd("tp @s 0.5 150 0.5 -90 2"));
+        add(10, () -> { cmd("time set midnight"); cmd("item replace entity @s weapon.mainhand with blinddweller:locator"); });
+        add(10, () -> cmd("gamemode survival"));
+        // by itself: the timer run out
+        add(60, () -> server(p -> com.blinddweller.mine.Mine.dueStare(p)));
+        add(60, () -> server(p -> { var d = find(p); System.out.println("DIAG stare natural: " + (d == null ? "none" : "dist " + d.distanceTo(p))); }));
+        add(5, () -> server(p -> { var d = find(p); if (d != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.position().add(0, 1, 0)); }));
+        add(15, () -> shot("19far"));
+        add(160, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG stare after being looked at: " + (find(p) == null ? "gone" : "still"))));
+        // by command: walk up to it
+        add(5, () -> event("stare"));
+        add(40, () -> server(p -> { var d = find(p); System.out.println("DIAG stare cmd: " + (d == null ? "none" : "dist " + d.distanceTo(p)));
+            if (d != null) { var to = p.position().subtract(d.position()).normalize().scale(10); p.teleportTo(d.getX() + to.x, d.getY(), d.getZ() + to.z);
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, d.position().add(0, 1, 0)); } }));
+        add(6, () -> shot("20close"));
+        add(140, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG stare after approach: " + (find(p) == null ? "gone" : "still") + " hp " + p.getHealth())));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

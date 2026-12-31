@@ -54,6 +54,7 @@ public class Dweller extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Integer> ATTACKING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> CLIMBING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LEAPING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> WATCHING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> LEAVING = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ALERT = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDimensions CRAWLING = EntityDimensions.scalable(0.6F, 0.8F);
@@ -78,6 +79,9 @@ public class Dweller extends Monster implements GeoEntity {
     private int quiet;
     /** Ticks into digging itself away. */
     private int leaving;
+    /** Only come to stand far off and look. Stays set while it digs itself away. */
+    private boolean stalker;
+    private int stareTicks, stareLasts, noticed;
     private BlockPos tunnelTo;
     private boolean tunnelling;
     private int tunnelTicks;
@@ -112,6 +116,7 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.define(LEAPING, false);
         entityData.define(ALERT, false);
         entityData.define(LEAVING, false);
+        entityData.define(WATCHING, false);
     }
 
     public State state() {
@@ -156,7 +161,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     public void hear(Vec3 at, int loudness) {
-        if (leaving > 0) return; // its mind is made up
+        if (leaving > 0 || stalker) return; // its mind is made up
         hear(at, loudness, Vec3.ZERO);
     }
 
@@ -205,6 +210,10 @@ public class Dweller extends Monster implements GeoEntity {
         if (level().isClientSide || !isAlive()) return;
         if (leaving > 0) {
             burrowAway();
+            return;
+        }
+        if (stalker) {
+            stare();
             return;
         }
         if (isNoAi()) return;
@@ -268,6 +277,44 @@ public class Dweller extends Monster implements GeoEntity {
         else discard(); // nobody to see it go
     }
 
+    public boolean isWatcher() {
+        return stalker;
+    }
+
+    /** Stand up, far off, and look. It does nothing else: come close, or keep looking, and it goes. */
+    public void watch(ServerPlayer who) {
+        stalker = true;
+        visitor = true;
+        stareLasts = 20 * (14 + random.nextInt(12));
+        entityData.set(WATCHING, true);
+        turnTo(who);
+    }
+
+    private void turnTo(Player who) {
+        float yaw = (float) Math.toDegrees(Math.atan2(who.getZ() - getZ(), who.getX() - getX())) - 90;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+    }
+
+    private void stare() {
+        getNavigation().stop();
+        setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+        ServerPlayer nearest = null;
+        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+            if (!p.isSpectator() && p.isAlive() && (nearest == null || distanceTo(p) < distanceTo(nearest))) nearest = p;
+        }
+        if (nearest == null) {
+            discard();
+            return;
+        }
+        turnTo(nearest);
+        // being looked at for a few seconds sends it off
+        Vec3 to = position().add(0, 1.4, 0).subtract(nearest.getEyePosition()).normalize();
+        if (nearest.getViewVector(1).dot(to) > 0.985 && nearest.hasLineOfSight(this)) noticed++;
+        if (++stareTicks > stareLasts || noticed > 80 || distanceTo(nearest) < 18 || hurtTime > 0) leave();
+    }
+
     /** Down into the floor, head first, bones cracking. */
     public void leave() {
         if (leaving > 0) return;
@@ -278,6 +325,7 @@ public class Dweller extends Monster implements GeoEntity {
         entityData.set(LEAPING, false);
         leapTicks = 0;
         entityData.set(LEAVING, true);
+        entityData.set(WATCHING, false);
         leaving = 1;
     }
 
@@ -843,7 +891,8 @@ public class Dweller extends Monster implements GeoEntity {
             LISTENING = loop("listen"), SNIFFING = loop("sniff"), CLIMB = loop("climb"), CRAWL = loop("crawl"),
             BITE = RawAnimation.begin().thenPlay("attack"),
             POUNCE = RawAnimation.begin().thenPlayAndHold("leap"),
-            DIG_AWAY = RawAnimation.begin().thenPlayAndHold("dig_away");
+            DIG_AWAY = RawAnimation.begin().thenPlayAndHold("dig_away"),
+            STAND = RawAnimation.begin().thenLoop("stand");
 
     private static RawAnimation loop(String name) {
         return RawAnimation.begin().thenLoop(name);
@@ -855,6 +904,10 @@ public class Dweller extends Monster implements GeoEntity {
         if (entityData.get(LEAVING)) {
             a.getController().setAnimationSpeed(1);
             return a.setAndContinue(DIG_AWAY);
+        }
+        if (entityData.get(WATCHING)) {
+            a.getController().setAnimationSpeed(1);
+            return a.setAndContinue(STAND);
         }
         boolean bite = entityData.get(ATTACKING) > 0, leap = entityData.get(LEAPING);
         if (bite || leap) {
