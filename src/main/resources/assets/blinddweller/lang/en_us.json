@@ -22,5 +22,11 @@
   "blinddweller.note1": "IT HEARS",
   "blinddweller.note2": "DO NOT DIG",
   "blinddweller.note3": "DO NOT SHOUT",
-  "blinddweller.note4": "BEHIND YOU"
+  "blinddweller.note4": "BEHIND YOU",
+  "blinddweller.cmd.leaving": "Dwellers leaving: %s",
+  "blinddweller.cmd.removed": "Dwellers removed: %s",
+  "blinddweller.cmd.event": "Event: %s",
+  "blinddweller.cmd.event_fail": "This event cannot happen here",
+  "blinddweller.cmd.spawned": "It is somewhere close. Be quiet.",
+  "blinddweller.cmd.no_room": "There is no room for it here"
 }
