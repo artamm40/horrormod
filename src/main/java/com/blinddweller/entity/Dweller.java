@@ -480,7 +480,7 @@ public class Dweller extends Monster implements GeoEntity {
      * then it either throws itself at them or gives up and digs away.
      */
     private boolean outOfReach() {
-        if (tickCount % 20 != 0 || leapTicks > 0 || entityData.get(CLIMBING) || heard == null
+        if (tickCount % 10 != 0 || leapTicks > 0 || entityData.get(CLIMBING) || heard == null
                 || state() != State.CHARGE && state() != State.SEEK) return false;
         ServerPlayer p = within(32);
         if (p == null || p.position().distanceTo(heard) > 6) {
@@ -528,6 +528,7 @@ public class Dweller extends Monster implements GeoEntity {
         setYRot(yaw);
         setYBodyRot(yaw);
         setDeltaMovement(dx * along, up, dz * along);
+        System.out.println("DIAG leap " + distanceTo(p));
         leapTicks = t + 6;
         pounceWait = 90;
         struck = false;
@@ -638,7 +639,14 @@ public class Dweller extends Monster implements GeoEntity {
         if (crawl(to, speed)) return;
         if (startTunnel(to)) return;
         if (stateTicks % 10 == 1 || getNavigation().isDone()) getNavigation().moveTo(to.x, to.y, to.z, speed);
-        if (getNavigation().isDone() && flat > 0.5) getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+        if (getNavigation().isDone() && flat > 0.5) {
+            // no path: straight on, but not over the edge of a drop
+            BlockPos next = BlockPos.containing(getX() + dx / flat, getY() + 0.2, getZ() + dz / flat);
+            if (dy > -2 && onGround() && open(next) && open(next.below()) && open(next.below(2)) && open(next.below(3))) {
+                setDeltaMovement(0, getDeltaMovement().y, 0);
+                getMoveControl().setWantedPosition(getX(), getY(), getZ(), speed);
+            } else getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
+        }
         stuck = moving ? 0 : stuck + 1;
         if (stuck > 12) {
             stuck = 0;
