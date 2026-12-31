@@ -43,7 +43,8 @@ import java.util.UUID;
 public final class Mine {
     public static final GameRules.Key<GameRules.BooleanValue> HUNTS =
             GameRules.register("dwellerHunts", GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
-    public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive", "burrow", "stare"};
+    public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive", "burrow", "stare",
+            "follow", "reply", "knock", "lurk", "rockfall", "blackout"};
 
     private static final float ARRIVES = 100;
     private static final int REST = 20 * 60 * 3;
@@ -53,7 +54,8 @@ public final class Mine {
         int rest, nextSign = 20 * 25, under;
         /** Ticks of open night still to pass before it next stands and looks. */
         int nextStare = -1;
-        String lastSign = "";
+        /** The last few signs, so that the same ones do not come round again and again. */
+        final java.util.ArrayDeque<String> recent = new java.util.ArrayDeque<>();
     }
 
     private record Later(int[] left, Runnable run) {}
@@ -127,16 +129,19 @@ public final class Mine {
                 else w.pressure = ARRIVES - 10;
             } else if ((w.nextSign -= 20) <= 0 && w.under > 20 * 20) {
                 String sign = pick(p.getRandom(), w.pressure);
-                if (!sign.equals(w.lastSign) && play(p, sign)) w.lastSign = sign;
-                w.nextSign = 20 * (18 + p.getRandom().nextInt(22));
+                if (!w.recent.contains(sign) && play(p, sign)) {
+                    w.recent.add(sign);
+                    if (w.recent.size() > 4) w.recent.remove();
+                    w.nextSign = 20 * (18 + p.getRandom().nextInt(22));
+                } else w.nextSign = 20 * 3; // that one will not do just now: try another shortly
             }
         }
     }
 
     private static String pick(RandomSource random, float pressure) {
-        String[] from = pressure < 35 ? new String[]{"clicks", "grit", "echo"}
-                : pressure < 70 ? new String[]{"echo", "scratch", "torch", "grit"}
-                : new String[]{"scratch", "torch", "breath", "scream"};
+        String[] from = pressure < 35 ? new String[]{"clicks", "grit", "echo", "follow", "reply"}
+                : pressure < 70 ? new String[]{"echo", "scratch", "torch", "grit", "follow", "reply", "knock", "lurk", "rockfall"}
+                : new String[]{"scratch", "torch", "breath", "scream", "knock", "lurk", "rockfall", "blackout"};
         return from[random.nextInt(from.length)];
     }
 
@@ -218,6 +223,12 @@ public final class Mine {
             case "arrive" -> arrive(p);
             case "burrow" -> burrow(p);
             case "stare" -> stare(p);
+            case "follow" -> follow(p);
+            case "reply" -> reply(p);
+            case "knock" -> knock(p);
+            case "lurk" -> lurk(p);
+            case "rockfall" -> rockfall(p);
+            case "blackout" -> blackout(p);
             default -> false;
         };
     }
@@ -318,6 +329,145 @@ public final class Mine {
     private static boolean scream(ServerPlayer p) {
         sound(p.serverLevel(), around(p, 30), BlindDweller.SCREECH.get(), 3.0F, 0.8F);
         later(50, () -> grit(p));
+        return true;
+    }
+
+    private static boolean still(ServerPlayer p, ServerLevel level) {
+        return p.isAlive() && !p.hasDisconnected() && p.level() == level;
+    }
+
+    private static Vec3 behind(ServerPlayer p, double away) {
+        Vec3 look = p.getViewVector(1).multiply(1, 0, 1).normalize();
+        return p.position().add(-look.x * away, 1, -look.z * away);
+    }
+
+    /** Steps behind you that go when you go, and take one step too many when you stop. */
+    private static boolean follow(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        Vec3[] last = {p.position()};
+        boolean[] walking = {false};
+        for (int t = 8; t <= 20 * 16; t += 8) {
+            later(t, () -> {
+                if (!still(p, level)) return;
+                boolean moved = p.position().distanceToSqr(last[0]) > 0.3;
+                last[0] = p.position();
+                if (moved) sound(level, behind(p, 6), BlindDweller.STEP.get(), 0.7F, 1.0F);
+                else if (walking[0]) later(9, () -> sound(level, behind(p, 4), BlindDweller.STEP.get(), 0.9F, 0.85F));
+                walking[0] = moved;
+            });
+        }
+        later(20 * 17, () -> {
+            if (still(p, level)) sound(level, behind(p, 4), BlindDweller.BREATH.get(), 0.7F, 0.9F);
+        });
+        return true;
+    }
+
+    /** A pebble comes rolling out of the dark. Somebody else has them too. */
+    private static boolean reply(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos from = search(p, 6, 10, at -> room(level, at) && seen(p, at));
+        if (from == null) return false;
+        Vec3 start = Vec3.atCenterOf(from.above());
+        Vec3 way = p.position().subtract(start);
+        Vec3 aim = way.subtract(way.multiply(1, 0, 1).normalize().scale(1.8)); // at your feet, not at you
+        var pebble = BlindDweller.PEBBLE_THROWN.get().create(level);
+        pebble.setPos(start);
+        pebble.setItem(new net.minecraft.world.item.ItemStack(BlindDweller.PEBBLE.get()));
+        pebble.setDeltaMovement(aim.x / 12, aim.y / 12 + 0.2, aim.z / 12);
+        level.addFreshEntity(pebble);
+        later(50, () -> sound(level, start, BlindDweller.CLICK.get(), 1.5F, 1.0F));
+        return true;
+    }
+
+    /** Three knocks from inside the rock. Then it waits to hear whether anyone answers. */
+    private static boolean knock(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos wall = search(p, 3, 7, at -> rock(level, at));
+        if (wall == null) return false;
+        Vec3 at = Vec3.atCenterOf(wall);
+        for (int i = 0; i < 3; i++) {
+            later(1 + i * 16, () -> sound(level, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8F, 0.5F));
+        }
+        boolean[] answered = {false};
+        for (int t = 70; t <= 70 + 20 * 8; t += 4) {
+            later(t, () -> {
+                if (answered[0] || !still(p, level) || Noise.level(p) < 5) return;
+                answered[0] = true;
+                sound(level, at, BlindDweller.CLICK.get(), 2.0F, 1.2F);
+                later(20, () -> {
+                    if (still(p, level) && !burrow(p)) arrive(p);
+                });
+            });
+        }
+        later(70 + 20 * 8 + 10, () -> {
+            if (!answered[0]) sound(level, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.4F, 0.5F);
+        });
+        return true;
+    }
+
+    /** It is standing down the tunnel, not moving. */
+    private static boolean lurk(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (coming || anyDweller(level.getServer())) return false;
+        Vec3 look = p.getViewVector(1).multiply(1, 0, 1).normalize();
+        BlockPos at = search(p, 15, 22, a -> room(level, a) && seen(p, a)
+                && Vec3.atCenterOf(a).subtract(p.position()).multiply(1, 0, 1).normalize().dot(look) > 0.3);
+        if (at == null) return false;
+        Dweller d = BlindDweller.DWELLER.get().create(level);
+        d.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        d.watch(p);
+        level.addFreshEntity(d);
+        sound(level, d.position(), BlindDweller.CLICK.get(), 1.0F, 0.9F);
+        return true;
+    }
+
+    /** The roof gives way a few steps back, the way you came. */
+    private static boolean rockfall(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        BlockPos middle = BlockPos.containing(behind(p, 4));
+        List<BlockPos> loose = new ArrayList<>();
+        for (BlockPos column : new BlockPos[]{middle, middle.east(), middle.south(), middle.west(), middle.north()}) {
+            if (loose.size() >= 3 || !level.getBlockState(column).isAir()) continue;
+            BlockPos top = column;
+            for (int i = 0; i < 5 && level.getBlockState(top.above()).isAir(); i++) top = top.above();
+            if (rock(level, top.above()) && level.getBlockState(top.below()).isAir()) loose.add(top);
+        }
+        if (loose.isEmpty()) return false;
+        sound(level, Vec3.atCenterOf(middle.above()), SoundEvents.GRAVEL_BREAK, 2.0F, 0.5F);
+        for (int i = 0; i < loose.size(); i++) {
+            BlockPos at = loose.get(i);
+            later(12 + i * 4, () -> {
+                if (!level.getBlockState(at).isAir()) return;
+                net.minecraft.world.entity.item.FallingBlockEntity.fall(level, at, Blocks.GRAVEL.defaultBlockState());
+                sound(level, Vec3.atCenterOf(at), SoundEvents.GRAVEL_BREAK, 1.5F, 0.7F);
+            });
+        }
+        return true;
+    }
+
+    /** The torches go out one after another, the far ones first. */
+    private static boolean blackout(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
+        List<BlockPos> torches = new ArrayList<>();
+        for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-14, -4, -14), p.blockPosition().offset(14, 4, 14))) {
+            if (level.getBlockState(at).getBlock() instanceof TorchBlock) torches.add(at.immutable());
+        }
+        if (torches.size() < 3) return false;
+        torches.sort(java.util.Comparator.comparingDouble((BlockPos at) -> -at.distSqr(p.blockPosition())));
+        int count = Math.min(6, torches.size());
+        for (int i = 0; i < count; i++) {
+            BlockPos at = torches.get(i);
+            later(1 + i * 18, () -> {
+                if (!(level.getBlockState(at).getBlock() instanceof TorchBlock)) return;
+                sound(level, Vec3.atCenterOf(at), SoundEvents.FIRE_EXTINGUISH, 0.8F, 0.8F);
+                level.destroyBlock(at, true);
+            });
+        }
+        later(count * 18 + 20, () -> {
+            if (still(p, level)) sound(level, behind(p, 3), BlindDweller.CLICK.get(), 1.2F, 0.9F);
+        });
         return true;
     }
 
