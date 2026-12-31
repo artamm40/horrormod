@@ -90,7 +90,7 @@ public class DiagShot {
                 + " client=" + Minecraft.getInstance().level.getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition()))));
         add(10, () -> shot("1noon"));
         add(5, () -> cmd("time set midnight"));
-        add(60, () -> shot("2night"));
+        add(300, () -> shot("2night"));
         add(5, () -> cmd("fill -3 203 -3 3 203 3 minecraft:light"));
         add(60, () -> shot("3lit"));
         add(5, () -> { cmd("fill -3 203 -3 3 203 3 minecraft:air"); cmd("time set noon"); });
