@@ -16,5 +16,11 @@
   "subtitles.blinddweller.bones": "Bones cracking",
   "item.blinddweller.pebble": "Pebble",
   "item.blinddweller.pebble.tip": "Throw it: the dweller goes after the clatter",
-  "entity.blinddweller.pebble": "Pebble"
+  "entity.blinddweller.pebble": "Pebble",
+  "blinddweller.freeze": "Freeze.",
+  "blinddweller.note0": "HUSH",
+  "blinddweller.note1": "IT HEARS",
+  "blinddweller.note2": "DO NOT DIG",
+  "blinddweller.note3": "DO NOT SHOUT",
+  "blinddweller.note4": "BEHIND YOU"
 }

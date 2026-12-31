@@ -96,19 +96,36 @@ public class DiagShot {
         add(100, () -> cmd("time set noon"));
 
         add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 -29 0.5"); });
-        add(40, () -> cmd("fill -10 -33 -6 10 -25 46 minecraft:stone"));
-        add(20, () -> { cmd("fill -6 -30 -1 6 -28 1 minecraft:air"); cmd("fill -6 -30 39 6 -28 41 minecraft:air"); });
-        add(10, () -> cmd("tp @s 0.5 -30 0.5 0 0"));
-        add(20, () -> { cmd("gamemode survival"); cmd("effect give @s minecraft:resistance 600 4 true"); });
-        add(10, () -> cmd("summon blinddweller:dweller 0.5 -30 40.5"));
-        add(40, () -> server(p -> System.out.println("DIAG voice start dist " + find(p).distanceTo(p) + " " + find(p).state())));
-        add(1, () -> server(p -> Noise.voice(p.getUUID(), 10)));
-        for (int i = 1; i <= 14; i++) {
-            int n = i;
-            add(1, () -> {});
-            add(20, () -> server(p -> Noise.voice(p.getUUID(), 10)));
-            add(1, () -> server(p -> { var d = find(p); System.out.println("DIAG shout " + n + (d == null ? " gone" : " " + d.state() + " dist=" + d.distanceTo(p))); }));
-        }
+        add(40, () -> cmd("fill -24 -34 -8 24 -24 8 minecraft:stone"));
+        add(20, () -> cmd("fill -16 -30 0 16 -29 0 minecraft:air"));
+        add(10, () -> { cmd("setblock 4 -30 0 minecraft:oak_door[half=lower,facing=east]"); cmd("setblock 4 -29 0 minecraft:oak_door[half=upper,facing=east]"); });
+        add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 15"));
+        add(20, () -> { cmd("gamemode survival"); cmd("effect give @s minecraft:night_vision 600 0 true"); cmd("effect give @s minecraft:resistance 600 4 true"); });
+        add(60, () -> event("doors"));
+        add(30, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG door open " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(4, -30, 0)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN))));
+        add(5, () -> event("note"));
+        add(10, () -> cmd("tp @s 0.5 -30 0.5 90 25"));
+        add(30, () -> shot("24note"));
+        add(5, () -> server(p -> System.out.println("DIAG note " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(-3, -30, 0)).getBlock())));
+        add(5, () -> cmd("fill -16 -30 0 16 -29 0 minecraft:air"));
+        add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 10"));
+        add(10, () -> event("seal"));
+        add(30, () -> {});
+        add(5, () -> server(p -> { for (int x = -10; x <= -4; x++) if (p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -30, 0)).is(net.minecraft.world.level.block.Blocks.COBBLESTONE))
+            System.out.println("DIAG sealed at " + x + " upper " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -29, 0)).getBlock()); }));
+        add(5, () -> event("dark"));
+        add(20, () -> server(p -> System.out.println("DIAG dark effect " + p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))));
+        add(170, () -> {});
+        add(5, () -> event("freeze"));
+        add(30, () -> shot("25freeze"));
+        add(200, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG freeze quiet: " + (find(p) == null ? "nobody came" : "came"))));
+        add(5, () -> event("freeze"));
+        add(60, () -> {});
+        add(5, () -> noise(7));
+        add(80, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG freeze noisy: " + (find(p) == null ? "nobody" : "came"))));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

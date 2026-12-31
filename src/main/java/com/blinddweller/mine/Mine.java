@@ -19,6 +19,14 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
@@ -44,7 +52,8 @@ public final class Mine {
     public static final GameRules.Key<GameRules.BooleanValue> HUNTS =
             GameRules.register("dwellerHunts", GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
     public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive", "burrow", "stare",
-            "follow", "reply", "knock", "lurk", "rockfall", "blackout"};
+            "follow", "reply", "knock", "lurk", "rockfall", "blackout",
+            "freeze", "doors", "seal", "note", "dark"};
 
     private static final float ARRIVES = 100;
     private static final int REST = 20 * 60 * 4;
@@ -140,8 +149,8 @@ public final class Mine {
 
     private static String pick(RandomSource random, float pressure) {
         String[] from = pressure < 35 ? new String[]{"clicks", "grit", "echo", "follow", "reply"}
-                : pressure < 70 ? new String[]{"echo", "scratch", "torch", "grit", "follow", "reply", "knock", "lurk", "rockfall"}
-                : new String[]{"scratch", "torch", "breath", "scream", "knock", "lurk", "rockfall", "blackout"};
+                : pressure < 70 ? new String[]{"echo", "scratch", "torch", "grit", "follow", "reply", "knock", "lurk", "rockfall", "note", "doors", "freeze"}
+                : new String[]{"scratch", "torch", "breath", "scream", "knock", "lurk", "rockfall", "blackout", "freeze", "seal", "dark", "doors"};
         return from[random.nextInt(from.length)];
     }
 
@@ -229,6 +238,11 @@ public final class Mine {
             case "lurk" -> lurk(p);
             case "rockfall" -> rockfall(p);
             case "blackout" -> blackout(p);
+            case "freeze" -> freeze(p);
+            case "doors" -> doors(p);
+            case "seal" -> seal(p);
+            case "note" -> note(p);
+            case "dark" -> dark(p);
             default -> false;
         };
     }
@@ -467,6 +481,121 @@ public final class Mine {
         }
         later(count * 18 + 20, () -> {
             if (still(p, level)) sound(level, behind(p, 3), BlindDweller.CLICK.get(), 1.2F, 0.9F);
+        });
+        return true;
+    }
+
+    /** A heartbeat and one word. Whoever stirs in the next few seconds is heard. */
+    private static boolean freeze(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        p.displayClientMessage(net.minecraft.network.chat.Component.translatable("blinddweller.freeze")
+                .withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
+        for (int t = 1, gap = 24; t < 20 * 8; t += gap, gap = Math.max(10, gap - 2)) {
+            later(t, () -> sound(level, p.position(), SoundEvents.WARDEN_HEARTBEAT, 1.2F, 1.0F));
+        }
+        boolean[] given = {false};
+        for (int t = 40; t <= 20 * 8; t += 4) { // two seconds to stop
+            later(t, () -> {
+                if (given[0] || !still(p, level) || Noise.level(p) < 3) return;
+                given[0] = true;
+                sound(level, around(p, 9), BlindDweller.SCREECH.get(), 2.0F, 1.0F);
+                later(15, () -> {
+                    if (still(p, level) && !burrow(p)) arrive(p);
+                });
+            });
+        }
+        later(20 * 8 + 20, () -> {
+            if (!given[0] && still(p, level)) sound(level, around(p, 14), BlindDweller.CLICK.get(), 1.0F, 0.8F);
+        });
+        return true;
+    }
+
+    /** Wooden doors and trapdoors nearby open, or shut, by themselves. */
+    private static boolean doors(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
+        List<BlockPos> found = new ArrayList<>();
+        for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-12, -4, -12), p.blockPosition().offset(12, 4, 12))) {
+            BlockState state = level.getBlockState(at);
+            boolean door = state.is(BlockTags.WOODEN_DOORS)
+                    && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER;
+            if (door || state.is(BlockTags.WOODEN_TRAPDOORS)) found.add(at.immutable());
+        }
+        if (found.isEmpty()) return false;
+        for (int i = 0; i < Math.min(4, found.size()); i++) {
+            BlockPos at = found.get(i);
+            later(1 + i * 14, () -> {
+                BlockState state = level.getBlockState(at);
+                if (state.getBlock() instanceof DoorBlock door) {
+                    door.setOpen(null, level, state, at, !state.getValue(DoorBlock.OPEN));
+                } else if (state.getBlock() instanceof TrapDoorBlock) {
+                    level.setBlock(at, state.cycle(TrapDoorBlock.OPEN), 3);
+                    sound(level, Vec3.atCenterOf(at), state.getValue(TrapDoorBlock.OPEN) ? SoundEvents.WOODEN_TRAPDOOR_CLOSE
+                            : SoundEvents.WOODEN_TRAPDOOR_OPEN, 1.0F, 0.8F);
+                }
+            });
+        }
+        return true;
+    }
+
+    private static boolean wall(ServerLevel level, BlockPos at) {
+        return !level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    /** The narrow way you came by is stopped up with stones. */
+    private static boolean seal(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        for (int away = 5; away <= 9; away++) {
+            BlockPos at = BlockPos.containing(behind(p, away).add(0, -0.8, 0));
+            boolean narrow = wall(level, at.east()) && wall(level, at.west()) || wall(level, at.north()) && wall(level, at.south());
+            if (!narrow || !room(level, at) || !wall(level, at.above(2))
+                    || !level.getEntities(null, new net.minecraft.world.phys.AABB(at).expandTowards(0, 1, 0)).isEmpty()) continue;
+            sound(level, Vec3.atCenterOf(at), SoundEvents.GRAVEL_BREAK, 1.8F, 0.6F);
+            level.setBlock(at, Blocks.COBBLESTONE.defaultBlockState(), 3);
+            later(12, () -> {
+                if (!level.getBlockState(at.above()).isAir()) return;
+                level.setBlock(at.above(), Blocks.COBBLESTONE.defaultBlockState(), 3);
+                sound(level, Vec3.atCenterOf(at), SoundEvents.STONE_PLACE, 1.8F, 0.6F);
+            });
+            return true;
+        }
+        return false;
+    }
+
+    /** A sign stands where there was none a moment ago. */
+    private static boolean note(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
+        BlockPos at = BlockPos.containing(behind(p, 3).add(0, -0.8, 0));
+        if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
+            return false;
+        }
+        float yaw = (float) Math.toDegrees(Math.atan2(p.getZ() - at.getZ() - 0.5, p.getX() - at.getX() - 0.5)) - 90;
+        level.setBlock(at, Blocks.OAK_SIGN.defaultBlockState()
+                .setValue(StandingSignBlock.ROTATION, RotationSegment.convertToSegment(yaw)), 3);
+        if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
+            var words = net.minecraft.network.chat.Component.translatable("blinddweller.note" + p.getRandom().nextInt(5));
+            sign.updateText(text -> text.setMessage(1, words).setColor(net.minecraft.world.item.DyeColor.RED)
+                    .setHasGlowingText(true), true);
+        }
+        sound(level, Vec3.atCenterOf(at), SoundEvents.WOOD_PLACE, 1.0F, 0.7F);
+        return true;
+    }
+
+    /** The light goes out of your eyes; it comes close, breathes, and is gone. */
+    private static boolean dark(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 8, 0, false, false));
+        Vec3 way = around(p, 1).subtract(p.position());
+        for (int i = 0; i < 3; i++) {
+            Vec3 at = p.position().add(way.x * (10 - i * 3.5), 1, way.z * (10 - i * 3.5));
+            later(20 + i * 30, () -> sound(level, at, BlindDweller.CLICK.get(), 1.4F, 1.0F));
+        }
+        later(120, () -> {
+            if (!still(p, level)) return;
+            Vec3 face = p.getEyePosition().add(p.getViewVector(1));
+            sound(level, face, BlindDweller.BREATH.get(), 1.4F, 0.9F);
         });
         return true;
     }
