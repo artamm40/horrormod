@@ -277,6 +277,11 @@ public class Dweller extends Monster implements GeoEntity {
         else discard(); // nobody to see it go
     }
 
+    /** Seen by the client too: it is standing and looking. */
+    public boolean isStanding() {
+        return entityData.get(WATCHING);
+    }
+
     public boolean isWatcher() {
         return stalker;
     }
@@ -312,7 +317,7 @@ public class Dweller extends Monster implements GeoEntity {
         // being looked at for a few seconds sends it off
         Vec3 to = position().add(0, 1.4, 0).subtract(nearest.getEyePosition()).normalize();
         if (nearest.getViewVector(1).dot(to) > 0.985 && nearest.hasLineOfSight(this)) noticed++;
-        if (++stareTicks > stareLasts || noticed > 80 || distanceTo(nearest) < 18 || hurtTime > 0) leave();
+        if (++stareTicks > stareLasts || noticed > 80 || distanceTo(nearest) < 14 || hurtTime > 0) leave();
     }
 
     /** Down into the floor, head first, bones cracking. */

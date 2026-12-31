@@ -180,7 +180,7 @@ public final class Mine {
         if (coming || anyDweller(level.getServer())) return false;
         RandomSource r = p.getRandom();
         for (int i = 0; i < 300; i++) {
-            double a = Math.toRadians(p.getYRot() + (r.nextDouble() * 140 - 70)), away = 28 + r.nextDouble() * 14;
+            double a = Math.toRadians(p.getYRot() + (r.nextDouble() * 140 - 70)), away = 22 + r.nextDouble() * 10;
             int x = (int) Math.floor(p.getX() - Math.sin(a) * away), z = (int) Math.floor(p.getZ() + Math.cos(a) * away);
             if (!level.isLoaded(new BlockPos(x, p.getBlockY(), z))) continue;
             BlockPos at = new BlockPos(x, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);

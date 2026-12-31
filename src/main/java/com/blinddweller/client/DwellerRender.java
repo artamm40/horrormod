@@ -46,6 +46,34 @@ public final class DwellerRender extends GeoEntityRenderer<Dweller> {
         }
     }
 
+    private static final RenderType FAR_EYE =
+            RenderType.eyes(new ResourceLocation(BlindDweller.ID, "textures/entity/far_eye.png"));
+
+    /** Far off in the dark the model's own eyes are less than a pixel: two points of light that carry. */
+    @Override
+    public void render(Dweller dweller, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(dweller, yaw, partial, pose, buffers, light);
+        double away = Math.sqrt(entityRenderDispatcher.distanceToSqr(dweller));
+        if (!dweller.isStanding() || away < 9) return;
+        double turn = Math.toRadians(net.minecraft.util.Mth.rotLerp(partial, dweller.yBodyRotO, dweller.yBodyRot));
+        double fx = -Math.sin(turn), fz = Math.cos(turn);
+        float size = (float) Math.min(0.13, away * 0.0045);
+        double apart = Math.max(0.097, size * 1.25);
+        for (int side = -1; side <= 1; side += 2) {
+            pose.pushPose();
+            pose.translate(fx * 0.3 + fz * apart * side, 2.19, fz * 0.3 - fx * apart * side);
+            pose.mulPose(entityRenderDispatcher.cameraOrientation());
+            PoseStack.Pose at = pose.last();
+            VertexConsumer out = buffers.getBuffer(FAR_EYE);
+            float[][] corners = {{-1, -1, 0, 1}, {1, -1, 1, 1}, {1, 1, 1, 0}, {-1, 1, 0, 0}};
+            for (float[] c : corners) {
+                out.vertex(at.pose(), c[0] * size, c[1] * size, 0).color(255, 255, 255, 255).uv(c[2], c[3])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(15728640).normal(at.normal(), 0, 1, 0).endVertex();
+            }
+            pose.popPose();
+        }
+    }
+
     /** The ears are torn thin skin: seen from both sides, holes and all. */
     @Override
     public RenderType getRenderType(Dweller dweller, ResourceLocation texture,
