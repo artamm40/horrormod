@@ -93,43 +93,10 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        // every sign, in a room with a torch
-        cave("signs", () -> { cmd("fill -10 -28 -4 4 -26 4 minecraft:air"); cmd("setblock -8 -28 0 minecraft:torch"); cmd("tp @s 0.5 -28 0.5 90 10"); });
-        for (String e : com.blinddweller.mine.Mine.EVENTS) {
-            if (!e.equals("arrive")) add(150, () -> event(e));
-        }
-        add(5, () -> server(p -> System.out.println("DIAG torch left: " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(-8, -28, 0)))));
-
-        // it comes out of the wall of a side room, by pressure alone
-        cave("arrive", () -> { cmd("fill -3 -28 -2 3 -26 2 minecraft:air"); cmd("fill 8 -28 -3 14 -26 3 minecraft:air"); cmd("tp @s 0.5 -28 0.5 90 10"); });
-        add(10, () -> cmd("gamemode survival"));
-        add(40, () -> server(p -> com.blinddweller.mine.Mine.addPressure(p, 100)));
-        add(70, () -> shot("5wall"));
-        add(60, () -> server(p -> Noise.make(p, 5)));
-        add(200, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
-
-        // ten blocks of solid rock between it and the noise
-        cave("tunnel", () -> { cmd("fill -2 -28 -1 0 -26 1 minecraft:air"); cmd("fill 11 -28 -1 13 -26 1 minecraft:air"); cmd("tp @s -0.5 -28 0.5 -90 10"); });
-        add(10, () -> cmd("gamemode survival"));
-        add(10, () -> cmd("summon blinddweller:dweller 12.5 -28 0.5"));
-        add(20, () -> noise(8));
-        add(100, () -> noise(5));
-        add(100, () -> noise(5));
-        add(150, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
-
-        // the same, but higher up and with water in the way: it must not let the water out
-        cave("water", () -> { cmd("fill -2 -26 -1 0 -24 1 minecraft:air"); cmd("fill 11 -28 -1 13 -26 1 minecraft:air");
-            cmd("fill 6 -29 -6 6 -21 6 minecraft:water"); cmd("tp @s -0.5 -26 0.5 -90 10"); });
-        add(10, () -> cmd("summon blinddweller:dweller 12.5 -28 0.5"));
-        add(20, () -> server(p -> Dweller.noiseAt(p.serverLevel(), p.position(), 8)));
-        add(200, () -> {});
-        add(5, () -> server(p -> {
-            int wet = 0;
-            for (var at : net.minecraft.core.BlockPos.betweenClosed(7, -30, -6, 13, -22, 6)) if (!p.serverLevel().getFluidState(at).isEmpty()) wet++;
-            System.out.println("DIAG water leaked blocks: " + wet);
-        }));
+        cave("leave", () -> { cmd("fill -3 -28 -2 3 -26 2 minecraft:air"); cmd("fill 8 -28 -3 14 -26 3 minecraft:air"); cmd("tp @s 0.5 -28 0.5 -90 10"); });
+        add(10, () -> event("arrive"));
+        add(1800, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG after silence, dweller: " + (find(p) != null))));
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
