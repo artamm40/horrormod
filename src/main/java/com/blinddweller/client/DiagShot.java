@@ -116,8 +116,8 @@ public class DiagShot {
         add(10, () -> cmd("summon blinddweller:dweller 17.5 -28 0.5 {NoAI:1b}"));
         add(20, () -> ping());
         add(10, () -> cmd("tp @e[type=blinddweller:dweller] -8.5 -28 0.5"));
-        add(120, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
-        add(30, () -> shot("9echo"));
+        add(30, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
+        add(20, () -> shot("9echo"));
 
         // the short way: 12 blocks of rock, timed
         cave("burrow", () -> { cmd("fill -3 -28 -2 0 -26 2 minecraft:air"); cmd("tp @s -1.5 -28 0.5 -90 8"); });
@@ -127,6 +127,14 @@ public class DiagShot {
         add(200, () -> {});
         add(5, () -> Minecraft.getInstance().player.respawn());
         add(5, () -> cmd("dweller remove"));
+
+        // the one already in the world takes the short way
+        cave("rush", () -> { cmd("fill -3 -28 -1 0 -26 1 minecraft:air"); cmd("fill 12 -28 -1 14 -26 1 minecraft:air"); cmd("tp @s -1.5 -28 0.5 -90 8"); });
+        add(10, () -> cmd("gamemode survival"));
+        add(20, () -> cmd("summon blinddweller:dweller 13.5 -28 0.5"));
+        add(10, () -> event("burrow"));
+        add(200, () -> {});
+        add(5, () -> Minecraft.getInstance().player.respawn());
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
