@@ -15,18 +15,8 @@
   "item.blinddweller.lantern.tip1": "Светит туда, куда смотришь",
   "item.blinddweller.lantern.tip2": "ПКМ: бросить колокольчик-приманку (раз в 30 с)",
   "item.blinddweller.lantern.tip3": "Shift+ПКМ: прикрыть свет. Пламя дрожит, когда он рядом",
-  "item.blinddweller.locator": "Эхолокатор",
-  "item.blinddweller.locator.tip1": "ПКМ: послать щелчок и узнать, рядом ли он",
-  "item.blinddweller.locator.tip2": "Сам щелчок слышно только вблизи",
-  "locator.blinddweller.0": "Тихо: никого рядом",
-  "locator.blinddweller.1": "Далеко",
-  "locator.blinddweller.2": "Близко",
-  "locator.blinddweller.3": "ОН РЯДОМ",
-  "locator.blinddweller.ahead": "впереди",
-  "locator.blinddweller.behind": "позади",
-  "locator.blinddweller.right": "справа",
-  "locator.blinddweller.left": "слева",
-  "locator.blinddweller.above": "выше",
-  "locator.blinddweller.below": "ниже",
-  "locator.blinddweller.digging": "копает!"
+  "item.blinddweller.locator": "ЭМП-детектор",
+  "item.blinddweller.locator.tip1": "В руке показывает, насколько он близко",
+  "item.blinddweller.locator.tip2": "Направь на него, и сигнал станет сильнее. Лампочки скачут: копает",
+  "item.blinddweller.locator.tip3": "ПКМ: включить или выключить"
 }

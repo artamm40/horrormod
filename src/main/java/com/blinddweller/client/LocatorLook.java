@@ -9,12 +9,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-/** The locator's little window takes the colour of the last answer. */
+/** The reader's lamps. */
 @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class LocatorLook {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> ItemProperties.register(BlindDweller.LOCATOR.get(), new ResourceLocation(BlindDweller.ID, "signal"),
-                (stack, level, holder, seed) -> LocatorItem.signal(stack, holder != null ? holder.level() : level)));
+                (stack, level, holder, seed) -> LocatorItem.signal(stack)));
     }
 }

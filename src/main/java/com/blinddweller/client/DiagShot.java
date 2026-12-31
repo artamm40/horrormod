@@ -93,9 +93,8 @@ public class DiagShot {
         return n;
     }
 
-    private static void ping() {
-        server(p -> System.out.println("DIAG ping: " + com.blinddweller.item.LocatorItem.answer(p, p.getMainHandItem()).getString()
-                + " signal=" + p.getMainHandItem().getTag().getInt("Signal")));
+    private static void reading(String what) {
+        server(p -> System.out.println("DIAG emf " + what + ": " + p.getMainHandItem().getOrCreateTag().getInt("Signal")));
     }
 
     private static void build() {
@@ -106,35 +105,20 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> server(p -> System.out.println("DIAG given: " + p.getInventory().countItem(com.blinddweller.BlindDweller.LOCATOR.get()))));
-        // the locator: nothing, then far, near and very close
-        cave("echo", () -> { cmd("fill -18 -28 -3 18 -25 3 minecraft:air"); cmd("tp @s -16.5 -28 0.5 -90 8"); cmd("clear @s"); });
+        cave("emf", () -> { cmd("fill -18 -28 -3 40 -25 3 minecraft:air"); cmd("tp @s -16.5 -28 0.5 -90 8"); cmd("clear @s"); });
         add(10, () -> cmd("time set midnight"));
         add(10, () -> cmd("item replace entity @s weapon.mainhand with blinddweller:locator"));
-        add(20, () -> cmd("item replace entity @s weapon.offhand with blinddweller:lantern"));
-        add(40, () -> ping());
-        add(10, () -> cmd("summon blinddweller:dweller 17.5 -28 0.5 {NoAI:1b}"));
-        add(20, () -> ping());
-        add(10, () -> cmd("tp @e[type=blinddweller:dweller] -8.5 -28 0.5"));
-        add(30, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
-        add(20, () -> shot("9echo"));
-
-        // the short way: 12 blocks of rock, timed
-        cave("burrow", () -> { cmd("fill -3 -28 -2 0 -26 2 minecraft:air"); cmd("tp @s -1.5 -28 0.5 -90 8"); });
-        add(10, () -> cmd("gamemode survival"));
-        add(10, () -> event("burrow"));
-        add(60, () -> shot("10digging"));
-        add(200, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
+        add(10, () -> cmd("item replace entity @s weapon.offhand with blinddweller:lantern"));
+        add(80, () -> { reading("nobody"); shot("11idle"); });
+        add(10, () -> cmd("summon blinddweller:dweller 22.5 -28 0.5 {NoAI:1b}"));
+        add(40, () -> reading("39 ahead"));
+        add(5, () -> cmd("tp @e[type=blinddweller:dweller] -1.5 -28 0.5"));
+        add(40, () -> { reading("15 ahead"); shot("12near"); });
+        add(10, () -> cmd("tp @e[type=blinddweller:dweller] -10.5 -28 0.5"));
+        add(60, () -> { reading("6 ahead"); shot("13close"); });
+        add(10, () -> server(p -> p.getMainHandItem().use(p.serverLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND)));
+        add(40, () -> reading("switched off"));
         add(5, () -> cmd("dweller remove"));
-
-        // the one already in the world takes the short way
-        cave("rush", () -> { cmd("fill -3 -28 -1 0 -26 1 minecraft:air"); cmd("fill 12 -28 -1 14 -26 1 minecraft:air"); cmd("tp @s -1.5 -28 0.5 -90 8"); });
-        add(10, () -> cmd("gamemode survival"));
-        add(20, () -> cmd("summon blinddweller:dweller 13.5 -28 0.5"));
-        add(10, () -> event("burrow"));
-        add(200, () -> {});
-        add(5, () -> Minecraft.getInstance().player.respawn());
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
