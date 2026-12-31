@@ -716,7 +716,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     private boolean startTunnel(Vec3 to) {
         if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level(), this)
-                || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 32) return false;
+                || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 64) return false;
         Path walk = getNavigation().createPath(BlockPos.containing(to), 1);
         if (walk != null && walk.canReach()) return false;
         tunnelling = true;

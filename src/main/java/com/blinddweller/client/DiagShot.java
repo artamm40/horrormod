@@ -95,16 +95,15 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 151 0.5 -90 2"); });
-        add(40, () -> cmd("fill -8 149 -8 64 149 8 minecraft:stone"));
-        add(20, () -> cmd("fill 30 150 -8 31 155 8 minecraft:stone"));
-        add(10, () -> { cmd("time set noon"); cmd("tp @s 0.5 150 0.5 -90 5"); });
-        add(10, () -> cmd("gamemode survival"));
-        add(10, () -> cmd("summon blinddweller:dweller 55.5 150 0.5"));
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 -29 0.5"); });
+        add(40, () -> cmd("fill -10 -33 -6 10 -25 46 minecraft:stone"));
+        add(20, () -> { cmd("fill -6 -30 -1 6 -28 1 minecraft:air"); cmd("fill -6 -30 39 6 -28 41 minecraft:air"); });
+        add(10, () -> cmd("tp @s 0.5 -30 0.5 0 0"));
+        add(20, () -> { cmd("gamemode survival"); cmd("effect give @s minecraft:resistance 600 4 true"); });
+        add(10, () -> cmd("summon blinddweller:dweller 0.5 -30 40.5"));
         add(40, () -> server(p -> System.out.println("DIAG voice start dist " + find(p).distanceTo(p) + " " + find(p).state())));
-        // a shout from 55 blocks, through a wall
         add(1, () -> server(p -> Noise.voice(p.getUUID(), 10)));
-        for (int i = 1; i <= 8; i++) {
+        for (int i = 1; i <= 14; i++) {
             int n = i;
             add(1, () -> {});
             add(20, () -> server(p -> Noise.voice(p.getUUID(), 10)));
