@@ -1,6 +1,7 @@
 package com.blinddweller;
 
 import com.blinddweller.entity.Dweller;
+import com.blinddweller.mine.Mine;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -23,11 +24,26 @@ public final class Commands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("dweller").requires(s -> s.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("spawn").executes(Commands::spawn))
+                .then(events())
                 .then(net.minecraft.commands.Commands.literal("remove").executes(c -> {
                     int n = remove(c.getSource());
                     c.getSource().sendSuccess(() -> Component.literal("Двеллеров убрано: " + n), false);
                     return n;
                 })));
+    }
+
+    /** /dweller event name: each sign of it, and its arrival, on demand. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> events() {
+        var event = net.minecraft.commands.Commands.literal("event");
+        for (String name : Mine.EVENTS) {
+            event.then(net.minecraft.commands.Commands.literal(name).executes(c -> {
+                boolean done = Mine.play(c.getSource().getPlayerOrException(), name);
+                if (done) c.getSource().sendSuccess(() -> Component.literal("Ивент: " + name), false);
+                else c.getSource().sendFailure(Component.literal("Тут этот ивент не сработает"));
+                return done ? 1 : 0;
+            }));
+        }
+        return event;
     }
 
     private static int remove(CommandSourceStack source) {
