@@ -54,7 +54,7 @@ public class LocatorItem extends Item {
         boolean held = p.getMainHandItem() == stack || p.getOffhandItem() == stack;
         int signal = held && on(stack) ? read(p) : 0;
         if (signal != signal(stack)) stack.getOrCreateTag().putInt("Signal", signal);
-        if (signal < 2) return;
+        if (signal < 2 || signal >= 5) return; // at the top of the scale it holds its breath
         int every = signal == 2 ? 24 : signal == 3 ? 14 : signal == 4 ? 8 : 4;
         if (p.tickCount % every == 0) { // heard by whoever stands near, not by the dweller
             level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS,
