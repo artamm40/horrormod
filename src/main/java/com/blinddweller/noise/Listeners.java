@@ -165,7 +165,9 @@ public final class Listeners {
     @SubscribeEvent
     public static void landed(ProjectileImpactEvent event) {
         if (event.getProjectile().level() instanceof ServerLevel level) {
-            Dweller.noiseAt(level, event.getRayTraceResult().getLocation(), 7);
+            if (event.getProjectile() instanceof com.blinddweller.entity.Pebble) {
+                Dweller.lureTo(level, event.getRayTraceResult().getLocation());
+            } else Dweller.noiseAt(level, event.getRayTraceResult().getLocation(), 7);
         }
     }
 

@@ -89,5 +89,6 @@ public final class DwellerRender extends GeoEntityRenderer<Dweller> {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(BlindDweller.DWELLER.get(), DwellerRender::new);
+        event.registerEntityRenderer(BlindDweller.PEBBLE_THROWN.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
 }

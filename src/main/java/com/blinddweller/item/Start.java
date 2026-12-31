@@ -16,7 +16,8 @@ public final class Start {
     @SubscribeEvent
     public static void joined(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        player.awardRecipesByKey(new ResourceLocation[]{new ResourceLocation(BlindDweller.ID, "locator")});
+        player.awardRecipesByKey(new ResourceLocation[]{new ResourceLocation(BlindDweller.ID, "locator"),
+                new ResourceLocation(BlindDweller.ID, "pebble"), new ResourceLocation(BlindDweller.ID, "pebble_deepslate")});
         CompoundTag kept = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (kept.getBoolean("blinddweller.locator")) return;
         kept.putBoolean("blinddweller.locator", true);
