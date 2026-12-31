@@ -25,6 +25,7 @@ public final class Commands {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("dweller").requires(s -> s.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("spawn").executes(Commands::spawn))
                 .then(events())
+                .then(structures())
                 .then(net.minecraft.commands.Commands.literal("leave").executes(c -> {
                     int n = 0;
                     for (ServerLevel level : c.getSource().getServer().getAllLevels()) {
@@ -44,6 +45,20 @@ public final class Commands {
                     c.getSource().sendSuccess(() -> Component.translatable("blinddweller.cmd.removed", n), false);
                     return n;
                 })));
+    }
+
+    /** /dweller structure name: builds one of the cave places a few blocks ahead. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> structures() {
+        var structure = net.minecraft.commands.Commands.literal("structure");
+        for (String kind : com.blinddweller.world.Ruins.KINDS) {
+            structure.then(net.minecraft.commands.Commands.literal(kind).executes(c -> {
+                var p = c.getSource().getPlayerOrException();
+                var at = p.blockPosition().relative(p.getDirection(), 7);
+                com.blinddweller.world.Ruins.build(p.serverLevel(), at, kind, p.getRandom());
+                return 1;
+            }));
+        }
+        return structure;
     }
 
     /** /dweller event name: each sign of it, and its arrival, on demand. */

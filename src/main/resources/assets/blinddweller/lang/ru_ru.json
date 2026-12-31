@@ -28,5 +28,11 @@
   "blinddweller.cmd.event": "Ивент: %s",
   "blinddweller.cmd.event_fail": "Тут этот ивент не сработает",
   "blinddweller.cmd.spawned": "Он где-то рядом. Не шуми.",
-  "blinddweller.cmd.no_room": "Тут ему негде встать"
+  "blinddweller.cmd.no_room": "Тут ему негде встать",
+  "blinddweller.ruin.camp.1": "МЫ ШУМЕЛИ",
+  "blinddweller.ruin.camp.2": "ОНО ПРИШЛО",
+  "blinddweller.ruin.shaft.1": "НЕ КОПАЙТЕ",
+  "blinddweller.ruin.shaft.2": "ДАЛЬШЕ",
+  "blinddweller.ruin.shelter.1": "ЗДЕСЬ ТИХО",
+  "blinddweller.ruin.shelter.2": "СИДИ"
 }

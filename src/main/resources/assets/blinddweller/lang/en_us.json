@@ -28,5 +28,11 @@
   "blinddweller.cmd.event": "Event: %s",
   "blinddweller.cmd.event_fail": "This event cannot happen here",
   "blinddweller.cmd.spawned": "It is somewhere close. Be quiet.",
-  "blinddweller.cmd.no_room": "There is no room for it here"
+  "blinddweller.cmd.no_room": "There is no room for it here",
+  "blinddweller.ruin.camp.1": "WE WERE LOUD",
+  "blinddweller.ruin.camp.2": "IT CAME",
+  "blinddweller.ruin.shaft.1": "DO NOT DIG",
+  "blinddweller.ruin.shaft.2": "ANY FURTHER",
+  "blinddweller.ruin.shelter.1": "QUIET HERE",
+  "blinddweller.ruin.shelter.2": "STAY"
 }
