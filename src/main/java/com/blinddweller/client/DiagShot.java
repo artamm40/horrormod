@@ -95,37 +95,29 @@ public class DiagShot {
         add(100, () -> cmd("tp @s 0 100 0"));
         add(100, () -> cmd("time set noon"));
 
-        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("tp @s 0.5 -29 0.5"); });
-        add(40, () -> cmd("fill -24 -34 -8 24 -24 8 minecraft:stone"));
-        add(20, () -> cmd("fill -16 -30 0 16 -29 0 minecraft:air"));
-        add(10, () -> { cmd("setblock 4 -30 0 minecraft:oak_door[half=lower,facing=east]"); cmd("setblock 4 -29 0 minecraft:oak_door[half=upper,facing=east]"); });
-        add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 15"));
-        add(20, () -> { cmd("gamemode survival"); cmd("effect give @s minecraft:night_vision 600 0 true"); cmd("effect give @s minecraft:resistance 600 4 true"); });
-        add(60, () -> event("doors"));
-        add(30, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG door open " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(4, -30, 0)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN))));
-        add(5, () -> event("note"));
-        add(10, () -> cmd("tp @s 0.5 -30 0.5 90 25"));
-        add(30, () -> shot("24note"));
-        add(5, () -> server(p -> System.out.println("DIAG note " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(-3, -30, 0)).getBlock())));
-        add(5, () -> cmd("fill -16 -30 0 16 -29 0 minecraft:air"));
-        add(10, () -> cmd("tp @s 0.5 -30 0.5 -90 10"));
-        add(10, () -> event("seal"));
-        add(30, () -> {});
-        add(5, () -> server(p -> { for (int x = -10; x <= -4; x++) if (p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -30, 0)).is(net.minecraft.world.level.block.Blocks.COBBLESTONE))
-            System.out.println("DIAG sealed at " + x + " upper " + p.serverLevel().getBlockState(new net.minecraft.core.BlockPos(x, -29, 0)).getBlock()); }));
-        add(5, () -> event("dark"));
-        add(20, () -> server(p -> System.out.println("DIAG dark effect " + p.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))));
-        add(170, () -> {});
-        add(5, () -> event("freeze"));
-        add(30, () -> shot("25freeze"));
-        add(200, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG freeze quiet: " + (find(p) == null ? "nobody came" : "came"))));
-        add(5, () -> event("freeze"));
-        add(60, () -> {});
-        add(5, () -> noise(7));
-        add(80, () -> {});
-        add(5, () -> server(p -> System.out.println("DIAG freeze noisy: " + (find(p) == null ? "nobody" : "came"))));
+        add(5, () -> { cmd("dweller remove"); cmd("gamerule dwellerHunts false"); cmd("effect give @s minecraft:night_vision 600 0 true"); });
+        // new ground far away: count what the world makes by itself
+        add(5, () -> { com.blinddweller.world.Ruins.MADE.set(0); cmd("tp @s 2000 120 2000"); });
+        add(600, () -> {});
+        add(5, () -> server(p -> System.out.println("DIAG natural ruins " + com.blinddweller.world.Ruins.MADE.get() + " in view distance " + p.server.getPlayerList().getViewDistance())));
+        int i = 0;
+        for (String kind : com.blinddweller.world.Ruins.KINDS) {
+            int x = 2000 + 40 * i++;
+            add(40, () -> cmd("tp @s " + x + ".5 -30 2000.5 0 0"));
+            add(10, () -> cmd("fill " + (x - 9) + " -34 1992 " + (x + 9) + " -22 2016 minecraft:stone"));
+            add(10, () -> cmd("setblock " + x + " -30 2000 minecraft:air"));
+            add(10, () -> cmd("setblock " + x + " -29 2000 minecraft:air"));
+            add(20, () -> cmd("dweller structure " + kind));
+            add(10, () -> cmd("tp @s " + x + ".5 -28.5 " + (kind.equals("shelter") ? "2005.2" : "2003.6") + " 0 25"));
+            add(30, () -> shot("30" + kind));
+            add(5, () -> server(p -> { int chests = 0, signs = 0; String text = "";
+                for (var at : net.minecraft.core.BlockPos.betweenClosed(x - 5, -31, 2002, x + 5, -26, 2012)) {
+                    var be = p.serverLevel().getBlockEntity(at);
+                    if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity c) { chests++; c.unpackLootTable(p); int n = 0; for (int k = 0; k < c.getContainerSize(); k++) if (!c.getItem(k).isEmpty()) n++; text += " items=" + n; }
+                    if (be instanceof net.minecraft.world.level.block.entity.SignBlockEntity sg) { signs++; text += " sign=" + sg.getFrontText().getMessage(1, false).getString(); }
+                }
+                System.out.println("DIAG " + kind + " chests " + chests + " signs " + signs + text); }));
+        }
 
         add(5, () -> test = "");
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });

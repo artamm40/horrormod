@@ -25,6 +25,7 @@ public final class Commands {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("dweller").requires(s -> s.hasPermission(2))
                 .then(net.minecraft.commands.Commands.literal("spawn").executes(Commands::spawn))
                 .then(events())
+                .then(structures())
                 .then(net.minecraft.commands.Commands.literal("leave").executes(c -> {
                     int n = 0;
                     for (ServerLevel level : c.getSource().getServer().getAllLevels()) {
@@ -36,14 +37,28 @@ public final class Commands {
                         }
                     }
                     int gone = n;
-                    c.getSource().sendSuccess(() -> Component.literal("Двеллеров уходит: " + gone), false);
+                    c.getSource().sendSuccess(() -> Component.translatable("blinddweller.cmd.leaving", gone), false);
                     return n;
                 }))
                 .then(net.minecraft.commands.Commands.literal("remove").executes(c -> {
                     int n = remove(c.getSource());
-                    c.getSource().sendSuccess(() -> Component.literal("Двеллеров убрано: " + n), false);
+                    c.getSource().sendSuccess(() -> Component.translatable("blinddweller.cmd.removed", n), false);
                     return n;
                 })));
+    }
+
+    /** /dweller structure name: builds one of the cave places a few blocks ahead. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> structures() {
+        var structure = net.minecraft.commands.Commands.literal("structure");
+        for (String kind : com.blinddweller.world.Ruins.KINDS) {
+            structure.then(net.minecraft.commands.Commands.literal(kind).executes(c -> {
+                var p = c.getSource().getPlayerOrException();
+                var at = p.blockPosition().relative(p.getDirection(), 7);
+                com.blinddweller.world.Ruins.build(p.serverLevel(), at, kind, p.getRandom());
+                return 1;
+            }));
+        }
+        return structure;
     }
 
     /** /dweller event name: each sign of it, and its arrival, on demand. */
@@ -52,8 +67,8 @@ public final class Commands {
         for (String name : Mine.EVENTS) {
             event.then(net.minecraft.commands.Commands.literal(name).executes(c -> {
                 boolean done = Mine.play(c.getSource().getPlayerOrException(), name);
-                if (done) c.getSource().sendSuccess(() -> Component.literal("Ивент: " + name), false);
-                else c.getSource().sendFailure(Component.literal("Тут этот ивент не сработает"));
+                if (done) c.getSource().sendSuccess(() -> Component.translatable("blinddweller.cmd.event", name), false);
+                else c.getSource().sendFailure(Component.translatable("blinddweller.cmd.event_fail"));
                 return done ? 1 : 0;
             }));
         }
@@ -87,11 +102,11 @@ public final class Commands {
                 Dweller d = BlindDweller.DWELLER.get().create(level);
                 d.moveTo(at.x, at.y, at.z, source.getRotation().y + 180, 0);
                 level.addFreshEntity(d);
-                source.sendSuccess(() -> Component.literal("Он где-то рядом. Не шуми."), false);
+                source.sendSuccess(() -> Component.translatable("blinddweller.cmd.spawned"), false);
                 return 1;
             }
         }
-        source.sendFailure(Component.literal("Тут ему негде встать"));
+        source.sendFailure(Component.translatable("blinddweller.cmd.no_room"));
         return 0;
     }
 }
