@@ -82,6 +82,9 @@ public class DiagShot {
     }
 
     private static void event(String name) {
+        server(p -> System.out.println("DIAG at " + p.position() + " yaw " + p.getYRot() + " behind3 "
+                + p.level.getBlockState(p.blockPosition().relative(p.getDirection().getOpposite(), 3)) + " below "
+                + p.level.getBlockState(p.blockPosition().relative(p.getDirection().getOpposite(), 3).below())));
         server(p -> System.out.println("DIAG event " + name + " -> " + com.blinddweller.mine.Mine.play(p, name)));
     }
 
@@ -147,6 +150,18 @@ public class DiagShot {
         add(5, () -> shot("11hunt"));
         add(40, () -> test = "");
         add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("gamerule dwellerHunts false"); });
+
+        // every event once
+        add(5, () -> { cmd("dweller remove"); cmd("fill -14 -30 -14 14 -20 14 minecraft:stone"); cmd("fill -4 -27 -6 4 -24 8 minecraft:air"); });
+        add(20, () -> { cmd("setblock 2 -27 4 minecraft:torch"); cmd("setblock -3 -27 2 minecraft:torch"); cmd("tp @s 0.5 -27 0.5 0 5"); });
+        add(40, () -> cmd("gamemode survival"));
+        add(5, () -> cmd("effect give @s minecraft:resistance 300 4"));
+        for (String name : com.blinddweller.mine.Mine.EVENTS) {
+            add(5, () -> { cmd("dweller remove"); cmd("tp @s 0.5 -27 0.5 0 5"); });
+            add(20, () -> event(name));
+            add(40, () -> { if (name.equals("dark") || name.equals("freeze") || name.equals("rockfall")) shot("25event_" + name); });
+        }
+        add(200, () -> cmd("gamemode creative"));
 
         // the events that want something of their surroundings
         add(5, () -> { cmd("dweller remove"); cmd("fill -30 -30 -30 30 -20 30 minecraft:stone"); cmd("fill -4 -27 -6 4 -24 24 minecraft:air"); });
