@@ -1,31 +1,27 @@
-name: build
+name: diag121
 on:
   push:
-    branches: [mc1.21.1]
-  workflow_dispatch:
+    branches: [diag121]
 permissions:
   contents: write
 jobs:
-  build:
+  run:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+        with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.10.2'
-      - run: gradle build --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: horrormod-jar
-          path: build/libs/*.jar
-      - name: Put the jar on the builds branch
+        with: { gradle-version: '8.10.2' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libopenal1
+      - run: |
+          mkdir -p run
+          printf 'onboardAccessibility:false\nlang:ru_ru\nskipMultiplayerWarning:true\nrenderDistance:6\nguiScale:2\nchatVisibility:2\npauseOnLostFocus:false\ntutorialStep:none\n' > run/options.txt
+          LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon --stacktrace > client.log 2>&1 || echo "exit $?" >> client.log
+      - name: publish the log
+        if: always()
         run: |
-          mkdir /tmp/out && cp build/libs/*.jar /tmp/out/
-          cd /tmp/out && git init -q -b builds-1.21.1
-          git config user.name github-actions && git config user.email actions@users.noreply.github.com
-          git add . && git commit -qm "Build of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" builds-1.21.1
+          mkdir /tmp/out && cp client.log /tmp/out/; cp -r run/crash-reports run/screenshots /tmp/out/ 2>/dev/null || true
+          cd /tmp/out && git init -q -b diag-log121 && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm log && git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" diag-log121
