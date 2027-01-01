@@ -1,16 +1,21 @@
 package com.horrormod.compat;
 
 import com.horrormod.HorrorMod;
+import com.horrormod.fear.Loudness;
+import com.horrormod.fear.Noise;
 import com.horrormod.trap.Trap;
 import de.maxhenkel.voicechat.api.ForgeVoicechatPlugin;
 import de.maxhenkel.voicechat.api.Group;
+import de.maxhenkel.voicechat.api.VoicechatApi;
 import de.maxhenkel.voicechat.api.VoicechatConnection;
 import de.maxhenkel.voicechat.api.VoicechatPlugin;
 import de.maxhenkel.voicechat.api.VoicechatServerApi;
 import de.maxhenkel.voicechat.api.events.EventRegistration;
 import de.maxhenkel.voicechat.api.events.MicrophonePacketEvent;
+import de.maxhenkel.voicechat.api.events.PlayerDisconnectedEvent;
 import de.maxhenkel.voicechat.api.events.StaticSoundPacketEvent;
 import de.maxhenkel.voicechat.api.events.VoicechatServerStartedEvent;
+import de.maxhenkel.voicechat.api.opus.OpusDecoder;
 import de.maxhenkel.voicechat.api.packets.LocationalSoundPacket;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,8 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Simple Voice Chat, if it is installed: whoever is in a game hears their friends as if they were
- * calling from somewhere among the trees. Only Simple Voice Chat ever loads this class.
+ * Simple Voice Chat, if it is installed: it hears how loud a player talks (nothing is recorded), and whoever
+ * is in a game hears their friends as if they were calling from somewhere among the trees. Only Simple Voice Chat ever loads this class.
  */
 @ForgeVoicechatPlugin
 public class VoicePlugin implements VoicechatPlugin {
@@ -30,7 +35,9 @@ public class VoicePlugin implements VoicechatPlugin {
     private record Spot(Vec3 at, long until) {}
 
     private final Map<UUID, Spot> spots = new ConcurrentHashMap<>();
+    private final Map<UUID, OpusDecoder> decoders = new ConcurrentHashMap<>();
     private volatile VoicechatServerApi api;
+    private volatile VoicechatApi codec;
 
     @Override
     public String getPluginId() {
@@ -38,10 +45,36 @@ public class VoicePlugin implements VoicechatPlugin {
     }
 
     @Override
+    public void initialize(VoicechatApi api) {
+        codec = api;
+    }
+
+    @Override
     public void registerEvents(EventRegistration registration) {
         registration.registerEvent(VoicechatServerStartedEvent.class, e -> api = e.getVoicechat());
-        registration.registerEvent(MicrophonePacketEvent.class, this::spoken);
+        registration.registerEvent(MicrophonePacketEvent.class, e -> {
+            listen(e);
+            spoken(e);
+        });
+        registration.registerEvent(PlayerDisconnectedEvent.class, e -> {
+            OpusDecoder old = decoders.remove(e.getPlayerUuid());
+            if (old != null) old.close();
+        });
         registration.registerEvent(StaticSoundPacketEvent.class, this::group);
+    }
+
+    /** How loud this slice of speech is. Runs on the voice chat thread. */
+    private void listen(MicrophonePacketEvent event) {
+        VoicechatConnection sender = event.getSenderConnection();
+        if (codec == null || sender == null) return;
+        UUID id = sender.getPlayer().getUuid();
+        OpusDecoder decoder = decoders.computeIfAbsent(id, k -> codec.createDecoder());
+        byte[] data = event.getPacket().getOpusEncodedData();
+        if (data.length == 0) { // the player stopped talking
+            decoder.resetState();
+            return;
+        }
+        if (!event.getPacket().isWhispering()) Noise.voice(id, Loudness.of(decoder.decode(data)));
     }
 
     private static boolean sameGroup(VoicechatConnection a, VoicechatConnection b) {

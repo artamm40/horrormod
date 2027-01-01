@@ -244,8 +244,12 @@ public class Trap {
         }
         MonsterBase deer = s.deer;
         boolean sees = sees(deer, player);
-        if (deer.hunting()) {
-            s.unseen = sees ? 0 : s.unseen + 1;
+        int voice = com.horrormod.fear.Noise.speaking(player);
+        boolean heard = voice > 0 && deer.distanceTo(player) < com.horrormod.fear.Noise.reach(voice);
+        if (!sees && !deer.hunting() && heard) { // the voice gives the hiding place away
+            if (s.ticks % 10 == 0) deer.getNavigation().moveTo(player.getX(), player.getY(), player.getZ(), 1.0);
+        } else if (deer.hunting()) {
+            s.unseen = sees || heard ? 0 : s.unseen + 1;
             if (s.unseen > 80) deer.loseTrail(); // hidden again for four seconds
         } else if (sees && !player.isCreative()) {
             s.unseen = 0;
