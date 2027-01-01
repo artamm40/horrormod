@@ -100,7 +100,7 @@ public class DiagShot {
         add(20, () -> cmd("summon blinddweller:dweller 0.5 150 4.5 {NoAI:1b,Rotation:[150f,0f]}"));
         add(80, () -> shot("01day"));
         add(20, () -> shot("02day_later"));
-        add(5, () -> cmd("time set midnight"));
+        add(5, () -> cmd("time set 18000"));
         add(60, () -> shot("03night_eyes"));
         add(5, () -> { cmd("dweller remove"); cmd("time set noon"); cmd("summon blinddweller:dweller 6.5 150 8.5"); });
         add(5, () -> server(p -> Noise.make(p, 8)));
@@ -125,6 +125,7 @@ public class DiagShot {
         add(5, () -> Minecraft.getInstance().player.getInventory().selected = 3);
         add(10, () -> server(p -> p.gameMode.useItem(p, p.getLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND)));
         add(10, () -> server(p -> System.out.println("DIAG pages " + com.blinddweller.item.PageItem.found(p))));
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
 
         // the hunt
         add(5, () -> { cmd("clear @s"); cmd("gamerule dwellerHunts true"); cmd("dweller remove"); cmd("tp @s 0.5 150 0.5 0 12"); });
@@ -136,17 +137,26 @@ public class DiagShot {
         add(40, () -> test = "");
         add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("gamerule dwellerHunts false"); });
 
-        // every event, in a room inside stone
-        add(5, () -> { cmd("fill -14 -30 -14 14 -20 14 minecraft:stone"); cmd("fill -4 -27 -6 4 -24 8 minecraft:air"); });
-        add(20, () -> { cmd("setblock 2 -27 4 minecraft:torch"); cmd("setblock -3 -27 2 minecraft:torch"); cmd("tp @s 0.5 -27 0.5 0 5"); });
+        // the events that want something of their surroundings
+        add(5, () -> { cmd("dweller remove"); cmd("fill -30 -30 -30 30 -20 30 minecraft:stone"); cmd("fill -4 -27 -6 4 -24 24 minecraft:air"); });
+        add(20, () -> { cmd("setblock 2 -27 4 minecraft:torch"); cmd("setblock -3 -27 2 minecraft:torch"); cmd("setblock 3 -27 8 minecraft:torch");
+            cmd("setblock -2 -27 10 minecraft:torch"); cmd("setblock 3 -27 -1 minecraft:oak_trapdoor"); cmd("tp @s 0.5 -27 0.5 0 5"); });
         add(40, () -> cmd("gamemode survival"));
         add(5, () -> cmd("effect give @s minecraft:resistance 300 4"));
-        for (String name : com.blinddweller.mine.Mine.EVENTS) {
+        for (String name : new String[]{"burrow", "lurk", "doors", "note", "blackout"}) {
             add(5, () -> { cmd("dweller remove"); cmd("tp @s 0.5 -27 0.5 0 5"); });
-            add(20, () -> event(name));
-            add(50, () -> shot("20event_" + name));
+            add(40, () -> event(name));
+            add(60, () -> shot("20event_" + name));
         }
-        add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("effect clear @s"); });
+        add(5, () -> { cmd("dweller remove"); cmd("fill -4 -27 -12 4 -24 24 minecraft:stone"); cmd("fill 0 -27 -12 0 -26 24 minecraft:air"); });
+        add(40, () -> cmd("tp @s 0.5 -27 0.5 0 5"));
+        add(40, () -> event("seal"));
+        add(40, () -> { cmd("tp @s 0.5 -27 0.5 180 5"); });
+        add(30, () -> shot("20event_seal"));
+        add(5, () -> { cmd("dweller remove"); cmd("gamemode creative"); cmd("tp @s 0.5 150 0.5 0 5"); });
+        add(60, () -> event("stare"));
+        add(40, () -> shot("20event_stare"));
+        add(5, () -> { cmd("dweller remove"); cmd("effect clear @s"); });
 
         // the cave places
         int x = 0;
