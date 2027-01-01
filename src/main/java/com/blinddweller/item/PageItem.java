@@ -27,7 +27,7 @@ public final class PageItem extends Item {
     private static final String KEPT = "blinddweller.pages";
 
     public PageItem() {
-        super(new Properties().stacksTo(16));
+        super(new Properties().stacksTo(16).tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS));
     }
 
     public static int found(Player player) {

@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[43,)"
 license="All rights reserved"
 [[mods]]
 modId="blinddweller"
@@ -9,12 +9,12 @@ description="It cannot see you. It can hear you."
 [[dependencies.blinddweller]]
 modId="forge"
 mandatory=true
-versionRange="[47,)"
+versionRange="[43,)"
 ordering="NONE"
 side="BOTH"
 [[dependencies.blinddweller]]
-modId="geckolib"
+modId="geckolib3"
 mandatory=true
-versionRange="[4.4,)"
+versionRange="[3.1,)"
 ordering="NONE"
 side="BOTH"

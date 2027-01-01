@@ -2,7 +2,9 @@ package com.blinddweller.client;
 
 import com.blinddweller.BlindDweller;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiComponent;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -57,7 +59,7 @@ public final class NoiseHud {
         return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
-    static void draw(GuiGraphics g, int screenHeight, long now) {
+    static void draw(PoseStack g, int screenHeight, long now) {
         advance(now);
         boolean danger = shown >= 7.5f;
         long sinceHit = now - hitAt;
@@ -66,25 +68,25 @@ public final class NoiseHud {
             x += (int) (now / 40 % 3) - 1;
             y += (int) (now / 55 % 2);
         }
-        g.blit(PANEL, x, y, 0, 0, W, H, W, H);
+        Draw.blit(g, PANEL, x, y, 0, 0, W, H, W, H);
 
         // a red glow breathing around the plate
         if (danger) {
             int a = (int) (110 + 100 * Math.sin(now / 90.0));
             int red = a << 24 | 0xD03024;
-            g.fill(x + 2, y - 1, x + W - 2, y, red);
-            g.fill(x + 2, y + H, x + W - 2, y + H + 1, red);
-            g.fill(x - 1, y + 2, x, y + H - 2, red);
-            g.fill(x + W, y + 2, x + W + 1, y + H - 2, red);
+            GuiComponent.fill(g, x + 2, y - 1, x + W - 2, y, red);
+            GuiComponent.fill(g, x + 2, y + H, x + W - 2, y + H + 1, red);
+            GuiComponent.fill(g, x - 1, y + 2, x, y + H - 2, red);
+            GuiComponent.fill(g, x + W, y + 2, x + W + 1, y + H - 2, red);
         }
 
         // the ear twitches when a new sound reaches it
         boolean twitch = sinceHit < 220 && (sinceHit / 55) % 2 == 0;
         int ex = x + 5 + (twitch ? 1 : 0), ey = y + 7 - (twitch ? 1 : 0);
         float warm = Math.min(1, shown / 10f);
-        g.setColor(1f, 1f - warm * 0.55f, 1f - warm * 0.6f, 1f);
-        g.blit(EAR, ex, ey, 0, 0, 13, 16, 13, 16);
-        g.setColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShaderColor(1f, 1f - warm * 0.55f, 1f - warm * 0.6f, 1f);
+        Draw.blit(g, EAR, ex, ey, 0, 0, 13, 16, 13, 16);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
 
         // ripples travelling towards the ear, more and faster as the noise grows
         if (shown > 0.3f) {
@@ -95,9 +97,9 @@ public final class NoiseHud {
                 if (phase > 3) continue;
                 int wx = x + 26 - phase * 2, half = 6 - phase, mid = y + 15;
                 int color = (230 - phase * 45) << 24 | (zone((int) Math.min(9, shown), 40) & 0xFFFFFF);
-                g.fill(wx, mid - half + 1, wx + 1, mid + half, color);
-                g.fill(wx - 1, mid - half, wx, mid - half + 1, color);
-                g.fill(wx - 1, mid + half, wx, mid + half + 1, color);
+                GuiComponent.fill(g, wx, mid - half + 1, wx + 1, mid + half, color);
+                GuiComponent.fill(g, wx - 1, mid - half, wx, mid - half + 1, color);
+                GuiComponent.fill(g, wx - 1, mid + half, wx, mid + half + 1, color);
             }
         }
 
@@ -108,34 +110,34 @@ public final class NoiseHud {
             int bx = x + 29 + i * 5, full = 7 + i + i / 3;
             float fill = Math.max(0, Math.min(1, shown - i));
             int slot = shown < 0.1f && (sweep == i || sweep == i + 1) ? 0xFF4A4F55 : 0xFF303338;
-            g.fill(bx, base - full, bx + 4, base, slot);
-            g.fill(bx, base - full, bx + 4, base - full + 1, 0xFF17181B);
+            GuiComponent.fill(g, bx, base - full, bx + 4, base, slot);
+            GuiComponent.fill(g, bx, base - full, bx + 4, base - full + 1, 0xFF17181B);
             if (fill <= 0) continue;
             // lit bars bounce like a needle that cannot keep still
             double dance = Math.sin(now / 75.0 + i * 1.7) + Math.sin(now / 131.0 + i * 0.9);
             int jump = (int) Math.round(dance * (0.35 + shown / 14.0));
             int h = Math.max(2, Math.min(full + 1, Math.round(full * fill) + jump));
-            g.fill(bx, base - h, bx + 4, base, zone(i, 0));
-            g.fill(bx, base - h, bx + 1, base, zone(i, 45));
-            g.fill(bx + 3, base - h, bx + 4, base, zone(i, -55));
-            g.fill(bx, base - h, bx + 4, base - h + 1, zone(i, 85));
-            for (int notch = base - 4; notch > base - h; notch -= 4) g.fill(bx, notch, bx + 4, notch + 1, zone(i, -40));
+            GuiComponent.fill(g, bx, base - h, bx + 4, base, zone(i, 0));
+            GuiComponent.fill(g, bx, base - h, bx + 1, base, zone(i, 45));
+            GuiComponent.fill(g, bx + 3, base - h, bx + 4, base, zone(i, -55));
+            GuiComponent.fill(g, bx, base - h, bx + 4, base - h + 1, zone(i, 85));
+            for (int notch = base - 4; notch > base - h; notch -= 4) GuiComponent.fill(g, bx, notch, bx + 4, notch + 1, zone(i, -40));
         }
         // the loudest moment lingers, then drops
         if (peak > 0.6f) {
             int i = Math.min(9, (int) Math.ceil(peak) - 1), bx = x + 29 + i * 5;
             int py = base - (7 + i + i / 3) - 2;
-            g.fill(bx, py, bx + 4, py + 1, zone(i, 110));
+            GuiComponent.fill(g, bx, py, bx + 4, py + 1, zone(i, 110));
         }
 
         if (danger) {
-            g.blit(CRACKS, x, y, 0, 0, W, H, W, H);
+            Draw.blit(g, CRACKS, x, y, 0, 0, W, H, W, H);
             // grit shaken loose from the stone
             for (int p = 0; p < 7; p++) {
                 long t = (now + p * 137L) % 600;
                 int px = x + 6 + (p * 29 + (int) ((now + p * 137L) / 600) * 17) % 72;
                 int py = y - 1 - (int) (t / 60) + (int) (t * t / 30000);
-                g.fill(px, py, px + 1, py + 1, p % 2 == 0 ? 0xFFB0A89C : 0xFF77726A);
+                GuiComponent.fill(g, px, py, px + 1, py + 1, p % 2 == 0 ? 0xFFB0A89C : 0xFF77726A);
             }
         }
     }

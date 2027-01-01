@@ -26,7 +26,7 @@ import java.util.List;
  */
 public class LocatorItem extends Item {
     public LocatorItem() {
-        super(new Item.Properties().stacksTo(1));
+        super(new Item.Properties().stacksTo(1).tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS));
     }
 
     /** Lamps lit: 0 when switched off or put away. */
@@ -57,14 +57,14 @@ public class LocatorItem extends Item {
         if (signal < 2 || signal >= 5) return; // at the top of the scale it holds its breath
         int every = signal == 2 ? 24 : signal == 3 ? 14 : signal == 4 ? 8 : 4;
         if (p.tickCount % every == 0) { // heard by whoever stands near, not by the dweller
-            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS,
+            level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.NOTE_BLOCK_BIT, SoundSource.PLAYERS,
                     0.35F, 0.8F + signal * 0.22F);
         }
     }
 
     /** What the field reads where this player stands and looks. */
     public static int read(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Dweller near = null;
         for (var e : level.getAllEntities()) {
             if (e instanceof Dweller d && d.isAlive() && (near == null || p.distanceTo(d) < p.distanceTo(near))) near = d;

@@ -1,11 +1,9 @@
 package com.blinddweller;
 
 import com.blinddweller.entity.Dweller;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import com.blinddweller.net.Net;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
@@ -22,11 +20,11 @@ import net.minecraftforge.registries.RegistryObject;
 public class BlindDweller {
     public static final String ID = "blinddweller";
 
-    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registry.ENTITY_TYPE_REGISTRY, ID);
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
 
     private static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>> FEATURES =
-            DeferredRegister.create(Registries.FEATURE, ID);
+            DeferredRegister.create(Registry.FEATURE_REGISTRY, ID);
     public static final RegistryObject<com.blinddweller.world.Ruins> RUINS = FEATURES.register("ruins",
             () -> new com.blinddweller.world.Ruins(net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration.CODEC));
 
@@ -52,22 +50,16 @@ public class BlindDweller {
             BONES = sound("bones");
 
     private static RegistryObject<SoundEvent> sound(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(ID, name)));
+        return SOUNDS.register(name, () -> new SoundEvent(new ResourceLocation(ID, name)));
     }
 
     public BlindDweller() {
+        software.bernie.geckolib3.GeckoLib.initialize();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
         SOUNDS.register(bus);
         ITEMS.register(bus);
         FEATURES.register(bus);
-        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() != CreativeModeTabs.TOOLS_AND_UTILITIES) return;
-            e.accept(LOCATOR);
-            e.accept(PEBBLE);
-            e.accept(JOURNAL);
-            e.accept(PAGE);
-        });
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DWELLER.get(), Dweller.attributes().build()));
         Net.register();
     }

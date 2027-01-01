@@ -45,7 +45,7 @@ public final class Listeners {
         double dx = now.x - last.x, dy = now.y - last.y, dz = now.z - last.z;
         double speed = Math.sqrt(dx * dx + dz * dz);
         s.drift = speed > 4 ? Vec3.ZERO : new Vec3(dx, 0, dz);
-        boolean ground = player.onGround(), water = player.isInWater();
+        boolean ground = player.isOnGround(), water = player.isInWater();
         if (speed > 4 || Math.abs(dy) > 8) { // teleported
             s.onGround = ground;
             s.inWater = water;
@@ -80,7 +80,7 @@ public final class Listeners {
     /** Wool and carpet swallow steps and landings. */
     private static int soften(ServerPlayer player, int level) {
         BlockState under = player.getBlockStateOn();
-        BlockState at = player.level().getBlockState(player.blockPosition());
+        BlockState at = player.level.getBlockState(player.blockPosition());
         boolean soft = under.is(BlockTags.WOOL) || at.is(BlockTags.WOOL_CARPETS) || under.is(BlockTags.WOOL_CARPETS);
         return soft ? Math.max(1, level - 2) : level;
     }
@@ -134,7 +134,7 @@ public final class Listeners {
         else if (what == GameEvent.BLOCK_ACTIVATE || what == GameEvent.BLOCK_DEACTIVATE) loud = 4;
         else if (what == GameEvent.PROJECTILE_SHOOT) loud = 5;
         else if (what == GameEvent.FLUID_PICKUP || what == GameEvent.FLUID_PLACE) loud = 5;
-        else if (what == GameEvent.SHEAR || what == GameEvent.EQUIP || what == GameEvent.ENTITY_MOUNT) loud = 3;
+        else if (what == GameEvent.SHEAR || what == GameEvent.EQUIP) loud = 3;
         else if (what == GameEvent.INSTRUMENT_PLAY || what == GameEvent.NOTE_BLOCK_PLAY) loud = 10;
         Noise.make(player, loud);
     }
@@ -164,7 +164,7 @@ public final class Listeners {
     /** A thrown thing makes noise where it lands, not where it was thrown from: that lures the dweller away. */
     @SubscribeEvent
     public static void landed(ProjectileImpactEvent event) {
-        if (event.getProjectile().level() instanceof ServerLevel level) {
+        if (event.getProjectile().level instanceof ServerLevel level) {
             if (event.getProjectile() instanceof com.blinddweller.entity.Pebble) {
                 Dweller.lureTo(level, event.getRayTraceResult().getLocation());
             } else Dweller.noiseAt(level, event.getRayTraceResult().getLocation(), 7);
