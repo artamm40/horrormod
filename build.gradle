@@ -8,7 +8,7 @@ base { archivesName = 'blinddweller' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 minecraft {
-    mappings channel: 'official', version: '1.19.2'
+    mappings channel: 'official', version: '1.18.2'
     runs {
         client {
             workingDirectory project.file('run')
@@ -24,9 +24,9 @@ repositories {
     maven { url = 'https://maven.maxhenkel.de/repository/public' }
 }
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.19.2-43.3.0'
-    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.19:3.1.40')
+    minecraft 'net.minecraftforge:forge:1.18.2-40.2.21'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.18:3.0.57')
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0' // optional: Simple Voice Chat
 }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += ['-Xmaxerrs','300'] }
 jar.finalizedBy 'reobfJar'

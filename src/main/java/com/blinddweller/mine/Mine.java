@@ -15,7 +15,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.LightLayer;
@@ -116,7 +116,7 @@ public final class Mine {
                 l.run().run();
             }
         }
-        MinecraftServer server = event.getServer();
+        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server.getTickCount() % 20 != 0) return;
         boolean there = coming || exists(server);
         if (visiting && !there) {
@@ -163,7 +163,7 @@ public final class Mine {
         }
     }
 
-    private static String pick(RandomSource random, float pressure) {
+    private static String pick(Random random, float pressure) {
         String[] from = pressure < 35 ? new String[]{"clicks", "grit", "echo", "follow", "reply"}
                 : pressure < 70 ? new String[]{"echo", "scratch", "torch", "grit", "follow", "reply", "knock", "lurk", "rockfall", "note", "doors", "freeze"}
                 : new String[]{"scratch", "torch", "breath", "scream", "knock", "lurk", "rockfall", "blackout", "freeze", "seal", "dark", "doors"};
@@ -208,7 +208,7 @@ public final class Mine {
     private static boolean stare(ServerPlayer p) {
         ServerLevel level = p.getLevel();
         if (coming || anyDweller(level.getServer())) return false;
-        RandomSource r = p.getRandom();
+        Random r = p.getRandom();
         for (int i = 0; i < 300; i++) {
             double a = Math.toRadians(p.getYRot() + (r.nextDouble() * 140 - 70)), away = 22 + r.nextDouble() * 10;
             int x = (int) Math.floor(p.getX() - Math.sin(a) * away), z = (int) Math.floor(p.getZ() + Math.cos(a) * away);
@@ -504,10 +504,10 @@ public final class Mine {
     /** A heartbeat and one word. Whoever stirs in the next few seconds is heard. */
     private static boolean freeze(ServerPlayer p) {
         ServerLevel level = p.getLevel();
-        p.displayClientMessage(net.minecraft.network.chat.Component.translatable("blinddweller.freeze")
+        p.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("blinddweller.freeze")
                 .withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
         for (int t = 1, gap = 24; t < 20 * 8; t += gap, gap = Math.max(10, gap - 2)) {
-            later(t, () -> sound(level, p.position(), SoundEvents.WARDEN_HEARTBEAT, 1.2F, 1.0F));
+            later(t, () -> sound(level, p.position(), SoundEvents.NOTE_BLOCK_BASEDRUM, 2.0F, 0.5F));
         }
         boolean[] given = {false};
         for (int t = 40; t <= 20 * 8; t += 4) { // two seconds to stop
@@ -591,7 +591,7 @@ public final class Mine {
         level.setBlock(at, Blocks.OAK_SIGN.defaultBlockState()
                 .setValue(StandingSignBlock.ROTATION, Blocks192.rotation(yaw)), 3);
         if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
-            var words = net.minecraft.network.chat.Component.translatable("blinddweller.note" + p.getRandom().nextInt(5));
+            var words = new net.minecraft.network.chat.TranslatableComponent("blinddweller.note" + p.getRandom().nextInt(5));
             sign.setMessage(1, words);
             sign.setColor(net.minecraft.world.item.DyeColor.RED);
             sign.setHasGlowingText(true);
@@ -603,7 +603,7 @@ public final class Mine {
     /** The light goes out of your eyes; it comes close, breathes, and is gone. */
     private static boolean dark(ServerPlayer p) {
         ServerLevel level = p.getLevel();
-        p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 8, 0, false, false));
+        p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20 * 8, 0, false, false));
         Vec3 way = around(p, 1).subtract(p.position());
         for (int i = 0; i < 3; i++) {
             Vec3 at = p.position().add(way.x * (10 - i * 3.5), 1, way.z * (10 - i * 3.5));
@@ -690,7 +690,7 @@ public final class Mine {
     }
 
     private static BlockPos search(ServerPlayer p, int min, int max, java.util.function.Predicate<BlockPos> good) {
-        RandomSource r = p.getRandom();
+        Random r = p.getRandom();
         for (int i = 0; i < 1500; i++) {
             BlockPos at = p.blockPosition().offset(r.nextInt(max * 2 + 1) - max, r.nextInt(7) - 3, r.nextInt(max * 2 + 1) - max);
             double away = Math.sqrt(at.distSqr(p.blockPosition()));

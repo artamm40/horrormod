@@ -40,7 +40,7 @@ public final class PageItem extends Item {
         if (player instanceof ServerPlayer reader) {
             int have = found(reader);
             if (have >= ALL) {
-                reader.displayClientMessage(Component.translatable("blinddweller.page.all"), true);
+                reader.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("blinddweller.page.all"), true);
                 return InteractionResultHolder.consume(stack);
             }
             CompoundTag kept = reader.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
@@ -48,7 +48,7 @@ public final class PageItem extends Item {
             reader.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
             if (!reader.getAbilities().instabuild) stack.shrink(1);
             level.playSound(null, reader.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 0.8F);
-            reader.displayClientMessage(Component.translatable("blinddweller.page.glued", have, ALL), true);
+            reader.displayClientMessage(new net.minecraft.network.chat.TranslatableComponent("blinddweller.page.glued", have, ALL), true);
             Net.journal(reader, have, true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
@@ -56,6 +56,6 @@ public final class PageItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.blinddweller.page.tip").withStyle(ChatFormatting.GRAY));
+        lines.add(new net.minecraft.network.chat.TranslatableComponent("item.blinddweller.page.tip").withStyle(ChatFormatting.GRAY));
     }
 }

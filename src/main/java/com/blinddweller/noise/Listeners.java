@@ -20,7 +20,7 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -79,9 +79,9 @@ public final class Listeners {
 
     /** Wool and carpet swallow steps and landings. */
     private static int soften(ServerPlayer player, int level) {
-        BlockState under = player.getBlockStateOn();
+        BlockState under = player.level.getBlockState(new net.minecraft.core.BlockPos(player.getX(), player.getY() - 0.2, player.getZ()));
         BlockState at = player.level.getBlockState(player.blockPosition());
-        boolean soft = under.is(BlockTags.WOOL) || at.is(BlockTags.WOOL_CARPETS) || under.is(BlockTags.WOOL_CARPETS);
+        boolean soft = under.is(BlockTags.WOOL) || at.is(BlockTags.CARPETS) || under.is(BlockTags.CARPETS);
         return soft ? Math.max(1, level - 2) : level;
     }
 
@@ -94,7 +94,7 @@ public final class Listeners {
 
     private static int blockLoudness(BlockState state) {
         SoundType sound = state.getSoundType();
-        if (state.is(BlockTags.WOOL) || state.is(BlockTags.WOOL_CARPETS) || sound == SoundType.SNOW) return 3;
+        if (state.is(BlockTags.WOOL) || state.is(BlockTags.CARPETS) || sound == SoundType.SNOW) return 3;
         if (sound == SoundType.GLASS) return 9;
         if (sound == SoundType.METAL || sound == SoundType.ANVIL || sound == SoundType.CHAIN) return 9;
         if (sound == SoundType.STONE || sound == SoundType.DEEPSLATE) return 8;
@@ -121,7 +121,7 @@ public final class Listeners {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         GameEvent what = event.getVanillaEvent();
         if (what == GameEvent.EXPLODE) {
-            Vec3 at = event.getEventPosition();
+            Vec3 at = Vec3.atCenterOf(event.getEventPosition());
             for (ServerPlayer near : level.players()) {
                 if (near.position().distanceTo(at) < 8) Noise.make(near, 10);
             }
@@ -131,12 +131,21 @@ public final class Listeners {
         int loud = 0;
         if (what == GameEvent.BLOCK_OPEN || what == GameEvent.BLOCK_CLOSE) loud = 6;
         else if (what == GameEvent.CONTAINER_OPEN || what == GameEvent.CONTAINER_CLOSE) loud = 4;
-        else if (what == GameEvent.BLOCK_ACTIVATE || what == GameEvent.BLOCK_DEACTIVATE) loud = 4;
+        else if (what == GameEvent.BLOCK_PRESS || what == GameEvent.BLOCK_UNPRESS
+                || what == GameEvent.BLOCK_SWITCH) loud = 4;
         else if (what == GameEvent.PROJECTILE_SHOOT) loud = 5;
         else if (what == GameEvent.FLUID_PICKUP || what == GameEvent.FLUID_PLACE) loud = 5;
         else if (what == GameEvent.SHEAR || what == GameEvent.EQUIP) loud = 3;
-        else if (what == GameEvent.INSTRUMENT_PLAY || what == GameEvent.NOTE_BLOCK_PLAY) loud = 10;
         Noise.make(player, loud);
+    }
+
+    @SubscribeEvent
+    public static void music(net.minecraftforge.event.world.NoteBlockEvent.Play event) {
+        if (!(event.getWorld() instanceof ServerLevel level)) return;
+        Vec3 at = Vec3.atCenterOf(event.getPos());
+        for (ServerPlayer near : level.players()) {
+            if (near.position().distanceTo(at) < 8) Noise.make(near, 10);
+        }
     }
 
     @SubscribeEvent

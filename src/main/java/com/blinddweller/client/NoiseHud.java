@@ -8,7 +8,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.gui.OverlayRegistry;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -145,8 +146,8 @@ public final class NoiseHud {
     @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class Register {
         @SubscribeEvent
-        public static void overlays(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("noise", (gui, graphics, partial, width, height) -> {
+        public static void overlays(FMLClientSetupEvent event) {
+            OverlayRegistry.registerOverlayTop("noise", (gui, graphics, partial, width, height) -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.options.hideGui || mc.player == null || mc.player.isSpectator()) return;
                 draw(graphics, height, System.currentTimeMillis());
@@ -157,7 +158,7 @@ public final class NoiseHud {
     @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT)
     public static final class Reset {
         @SubscribeEvent
-        public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {
+        public static void leave(ClientPlayerNetworkEvent.LoggedOutEvent event) {
             level = 0;
             shown = peak = 0;
         }

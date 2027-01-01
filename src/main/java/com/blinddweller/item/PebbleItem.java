@@ -41,6 +41,6 @@ public final class PebbleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("item.blinddweller.pebble.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(new net.minecraft.network.chat.TranslatableComponent("item.blinddweller.pebble.tip").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

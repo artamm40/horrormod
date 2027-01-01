@@ -8,7 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -61,7 +61,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Hollows out a small chamber with its floor under {@code at}, and furnishes it. */
-    public static void build(WorldGenLevel level, BlockPos at, String kind, RandomSource r) {
+    public static void build(WorldGenLevel level, BlockPos at, String kind, Random r) {
         for (int x = -R; x <= R; x++) {
             for (int z = -R; z <= R; z++) {
                 int round = x * x + z * z;
@@ -79,7 +79,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void camp(WorldGenLevel level, BlockPos at, RandomSource r) {
+    private static void camp(WorldGenLevel level, BlockPos at, Random r) {
         level.setBlock(at, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false), 2);
         chest(level, at.offset(-3, 0, 0), Direction.EAST, "camp", r);
         set(level, at.offset(-3, 0, 1), Blocks.CRAFTING_TABLE);
@@ -90,7 +90,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         sign(level, at.offset(0, 0, 3), Direction.NORTH, "blinddweller.ruin.camp");
     }
 
-    private static void shaft(WorldGenLevel level, BlockPos at, RandomSource r) {
+    private static void shaft(WorldGenLevel level, BlockPos at, Random r) {
         for (int x = -2; x <= 2; x += 4) {
             for (int z = -2; z <= 2; z++) {
                 if (Math.abs(z) == 2) {
@@ -110,7 +110,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     }
 
     /** Walls and floor of wool: here steps make less noise. */
-    private static void shelter(WorldGenLevel level, BlockPos at, RandomSource r) {
+    private static void shelter(WorldGenLevel level, BlockPos at, Random r) {
         for (int x = -2; x <= 2; x++) {
             for (int z = -2; z <= 2; z++) {
                 set(level, at.offset(x, -1, z), pick(r, Blocks.GRAY_WOOL, Blocks.GRAY_WOOL, Blocks.BROWN_WOOL));
@@ -127,7 +127,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         sign(level, at.offset(1, 0, 0), Direction.SOUTH, "blinddweller.ruin.shelter");
     }
 
-    private static void lair(WorldGenLevel level, BlockPos at, RandomSource r) {
+    private static void lair(WorldGenLevel level, BlockPos at, Random r) {
         for (int i = 0; i < 26; i++) {
             BlockPos p = at.offset(r.nextInt(7) - 3, 0, r.nextInt(7) - 3);
             if (!level.getBlockState(p).isAir()) continue;
@@ -141,7 +141,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         chest(level, at.offset(0, 0, -3), Direction.SOUTH, "lair", r);
     }
 
-    private static Block pick(RandomSource r, Block... from) {
+    private static Block pick(Random r, Block... from) {
         return from[r.nextInt(from.length)];
     }
 
@@ -149,7 +149,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         level.setBlock(p, block.defaultBlockState(), 2);
     }
 
-    private static void chest(WorldGenLevel level, BlockPos p, Direction facing, String loot, RandomSource r) {
+    private static void chest(WorldGenLevel level, BlockPos p, Direction facing, String loot, Random r) {
         level.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing), 2);
         RandomizableContainerBlockEntity.setLootTable(level, r, p, new ResourceLocation(BlindDweller.ID, "chests/" + loot));
     }
@@ -162,8 +162,8 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         if (!(found instanceof SignBlockEntity)) return;
         SignBlockEntity sign = (SignBlockEntity) found;
         CompoundTag tag = sign.saveWithoutMetadata();
-        tag.putString("Text2", Component.Serializer.toJson(Component.translatable(key + ".1")));
-        tag.putString("Text3", Component.Serializer.toJson(Component.translatable(key + ".2")));
+        tag.putString("Text2", Component.Serializer.toJson(new net.minecraft.network.chat.TranslatableComponent(key + ".1")));
+        tag.putString("Text3", Component.Serializer.toJson(new net.minecraft.network.chat.TranslatableComponent(key + ".2")));
         tag.putString("Color", DyeColor.RED.getName());
         tag.putBoolean("GlowingText", true);
         sign.load(tag);

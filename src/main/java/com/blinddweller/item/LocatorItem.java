@@ -91,7 +91,7 @@ public class LocatorItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         for (int i = 1; i <= 3; i++) {
-            lines.add(Component.translatable("item.blinddweller.locator.tip" + i).withStyle(ChatFormatting.GRAY));
+            lines.add(new net.minecraft.network.chat.TranslatableComponent("item.blinddweller.locator.tip" + i).withStyle(ChatFormatting.GRAY));
         }
     }
 }

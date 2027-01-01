@@ -38,12 +38,12 @@ public final class Commands {
                         }
                     }
                     int gone = n;
-                    c.getSource().sendSuccess(Component.translatable("blinddweller.cmd.leaving", gone), false);
+                    c.getSource().sendSuccess(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.leaving", gone), false);
                     return n;
                 }))
                 .then(net.minecraft.commands.Commands.literal("remove").executes(c -> {
                     int n = remove(c.getSource());
-                    c.getSource().sendSuccess(Component.translatable("blinddweller.cmd.removed", n), false);
+                    c.getSource().sendSuccess(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.removed", n), false);
                     return n;
                 })));
     }
@@ -83,11 +83,11 @@ public final class Commands {
             }
         }
         if (best == null) {
-            source.sendFailure(Component.translatable("blinddweller.cmd.no_ruin"));
+            source.sendFailure(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.no_ruin"));
             return 0;
         }
         var at = best;
-        source.sendSuccess(Component.translatable("blinddweller.cmd.ruin", at.getX(), at.getY(), at.getZ()), false);
+        source.sendSuccess(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.ruin", at.getX(), at.getY(), at.getZ()), false);
         return 1;
     }
 
@@ -97,8 +97,8 @@ public final class Commands {
         for (String name : Mine.EVENTS) {
             event.then(net.minecraft.commands.Commands.literal(name).executes(c -> {
                 boolean done = Mine.play(c.getSource().getPlayerOrException(), name);
-                if (done) c.getSource().sendSuccess(Component.translatable("blinddweller.cmd.event", name), false);
-                else c.getSource().sendFailure(Component.translatable("blinddweller.cmd.event_fail"));
+                if (done) c.getSource().sendSuccess(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.event", name), false);
+                else c.getSource().sendFailure(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.event_fail"));
                 return done ? 1 : 0;
             }));
         }
@@ -132,11 +132,11 @@ public final class Commands {
                 Dweller d = BlindDweller.DWELLER.get().create(level);
                 d.moveTo(at.x, at.y, at.z, source.getRotation().y + 180, 0);
                 level.addFreshEntity(d);
-                source.sendSuccess(Component.translatable("blinddweller.cmd.spawned"), false);
+                source.sendSuccess(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.spawned"), false);
                 return 1;
             }
         }
-        source.sendFailure(Component.translatable("blinddweller.cmd.no_room"));
+        source.sendFailure(new net.minecraft.network.chat.TranslatableComponent("blinddweller.cmd.no_room"));
         return 0;
     }
 }

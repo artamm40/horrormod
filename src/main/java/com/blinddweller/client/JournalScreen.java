@@ -34,7 +34,7 @@ public final class JournalScreen extends Screen {
     private PageButton forward, back;
 
     private JournalScreen(int torn) {
-        super(Component.translatable("item.blinddweller.journal"));
+        super(new net.minecraft.network.chat.TranslatableComponent("item.blinddweller.journal"));
         this.torn = torn;
         ItemStack none = ItemStack.EMPTY, iron = new ItemStack(Items.IRON_INGOT), copper = new ItemStack(Items.COPPER_INGOT);
         crafts = List.of(
@@ -98,14 +98,14 @@ public final class JournalScreen extends Screen {
         String number = (page + 1) + " / " + pages();
         font.draw(g, number, left + 148 - font.width(number), 18, 0x3A2A18);
         ItemStack hovered = null;
-        if (page < NOTES) text(g, Component.translatable("blinddweller.book." + page), left + 36, 32);
+        if (page < NOTES) text(g, new net.minecraft.network.chat.TranslatableComponent("blinddweller.book." + page), left + 36, 32);
         else if (page < NOTES + torn) {
             int number_ = page - NOTES + 1;
-            Component title = Component.translatable("blinddweller.page.title", number_).withStyle(ChatFormatting.BOLD);
+            Component title = new net.minecraft.network.chat.TranslatableComponent("blinddweller.page.title", number_).withStyle(ChatFormatting.BOLD);
             font.draw(g, title, left + 93 - font.width(title) / 2, 31, 0x4A1810);
-            text(g, Component.translatable("blinddweller.page." + number_), left + 36, 45);
+            text(g, new net.minecraft.network.chat.TranslatableComponent("blinddweller.page." + number_), left + 36, 45);
         } else if (torn < PageItem.ALL && page == NOTES + torn) {
-            text(g, Component.translatable("blinddweller.page.missing", PageItem.ALL - torn), left + 36, 45);
+            text(g, new net.minecraft.network.chat.TranslatableComponent("blinddweller.page.missing", PageItem.ALL - torn), left + 36, 45);
         } else hovered = craft(g, crafts.get(page - (pages() - crafts.size())), left, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partial);
         if (hovered != null) renderTooltip(g, hovered, mouseX, mouseY);
@@ -138,7 +138,7 @@ public final class JournalScreen extends Screen {
             if (mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18) hovered = item;
         }
         font.draw(g, "→", x + 68, y + 23, 0x3A2A18);
-        text(g, Component.translatable("blinddweller.book.craft." + c.key), left + 36, 103);
+        text(g, new net.minecraft.network.chat.TranslatableComponent("blinddweller.book.craft." + c.key), left + 36, 103);
         return hovered;
     }
 }

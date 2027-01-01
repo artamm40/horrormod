@@ -28,17 +28,17 @@ public final class DwellerRender extends GeoEntityRenderer<Dweller> {
 
     private static final class Model extends AnimatedGeoModel<Dweller> {
         @Override
-        public ResourceLocation getModelResource(Dweller d) {
+        public ResourceLocation getModelLocation(Dweller d) {
             return res("geo/entity/dweller.geo.json");
         }
 
         @Override
-        public ResourceLocation getTextureResource(Dweller d) {
+        public ResourceLocation getTextureLocation(Dweller d) {
             return res("textures/entity/dweller.png");
         }
 
         @Override
-        public ResourceLocation getAnimationResource(Dweller d) {
+        public ResourceLocation getAnimationFileLocation(Dweller d) {
             return res("animations/entity/dweller.animation.json");
         }
     }
@@ -62,7 +62,7 @@ public final class DwellerRender extends GeoEntityRenderer<Dweller> {
         @Override
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Dweller dweller, float swing, float amount,
                            float partial, float age, float yaw, float pitch) {
-            renderer.render(getEntityModel().getModel(getEntityModel().getModelResource(dweller)), dweller, partial, TYPE, pose,
+            renderer.render(getEntityModel().getModel(getEntityModel().getModelLocation(dweller)), dweller, partial, TYPE, pose,
                     buffers, buffers.getBuffer(TYPE), 15728640, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         }
     }
