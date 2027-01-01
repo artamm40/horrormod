@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,7 +32,6 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     public static final String[] KINDS = {"camp", "shaft", "shelter", "lair"};
     /** How many the world has made since it started. */
     public static final AtomicInteger MADE = new AtomicInteger();
-    public static final AtomicInteger TRIES = new AtomicInteger(), CAVES = new AtomicInteger(), SKY = new AtomicInteger();
     private static final int R = 4;
 
     public Ruins(Codec<NoneFeatureConfiguration> codec) {
@@ -44,13 +42,6 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos at = context.origin();
-        boolean air = level.getBlockState(at).isAir(), floor = level.getBlockState(at.below()).getMaterial().isSolid();
-        int sky = level.getBrightness(LightLayer.SKY, at);
-        TRIES.incrementAndGet();
-        if (air && floor) {
-            CAVES.incrementAndGet();
-            if (sky > 0) SKY.incrementAndGet();
-        }
         if (!fits(level, at)) return false;
         build(level, at, KINDS[context.random().nextInt(KINDS.length)], context.random());
         MADE.incrementAndGet();
@@ -60,7 +51,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     /** A cave floor, deep and dry, with nothing already built there. */
     private static boolean fits(WorldGenLevel level, BlockPos at) {
         if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).getMaterial().isSolid()) return false;
-        if (level.getBrightness(LightLayer.SKY, at) > 0 || at.getY() > level.getSeaLevel() - 10) return false;
+        if (at.getY() > level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, at.getX(), at.getZ()) - 8 || at.getY() > level.getSeaLevel() - 10) return false;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-R - 1, -2, -R - 1), at.offset(R + 1, 5, R + 1))) {
             BlockState s = level.getBlockState(p);
             if (!s.getFluidState().isEmpty() || s.hasBlockEntity() || s.is(BlockTags.FEATURES_CANNOT_REPLACE)
