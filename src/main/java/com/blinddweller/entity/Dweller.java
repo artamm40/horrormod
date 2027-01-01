@@ -27,14 +27,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
-import net.minecraftforge.event.ForgeEventFactory;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.AnimationState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayDeque;
@@ -95,7 +94,6 @@ public class Dweller extends Monster implements GeoEntity {
 
     public Dweller(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        setMaxUpStep(1.1F);
         setPersistenceRequired();
     }
 
@@ -103,7 +101,7 @@ public class Dweller extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 100).add(Attributes.ATTACK_DAMAGE, 9)
                 .add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 64)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
     @Override
@@ -112,15 +110,15 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        entityData.define(STATE, 0);
-        entityData.define(ATTACKING, 0);
-        entityData.define(CLIMBING, false);
-        entityData.define(LEAPING, false);
-        entityData.define(ALERT, false);
-        entityData.define(LEAVING, false);
-        entityData.define(WATCHING, false);
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder data) {
+        super.defineSynchedData(data);
+        data.define(STATE, 0);
+        data.define(ATTACKING, 0);
+        data.define(CLIMBING, false);
+        data.define(LEAPING, false);
+        data.define(ALERT, false);
+        data.define(LEAVING, false);
+        data.define(WATCHING, false);
     }
 
     public State state() {
@@ -768,7 +766,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     private boolean canRush(Vec3 to) {
         double away = position().distanceTo(to);
-        return away > 6 && away < 48 && ForgeEventFactory.getMobGriefingEvent(level(), this)
+        return away > 6 && away < 48 && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)
                 && Mine.under((ServerLevel) level(), blockPosition())
                 && level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), to.add(0, 1, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
@@ -791,7 +789,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private boolean startTunnel(Vec3 to) {
-        if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level(), this)
+        if (stateTicks % 10 != 4 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)
                 || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 64) return false;
         Path walk = getNavigation().createPath(BlockPos.containing(to), 1);
         if (walk != null && walk.canReach()) return false;
@@ -880,14 +878,14 @@ public class Dweller extends Monster implements GeoEntity {
 
     private void standUp() {
         if (getPose() == Pose.SWIMMING && level().noCollision(this,
-                super.getDimensions(Pose.STANDING).makeBoundingBox(position()).deflate(1.0E-4))) {
+                super.getDefaultDimensions(Pose.STANDING).makeBoundingBox(position()).deflate(1.0E-4))) {
             setPose(Pose.STANDING);
         }
     }
 
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
-        return pose == Pose.SWIMMING ? CRAWLING : super.getDimensions(pose);
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return pose == Pose.SWIMMING ? CRAWLING : super.getDefaultDimensions(pose);
     }
 
     private boolean breakable(BlockPos p) {
@@ -898,7 +896,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** Something stands between it and the sound: the nearest block in the way. */
     private void startDigging(double dx, double dy, double dz) {
-        if (!ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) return;
         Direction d = dx == 0 && dz == 0 ? getDirection() : Direction.getNearest(dx, 0, dz);
         BlockPos feet = blockPosition(), front = feet.relative(d);
         BlockPos[] tries = dy > 2
@@ -941,7 +939,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private void tearWebs() {
-        if (tickCount % 3 != 0 || !ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (tickCount % 3 != 0 || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this)) return;
         var box = getBoundingBox().inflate(0.5, 0.1, 0.5);
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
                 BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {

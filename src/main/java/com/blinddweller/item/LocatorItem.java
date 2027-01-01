@@ -2,6 +2,8 @@ package com.blinddweller.item;
 
 import com.blinddweller.entity.Dweller;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,7 +19,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nullable;
 import java.util.List;
 
 /**
@@ -29,20 +30,25 @@ public class LocatorItem extends Item {
         super(new Item.Properties().stacksTo(1));
     }
 
+    private static net.minecraft.nbt.CompoundTag data(ItemStack stack) {
+        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+    }
+
     /** Lamps lit: 0 when switched off or put away. */
     public static int signal(ItemStack stack) {
-        return stack.hasTag() ? stack.getTag().getInt("Signal") : 0;
+        return data(stack).getInt("Signal");
     }
 
     private static boolean on(ItemStack stack) {
-        return !(stack.hasTag() && stack.getTag().getBoolean("Off"));
+        return !data(stack).getBoolean("Off");
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide) {
-            stack.getOrCreateTag().putBoolean("Off", on(stack));
+            boolean off = on(stack);
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putBoolean("Off", off));
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.LEVER_CLICK, SoundSource.PLAYERS, 0.4F, 1.7F);
         }
         return InteractionResultHolder.consume(stack);
@@ -53,7 +59,10 @@ public class LocatorItem extends Item {
         if (!(holder instanceof ServerPlayer p) || p.tickCount % 2 != 0) return;
         boolean held = p.getMainHandItem() == stack || p.getOffhandItem() == stack;
         int signal = held && on(stack) ? read(p) : 0;
-        if (signal != signal(stack)) stack.getOrCreateTag().putInt("Signal", signal);
+        if (signal != signal(stack)) {
+            int lamps = signal;
+            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt("Signal", lamps));
+        }
         if (signal < 2 || signal >= 5) return; // at the top of the scale it holds its breath
         int every = signal == 2 ? 24 : signal == 3 ? 14 : signal == 4 ? 8 : 4;
         if (p.tickCount % every == 0) { // heard by whoever stands near, not by the dweller
@@ -89,7 +98,7 @@ public class LocatorItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         for (int i = 1; i <= 3; i++) {
             lines.add(Component.translatable("item.blinddweller.locator.tip" + i).withStyle(ChatFormatting.GRAY));
         }

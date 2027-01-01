@@ -2,7 +2,7 @@ package com.blinddweller.noise;
 
 import com.blinddweller.BlindDweller;
 import com.blinddweller.entity.Dweller;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -12,25 +12,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.VanillaGameEvent;
-import net.minecraftforge.event.entity.item.ItemTossEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /** Everything a player does that can be heard, and how loud it is. */
-@Mod.EventBusSubscriber(modid = BlindDweller.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID)
 public final class Listeners {
 
     @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+    public static void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         movement(player);
         // digging and hitting blocks: the arm keeps swinging at a block
         if (player.swinging && player.pick(5, 0, false).getType() == HitResult.Type.BLOCK) Noise.make(player, 4);
@@ -119,7 +119,7 @@ public final class Listeners {
     @SubscribeEvent
     public static void game(VanillaGameEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
-        GameEvent what = event.getVanillaEvent();
+        net.minecraft.core.Holder<GameEvent> what = event.getVanillaEvent();
         if (what == GameEvent.EXPLODE) {
             Vec3 at = event.getEventPosition();
             for (ServerPlayer near : level.players()) {
@@ -145,7 +145,7 @@ public final class Listeners {
     }
 
     @SubscribeEvent
-    public static void hurt(LivingHurtEvent event) {
+    public static void hurt(LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) Noise.make(player, 7);
     }
 

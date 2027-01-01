@@ -4,17 +4,17 @@ import com.blinddweller.BlindDweller;
 import com.blinddweller.item.LocatorItem;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** The reader's lamps. */
-@Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
 public final class LocatorLook {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ItemProperties.register(BlindDweller.LOCATOR.get(), new ResourceLocation(BlindDweller.ID, "signal"),
+        event.enqueueWork(() -> ItemProperties.register(BlindDweller.LOCATOR.get(), ResourceLocation.fromNamespaceAndPath(BlindDweller.ID, "signal"),
                 (stack, level, holder, seed) -> LocatorItem.signal(stack)));
     }
 }

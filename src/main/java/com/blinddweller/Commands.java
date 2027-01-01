@@ -9,15 +9,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** /dweller spawn and /dweller remove. There is only ever one in the world. */
-@Mod.EventBusSubscriber(modid = BlindDweller.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID)
 public final class Commands {
 
     @SubscribeEvent
@@ -74,7 +74,7 @@ public final class Commands {
                 if (chunk == null) continue;
                 for (var entry : chunk.getBlockEntities().entrySet()) {
                     if (entry.getValue() instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
-                            && chest.saveWithoutMetadata().getString("LootTable").startsWith(BlindDweller.ID + ":")
+                            && chest.saveWithoutMetadata(level.registryAccess()).getString("LootTable").startsWith(BlindDweller.ID + ":")
                             && (best == null || entry.getKey().distSqr(p.blockPosition()) < best.distSqr(p.blockPosition()))) {
                         best = entry.getKey().immutable();
                     }

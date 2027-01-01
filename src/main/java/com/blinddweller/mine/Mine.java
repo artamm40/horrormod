@@ -31,11 +31,10 @@ import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,7 +46,7 @@ import java.util.UUID;
  * The mines. Time spent down there, and noise above all, draw it closer: first only signs of it,
  * then it digs its way in. One visit at a time, with a long quiet after.
  */
-@Mod.EventBusSubscriber(modid = BlindDweller.ID)
+@net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID)
 public final class Mine {
     public static final GameRules.Key<GameRules.BooleanValue> HUNTS =
             GameRules.register("dwellerHunts", GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
@@ -92,8 +91,7 @@ public final class Mine {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick(ServerTickEvent.Post event) {
         for (Later l : new ArrayList<>(LATER)) {
             if (--l.left()[0] <= 0) {
                 LATER.remove(l);
@@ -438,7 +436,7 @@ public final class Mine {
     /** The roof gives way a few steps back, the way you came. */
     private static boolean rockfall(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, null)) return false;
         BlockPos middle = BlockPos.containing(behind(p, 4));
         List<BlockPos> loose = new ArrayList<>();
         for (BlockPos column : new BlockPos[]{middle, middle.east(), middle.south(), middle.west(), middle.north()}) {
@@ -545,7 +543,7 @@ public final class Mine {
     /** The narrow way you came by is stopped up with stones. */
     private static boolean seal(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, null)) return false;
         for (int away = 5; away <= 9; away++) {
             BlockPos at = BlockPos.containing(behind(p, away).add(0, -0.8, 0));
             boolean narrow = wall(level, at.east()) && wall(level, at.west()) || wall(level, at.north()) && wall(level, at.south());
@@ -619,7 +617,7 @@ public final class Mine {
     private static boolean burrow(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         dropWatchers(level.getServer());
-        if (!under(level, p.blockPosition()) || !ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
+        if (!under(level, p.blockPosition()) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, null)) return false;
         if (coming) return false;
         if (exists(level.getServer())) return rushAt(p);
         BlockPos at = search(p, 8, 14, a -> Math.abs(a.getY() - p.getBlockY()) <= 1 && rock(level, a)
@@ -699,7 +697,7 @@ public final class Mine {
         ServerLevel level = p.serverLevel();
         dropWatchers(level.getServer());
         if (coming || exists(level.getServer())) return false;
-        boolean grief = ForgeEventFactory.getMobGriefingEvent(level, null);
+        boolean grief = net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, null);
         BlockPos open = search(p, 8, 18, at -> room(level, at) && !seen(p, at) && !walls(level, at).isEmpty());
         BlockPos pocket = open != null || !grief ? null
                 : search(p, 6, 11, at -> rock(level, at) && rock(level, at.above())

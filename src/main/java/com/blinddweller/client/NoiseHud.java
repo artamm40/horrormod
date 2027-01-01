@@ -4,11 +4,11 @@ import com.blinddweller.BlindDweller;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.Mod;
 
 /**
  * The noise meter in the bottom left corner: a mossy stone plate with an ear and ten rising bars.
@@ -24,7 +24,7 @@ public final class NoiseHud {
     private static long lastFrame, peakAt, hitAt = -10_000;
 
     private static ResourceLocation gui(String name) {
-        return new ResourceLocation(BlindDweller.ID, "textures/gui/" + name + ".png");
+        return ResourceLocation.fromNamespaceAndPath(BlindDweller.ID, "textures/gui/" + name + ".png");
     }
 
     public static void set(int value) {
@@ -140,19 +140,19 @@ public final class NoiseHud {
         }
     }
 
-    @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT, bus = net.neoforged.fml.common.EventBusSubscriber.Bus.MOD)
     public static final class Register {
         @SubscribeEvent
-        public static void overlays(RegisterGuiOverlaysEvent event) {
-            event.registerAboveAll("noise", (gui, graphics, partial, width, height) -> {
+        public static void overlays(RegisterGuiLayersEvent event) {
+            event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(BlindDweller.ID, "noise"), (graphics, delta) -> {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc.options.hideGui || mc.player == null || mc.player.isSpectator()) return;
-                draw(graphics, height, System.currentTimeMillis());
+                draw(graphics, graphics.guiHeight(), System.currentTimeMillis());
             });
         }
     }
 
-    @Mod.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT)
+    @net.neoforged.fml.common.EventBusSubscriber(modid = BlindDweller.ID, value = Dist.CLIENT)
     public static final class Reset {
         @SubscribeEvent
         public static void leave(ClientPlayerNetworkEvent.LoggingOut event) {

@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
@@ -154,7 +153,8 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
 
     private static void chest(WorldGenLevel level, BlockPos p, Direction facing, String loot, RandomSource r) {
         level.setBlock(p, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing), 2);
-        RandomizableContainerBlockEntity.setLootTable(level, r, p, new ResourceLocation(BlindDweller.ID, "chests/" + loot));
+        net.minecraft.world.RandomizableContainer.setBlockEntityLootTable(level, r, p, net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(BlindDweller.ID, "chests/" + loot)));
     }
 
     /** Written by loading it, as a saved sign would be: there is no live world yet while the caves are made. */
@@ -165,8 +165,8 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
         if (!(found instanceof SignBlockEntity)) return;
         SignText text = new SignText().setMessage(1, Component.translatable(key + ".1"))
                 .setMessage(2, Component.translatable(key + ".2")).setColor(DyeColor.RED).setHasGlowingText(true);
-        CompoundTag tag = found.saveWithoutMetadata();
-        SignText.DIRECT_CODEC.encodeStart(NbtOps.INSTANCE, text).result().ifPresent(t -> tag.put("front_text", t));
-        found.load(tag);
+        CompoundTag tag = found.saveWithoutMetadata(level.registryAccess());
+        SignText.DIRECT_CODEC.encodeStart(level.registryAccess().createSerializationContext(NbtOps.INSTANCE), text).result().ifPresent(t -> tag.put("front_text", t));
+        found.loadWithComponents(tag, level.registryAccess());
     }
 }

@@ -21,13 +21,14 @@ import java.util.List;
 
 /** The game's book, grown over and clawed: pages about the thing, then how to make what helps. */
 public final class JournalScreen extends Screen {
-    private static final ResourceLocation WEAR = new ResourceLocation(BlindDweller.ID, "textures/gui/journal.png");
+    private static final ResourceLocation WEAR = ResourceLocation.fromNamespaceAndPath(BlindDweller.ID, "textures/gui/journal.png");
     private static final int NOTES = 4;
 
     private record Craft(String key, ItemStack[] grid, ItemStack result) {}
 
     private final List<Craft> crafts;
     private int page;
+    private ItemStack hovered;
     /** Torn pages this reader has glued in. */
     private final int torn;
     private PageButton forward, back;
@@ -87,7 +88,15 @@ public final class JournalScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        renderBackground(g);
+        hovered = null;
+        super.render(g, mouseX, mouseY, partial);
+        if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
+    }
+
+    /** The book is drawn as the screen's background: the buttons then lie on it, and nothing blurs it. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        renderTransparentBackground(g);
         int left = (width - 192) / 2;
         g.setColor(0.80F, 0.76F, 0.66F, 1);
         g.blit(BookViewScreen.BOOK_LOCATION, left, 2, 0, 0, 192, 192);
@@ -96,7 +105,6 @@ public final class JournalScreen extends Screen {
         g.blit(WEAR, left, 2, 0, 0, 192, 192, 192, 192);
         String number = (page + 1) + " / " + pages();
         g.drawString(font, number, left + 148 - font.width(number), 18, 0x3A2A18, false);
-        ItemStack hovered = null;
         if (page < NOTES) text(g, Component.translatable("blinddweller.book." + page), left + 36, 32);
         else if (page < NOTES + torn) {
             int number_ = page - NOTES + 1;
@@ -106,8 +114,6 @@ public final class JournalScreen extends Screen {
         } else if (torn < PageItem.ALL && page == NOTES + torn) {
             text(g, Component.translatable("blinddweller.page.missing", PageItem.ALL - torn), left + 36, 45);
         } else hovered = craft(g, crafts.get(page - (pages() - crafts.size())), left, mouseX, mouseY);
-        super.render(g, mouseX, mouseY, partial);
-        if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
     }
 
     private void text(GuiGraphics g, Component words, int x, int y) {
