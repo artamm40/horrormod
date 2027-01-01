@@ -89,7 +89,8 @@ public class DiagShot {
 
     private static void made(String where) {
         server(p -> System.out.println("DIAG natural " + where + " structures " + com.blinddweller.world.Ruins.MADE.get()
-                + " biome " + p.getLevel().getBiome(p.blockPosition()).unwrapKey().map(k -> k.location().toString()).orElse("?")));
+                + " tries " + com.blinddweller.world.Ruins.TRIES.get() + " caves " + com.blinddweller.world.Ruins.CAVES.get()
+                + " sky " + com.blinddweller.world.Ruins.SKY.get() + " biome " + p.getLevel().getBiome(p.blockPosition()).unwrapKey().map(k -> k.location().toString()).orElse("?")));
     }
 
     private static void build() {

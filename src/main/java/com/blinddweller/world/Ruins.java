@@ -33,6 +33,7 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     public static final String[] KINDS = {"camp", "shaft", "shelter", "lair"};
     /** How many the world has made since it started. */
     public static final AtomicInteger MADE = new AtomicInteger();
+    public static final AtomicInteger TRIES = new AtomicInteger(), CAVES = new AtomicInteger(), SKY = new AtomicInteger();
     private static final int R = 4;
 
     public Ruins(Codec<NoneFeatureConfiguration> codec) {
@@ -43,6 +44,13 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         WorldGenLevel level = context.level();
         BlockPos at = context.origin();
+        boolean air = level.getBlockState(at).isAir(), floor = level.getBlockState(at.below()).getMaterial().isSolid();
+        int sky = level.getBrightness(LightLayer.SKY, at);
+        TRIES.incrementAndGet();
+        if (air && floor) {
+            CAVES.incrementAndGet();
+            if (sky > 0) SKY.incrementAndGet();
+        }
         if (!fits(level, at)) return false;
         build(level, at, KINDS[context.random().nextInt(KINDS.length)], context.random());
         MADE.incrementAndGet();
