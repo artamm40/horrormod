@@ -98,11 +98,33 @@ public class DiagShot {
     private static void build() {
         add(20, () -> { cmd("gamerule doMobSpawning false"); cmd("gamerule dwellerHunts false"); cmd("time set noon"); cmd("tp @s 0.5 151 0.5 0 5"); });
         add(40, () -> cmd("fill -10 149 -10 10 149 20 minecraft:smooth_stone"));
-        add(20, () -> cmd("tp @s 0.5 150 0.5 0 5"));
-        add(20, () -> { cmd("clear @s"); cmd("item replace entity @s hotbar.0 with blinddweller:locator"); Minecraft.getInstance().player.getInventory().selected = 0; cmd("gamemode survival"); });
-        add(20, () -> cmd("summon blinddweller:dweller 0.5 150 5.5 {NoAI:1b,Rotation:[150f,0f]}"));
-        add(80, () -> { shot("01lamps"); server(p -> System.out.println("DIAG signal " + com.blinddweller.item.LocatorItem.signal(p.getMainHandItem()))); });
-        add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
+        add(20, () -> { cmd("tp @s 0.5 150 0.5 0 5"); cmd("clear @s"); String[] ids = {"locator", "journal", "pebble 8", "page 3"};
+            for (int i = 0; i < ids.length; i++) cmd("item replace entity @s hotbar." + i + " with blinddweller:" + ids[i]); cmd("gamemode survival"); });
+        add(20, () -> server(p -> Noise.make(p, 8)));
+        add(5, () -> shot("06hud_hotbar"));
+        add(5, () -> Minecraft.getInstance().execute(() -> JournalScreen.open(0, false)));
+        add(20, () -> shot("07journal"));
+        add(5, () -> { if (Minecraft.getInstance().screen instanceof JournalScreen j) j.turn(5); });
+        add(10, () -> shot("08journal_craft"));
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
+        add(5, () -> Minecraft.getInstance().player.getInventory().selected = 3);
+        add(10, () -> server(p -> p.gameMode.useItem(p, p.serverLevel(), p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND)));
+        add(20, () -> { shot("09page"); server(p -> System.out.println("DIAG pages " + com.blinddweller.item.PageItem.found(p))); });
+        add(5, () -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(null)));
+        add(5, () -> { cmd("gamemode creative"); cmd("time set 18000"); cmd("summon blinddweller:dweller 0.5 150 6.5 {NoAI:1b,Rotation:[150f,0f]}"); });
+        add(60, () -> shot("10night"));
+        add(5, () -> { cmd("dweller remove"); cmd("time set noon"); });
+        int x = 0;
+        for (String kind : com.blinddweller.world.Ruins.KINDS) {
+            int at = x += 40;
+            add(10, () -> cmd("forceload add " + (at - 12) + " -12 " + (at + 12) + " 20"));
+            add(10, () -> { cmd("tp @s " + at + ".5 120 0.5 0 20"); cmd("fill " + (at - 9) + " 99 -2 " + (at + 9) + " 99 18 minecraft:stone"); });
+            add(40, () -> cmd("tp @s " + at + ".5 100 0.5 0 20"));
+            add(20, () -> cmd("dweller structure " + kind));
+            add(10, () -> cmd("tp @s " + at + ".5 102 1.5 0 30"));
+            add(40, () -> shot("30structure_" + kind));
+        }
+        add(20, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 
     private static void press(Screen screen, String... keys) {
