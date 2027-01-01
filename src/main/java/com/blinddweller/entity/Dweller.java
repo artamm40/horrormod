@@ -1,5 +1,6 @@
 package com.blinddweller.entity;
 
+import com.blinddweller.Blocks192;
 import com.blinddweller.BlindDweller;
 import com.blinddweller.mine.Mine;
 import com.blinddweller.noise.Noise;
@@ -28,14 +29,15 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.util.Mth;
 import net.minecraftforge.event.ForgeEventFactory;
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.util.GeckoLibUtil;
+import software.bernie.geckolib3.core.IAnimatable;
+import software.bernie.geckolib3.core.PlayState;
+import software.bernie.geckolib3.core.builder.AnimationBuilder;
+import software.bernie.geckolib3.core.builder.ILoopType;
+import software.bernie.geckolib3.core.controller.AnimationController;
+import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
+import software.bernie.geckolib3.core.manager.AnimationData;
+import software.bernie.geckolib3.core.manager.AnimationFactory;
+import software.bernie.geckolib3.util.GeckoLibUtil;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -48,7 +50,7 @@ import java.util.Map;
  * The blind dweller. It never looks for anyone: all it knows of the world is what it has heard.
  * Wander, freeze and listen, creep or charge to the sound, sniff about, give up.
  */
-public class Dweller extends Monster implements GeoEntity {
+public class Dweller extends Monster implements IAnimatable {
     public enum State { WANDER, LISTEN, SEEK, CHARGE, SNIFF }
 
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Dweller.class, EntityDataSerializers.INT);
@@ -61,7 +63,7 @@ public class Dweller extends Monster implements GeoEntity {
     private static final EntityDimensions CRAWLING = EntityDimensions.scalable(0.6F, 0.8F);
     private static final double WALK = 0.6, CREEP = 0.55, RUN = 1.4;
 
-    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final AnimationFactory factory = GeckoLibUtil.createFactory(this);
 
     /** The last thing it heard, and how long ago. */
     private Vec3 heard;
@@ -95,7 +97,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     public Dweller(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        setMaxUpStep(1.1F);
+        maxUpStep = 1.1F;
         setPersistenceRequired();
     }
 
@@ -188,7 +190,7 @@ public class Dweller extends Monster implements GeoEntity {
         heard = at;
         if (loudness >= 2) quiet = 0;
         if (drift.lengthSqr() > 0.001) trail = drift.normalize();
-        if (state() == State.CHARGE && level().clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.5, 0), at.add(lead).add(0, 0.5, 0),
+        if (state() == State.CHARGE && level.clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.5, 0), at.add(lead).add(0, 0.5, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
                 .getType() == net.minecraft.world.phys.HitResult.Type.MISS) heard = at.add(lead);
         heardAgo = 0;
@@ -202,7 +204,7 @@ public class Dweller extends Monster implements GeoEntity {
     private void listenToPlayers() {
         ServerPlayer loudest = null, second = null;
         double best = 0, next = 0;
-        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+        for (ServerPlayer p : ((ServerLevel) level).players()) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int level = Noise.level(p);
             if (level <= 0 || fooled > 0 && level < 7) continue; // only real din turns it from the pebble
@@ -237,7 +239,7 @@ public class Dweller extends Monster implements GeoEntity {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (level().isClientSide || !isAlive()) return;
+        if (level.isClientSide || !isAlive()) return;
         if (leaving > 0) {
             burrowAway();
             return;
@@ -299,7 +301,7 @@ public class Dweller extends Monster implements GeoEntity {
     /** Over a minute of silence, or nobody left anywhere near: back into the rock. */
     private void mayLeave() {
         if (tickCount % 20 != 0 || state() == State.SEEK || state() == State.CHARGE || leapTicks > 0) return;
-        ServerLevel level = (ServerLevel) level();
+        ServerLevel level = (ServerLevel) this.level;
         double nearest = Double.MAX_VALUE;
         for (ServerPlayer p : level.players()) {
             if (!p.isSpectator() && p.isAlive()) nearest = Math.min(nearest, distanceTo(p));
@@ -338,7 +340,7 @@ public class Dweller extends Monster implements GeoEntity {
         getNavigation().stop();
         setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
         ServerPlayer nearest = null;
-        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+        for (ServerPlayer p : ((ServerLevel) level).players()) {
             if (!p.isSpectator() && p.isAlive() && (nearest == null || distanceTo(p) < distanceTo(nearest))) nearest = p;
         }
         if (nearest == null) {
@@ -367,7 +369,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private void burrowAway() {
-        ServerLevel level = (ServerLevel) level();
+        ServerLevel level = (ServerLevel) this.level;
         getNavigation().stop();
         setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
         int t = leaving++;
@@ -444,7 +446,7 @@ public class Dweller extends Monster implements GeoEntity {
 
     private ServerPlayer within(double range) {
         ServerPlayer found = null;
-        for (ServerPlayer p : ((ServerLevel) level()).players()) {
+        for (ServerPlayer p : ((ServerLevel) level).players()) {
             if (p.isSpectator() || p.isCreative() || !p.isAlive() || distanceTo(p) > range) continue;
             if (found == null || distanceTo(p) < distanceTo(found)) found = p;
         }
@@ -453,10 +455,10 @@ public class Dweller extends Monster implements GeoEntity {
 
     /** From a few blocks off it throws itself at a sound it has just heard. */
     private boolean pounce() {
-        if (heard == null || pounceWait > 0 || !onGround() || heardAgo > 8 || getPose() == Pose.SWIMMING) return false;
+        if (heard == null || pounceWait > 0 || !isOnGround() || heardAgo > 8 || getPose() == Pose.SWIMMING) return false;
         double dx = heard.x - getX(), dy = heard.y - getY(), dz = heard.z - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
         if (flat < 3.5 || flat > 8 || Math.abs(dy) > 1.6) return false;
-        if (level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), heard.add(0, 1, 0),
+        if (level.clip(new net.minecraft.world.level.ClipContext(getEyePosition(), heard.add(0, 1, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
                 .getType() != net.minecraft.world.phys.HitResult.Type.MISS) return false;
         getNavigation().stop();
@@ -511,7 +513,7 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean drop(ServerPlayer p) {
         Vec3 way = p.position().subtract(position());
         for (int i = 1; i < (int) way.horizontalDistance(); i++) {
-            BlockPos at = BlockPos.containing(position().add(way.scale(i / way.horizontalDistance())));
+            BlockPos at = Blocks192.at(position().add(way.scale(i / way.horizontalDistance())));
             if (open(at.below()) && open(at.below(2)) && open(at.below(3))) return true;
         }
         return false;
@@ -541,7 +543,7 @@ public class Dweller extends Monster implements GeoEntity {
         fallDistance = 0;
         ServerPlayer near = within(2.2);
         if (!struck && near != null) strike(near);
-        if (--leapTicks <= 0 || leapTicks < 8 && onGround()) {
+        if (--leapTicks <= 0 || leapTicks < 8 && isOnGround()) {
             leapTicks = 0;
             entityData.set(LEAPING, false);
         }
@@ -599,7 +601,7 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean inspect() {
         if (inspected == null) {
             if (inspectWait > 0) return false;
-            for (ServerPlayer p : ((ServerLevel) level()).players()) {
+            for (ServerPlayer p : ((ServerLevel) level).players()) {
                 if (!p.isSpectator() && p.isAlive() && distanceTo(p) < 5 && Math.abs(p.getY() - getY()) < 2 && Noise.level(p) <= 1 && hasLineOfSight(p)) {
                     inspected = p;
                     inspectTicks = 0;
@@ -608,7 +610,7 @@ public class Dweller extends Monster implements GeoEntity {
             if (inspected == null) return false;
         }
         inspectTicks++;
-        if (!inspected.isAlive() || inspected.level() != level() || distanceTo(inspected) > 7 || Math.abs(inspected.getY() - getY()) >= 2 || inspectTicks > 110) {
+        if (!inspected.isAlive() || inspected.level != level || distanceTo(inspected) > 7 || Math.abs(inspected.getY() - getY()) >= 2 || inspectTicks > 110) {
             inspected = null;
             inspectWait = 500;
             return false;
@@ -641,8 +643,8 @@ public class Dweller extends Monster implements GeoEntity {
         if (stateTicks % 10 == 1 || getNavigation().isDone()) getNavigation().moveTo(to.x, to.y, to.z, speed);
         if (getNavigation().isDone() && flat > 0.5) {
             // no path: straight on, but not over the edge of a drop
-            BlockPos next = BlockPos.containing(getX() + dx / flat, getY() + 0.2, getZ() + dz / flat);
-            if (dy > -2 && onGround() && open(next) && open(next.below()) && open(next.below(2)) && open(next.below(3))) {
+            BlockPos next = Blocks192.at(getX() + dx / flat, getY() + 0.2, getZ() + dz / flat);
+            if (dy > -2 && isOnGround() && open(next) && open(next.below()) && open(next.below(2)) && open(next.below(3))) {
                 setDeltaMovement(0, getDeltaMovement().y, 0);
                 getMoveControl().setWantedPosition(getX(), getY(), getZ(), speed);
             } else getMoveControl().setWantedPosition(to.x, to.y, to.z, speed);
@@ -664,7 +666,7 @@ public class Dweller extends Monster implements GeoEntity {
             climbTicks = 0;
         }
         boolean roofed = verticalCollision && !verticalCollisionBelow;
-        if (roofed || flat > 5 || dy < -1.5 || onGround() && dy <= 0.8 || ++climbTicks > 200) {
+        if (roofed || flat > 5 || dy < -1.5 || isOnGround() && dy <= 0.8 || ++climbTicks > 200) {
             stopClimbing();
             if (roofed) startDigging(0, 3, 0);
             return false;
@@ -677,7 +679,7 @@ public class Dweller extends Monster implements GeoEntity {
         setYBodyRot(yaw);
         fallDistance = 0;
         if (tickCount % 8 == 0) {
-            BlockState at = level().getBlockState(blockPosition().relative(getDirection()));
+            BlockState at = level.getBlockState(blockPosition().relative(getDirection()));
             if (!at.isAir()) playSound(at.getSoundType().getStepSound(), 1.4F, 0.7F);
         }
         return true;
@@ -688,11 +690,11 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private boolean open(BlockPos p) {
-        return level().getBlockState(p).getCollisionShape(level(), p).isEmpty() && level().getFluidState(p).isEmpty();
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
     private boolean floor(BlockPos p) {
-        return !level().getBlockState(p.below()).getCollisionShape(level(), p.below()).isEmpty();
+        return !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty();
     }
 
     /** A way that leads through at least one gap only one block high; null if there is none. */
@@ -735,9 +737,9 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean crawl(Vec3 target, double speed) {
         if (crawlPath == null) {
             if (stateTicks % 10 != 2 || position().distanceTo(target) > 16) return false;
-            Path walk = getNavigation().createPath(BlockPos.containing(target), 1);
+            Path walk = getNavigation().createPath(Blocks192.at(target), 1);
             if (walk != null && walk.canReach()) return false;
-            crawlPath = gapWay(BlockPos.containing(target));
+            crawlPath = gapWay(Blocks192.at(target));
             crawlStep = 0;
             crawlTicks = 0;
             if (crawlPath == null) return false;
@@ -768,9 +770,9 @@ public class Dweller extends Monster implements GeoEntity {
 
     private boolean canRush(Vec3 to) {
         double away = position().distanceTo(to);
-        return away > 6 && away < 48 && ForgeEventFactory.getMobGriefingEvent(level(), this)
-                && Mine.under((ServerLevel) level(), blockPosition())
-                && level().clip(new net.minecraft.world.level.ClipContext(getEyePosition(), to.add(0, 1, 0),
+        return away > 6 && away < 48 && ForgeEventFactory.getMobGriefingEvent(level, this)
+                && Mine.under((ServerLevel) level, blockPosition())
+                && level.clip(new net.minecraft.world.level.ClipContext(getEyePosition(), to.add(0, 1, 0),
                 net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this))
                 .getType() != net.minecraft.world.phys.HitResult.Type.MISS;
     }
@@ -791,9 +793,9 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private boolean startTunnel(Vec3 to) {
-        if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level(), this)
-                || !Mine.under((ServerLevel) level(), blockPosition()) || position().distanceTo(to) > 64) return false;
-        Path walk = getNavigation().createPath(BlockPos.containing(to), 1);
+        if (stateTicks % 10 != 4 || !ForgeEventFactory.getMobGriefingEvent(level, this)
+                || !Mine.under((ServerLevel) level, blockPosition()) || position().distanceTo(to) > 64) return false;
+        Path walk = getNavigation().createPath(Blocks192.at(to), 1);
         if (walk != null && walk.canReach()) return false;
         tunnelling = true;
         tunnelTo = null;
@@ -811,7 +813,7 @@ public class Dweller extends Monster implements GeoEntity {
     private boolean diggable(BlockPos p) {
         if (!breakable(p)) return false;
         for (Direction d : Direction.values()) {
-            if (!level().getFluidState(p.relative(d)).isEmpty()) return false;
+            if (!level.getFluidState(p.relative(d)).isEmpty()) return false;
         }
         return true;
     }
@@ -828,7 +830,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private boolean tunnel(Vec3 target, double speed) {
-        BlockPos goal = BlockPos.containing(target), at = BlockPos.containing(getX(), getY() + 0.2, getZ());
+        BlockPos goal = Blocks192.at(target), at = Blocks192.at(getX(), getY() + 0.2, getZ());
         if (++tunnelTicks % 30 == 0 && rush == 0) {
             Path walk = getNavigation().createPath(goal, 1);
             if (walk != null && walk.canReach()) {
@@ -879,7 +881,7 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private void standUp() {
-        if (getPose() == Pose.SWIMMING && level().noCollision(this,
+        if (getPose() == Pose.SWIMMING && level.noCollision(this,
                 super.getDimensions(Pose.STANDING).makeBoundingBox(position()).deflate(1.0E-4))) {
             setPose(Pose.STANDING);
         }
@@ -891,14 +893,14 @@ public class Dweller extends Monster implements GeoEntity {
     }
 
     private boolean breakable(BlockPos p) {
-        BlockState s = level().getBlockState(p);
-        float hard = s.getDestroySpeed(level(), p);
-        return !s.getCollisionShape(level(), p).isEmpty() && hard >= 0 && hard <= 5 && !s.hasBlockEntity();
+        BlockState s = level.getBlockState(p);
+        float hard = s.getDestroySpeed(level, p);
+        return !s.getCollisionShape(level, p).isEmpty() && hard >= 0 && hard <= 5 && !s.hasBlockEntity();
     }
 
     /** Something stands between it and the sound: the nearest block in the way. */
     private void startDigging(double dx, double dy, double dz) {
-        if (!ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (!ForgeEventFactory.getMobGriefingEvent(level, this)) return;
         Direction d = dx == 0 && dz == 0 ? getDirection() : Direction.getNearest(dx, 0, dz);
         BlockPos feet = blockPosition(), front = feet.relative(d);
         BlockPos[] tries = dy > 2
@@ -918,8 +920,8 @@ public class Dweller extends Monster implements GeoEntity {
             stopDigging();
             return;
         }
-        BlockState s = level().getBlockState(digging);
-        int need = rush > 0 ? 3 : Math.max(8, (int) (s.getDestroySpeed(level(), digging) * (tunnelling ? 10 : 18)));
+        BlockState s = level.getBlockState(digging);
+        int need = rush > 0 ? 3 : Math.max(8, (int) (s.getDestroySpeed(level, digging) * (tunnelling ? 10 : 18)));
         getNavigation().stop();
         face(Vec3.atCenterOf(digging));
         if (rush > 0) { // no pause to swing: claws going all the time
@@ -928,24 +930,24 @@ public class Dweller extends Monster implements GeoEntity {
             playSound(s.getSoundType().getHitSound(), tunnelling ? 2.0F : 1.4F, 0.7F);
             entityData.set(ATTACKING, 8); // swings at it; too short to reach the strike frame
         }
-        level().destroyBlockProgress(getId(), digging, Math.min(9, ++digTicks * 10 / need));
+        level.destroyBlockProgress(getId(), digging, Math.min(9, ++digTicks * 10 / need));
         if (digTicks >= need) {
-            level().destroyBlock(digging, true, this);
+            level.destroyBlock(digging, true, this);
             stopDigging();
         }
     }
 
     private void stopDigging() {
-        if (digging != null) level().destroyBlockProgress(getId(), digging, -1);
+        if (digging != null) level.destroyBlockProgress(getId(), digging, -1);
         digging = null;
     }
 
     private void tearWebs() {
-        if (tickCount % 3 != 0 || !ForgeEventFactory.getMobGriefingEvent(level(), this)) return;
+        if (tickCount % 3 != 0 || !ForgeEventFactory.getMobGriefingEvent(level, this)) return;
         var box = getBoundingBox().inflate(0.5, 0.1, 0.5);
-        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ),
-                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            if (level().getBlockState(p).is(Blocks.COBWEB)) level().destroyBlock(p, true, this);
+        for (BlockPos p : BlockPos.betweenClosed(Blocks192.at(box.minX, box.minY, box.minZ),
+                Blocks192.at(box.maxX, box.maxY, box.maxZ))) {
+            if (level.getBlockState(p).is(Blocks.COBWEB)) level.destroyBlock(p, true, this);
         }
     }
 
@@ -962,7 +964,7 @@ public class Dweller extends Monster implements GeoEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide && source.getEntity() != null) hear(source.getEntity().position(), 10);
+        if (hurt && !level.isClientSide && source.getEntity() != null) hear(source.getEntity().position(), 10);
         return hurt;
     }
 
@@ -1001,40 +1003,51 @@ public class Dweller extends Monster implements GeoEntity {
 
     // ---- animation ----
 
-    private static final RawAnimation IDLE = loop("idle"), WALKING = loop("walk"), CREEPING = loop("creep"), RUNNING = loop("run"),
-            LISTENING = loop("listen"), SNIFFING = loop("sniff"), CLIMB = loop("climb"), CRAWL = loop("crawl"),
-            BITE = RawAnimation.begin().thenPlay("attack"),
-            POUNCE = RawAnimation.begin().thenPlayAndHold("leap"),
-            DIG_AWAY = RawAnimation.begin().thenPlayAndHold("dig_away"),
-            STAND = RawAnimation.begin().thenLoop("stand");
+    private static final AnimationBuilder IDLE = loop("idle");
+    private static final AnimationBuilder WALKING = loop("walk");
+    private static final AnimationBuilder CREEPING = loop("creep");
+    private static final AnimationBuilder RUNNING = loop("run");
+    private static final AnimationBuilder LISTENING = loop("listen");
+    private static final AnimationBuilder SNIFFING = loop("sniff");
+    private static final AnimationBuilder CLIMB = loop("climb");
+    private static final AnimationBuilder CRAWL = loop("crawl");
+    private static final AnimationBuilder STAND = loop("stand");
+    private static final AnimationBuilder BITE = new AnimationBuilder().addAnimation("attack", ILoopType.EDefaultLoopTypes.PLAY_ONCE);
+    private static final AnimationBuilder POUNCE = new AnimationBuilder().addAnimation("leap", ILoopType.EDefaultLoopTypes.HOLD_ON_LAST_FRAME);
+    private static final AnimationBuilder DIG_AWAY = new AnimationBuilder().addAnimation("dig_away", ILoopType.EDefaultLoopTypes.HOLD_ON_LAST_FRAME);
 
-    private static RawAnimation loop(String name) {
-        return RawAnimation.begin().thenLoop(name);
+    private static AnimationBuilder loop(String name) {
+        return new AnimationBuilder().addAnimation(name, ILoopType.EDefaultLoopTypes.LOOP);
+    }
+
+    private static PlayState play(AnimationEvent<Dweller> a, AnimationBuilder what) {
+        a.getController().setAnimation(what);
+        return PlayState.CONTINUE;
     }
 
     private boolean rewind;
 
-    private PlayState animate(AnimationState<Dweller> a) {
+    private PlayState animate(AnimationEvent<Dweller> a) {
         if (entityData.get(LEAVING)) {
             a.getController().setAnimationSpeed(1);
-            return a.setAndContinue(DIG_AWAY);
+            return play(a, DIG_AWAY);
         }
         if (entityData.get(WATCHING)) {
             a.getController().setAnimationSpeed(1);
-            return a.setAndContinue(STAND);
+            return play(a, STAND);
         }
         boolean bite = entityData.get(ATTACKING) > 0, leap = entityData.get(LEAPING);
         if (bite || leap) {
             rewind = true;
             a.getController().setAnimationSpeed(1);
-            return a.setAndContinue(bite ? BITE : POUNCE);
+            return play(a, bite ? BITE : POUNCE);
         }
         if (rewind) {
-            a.getController().forceAnimationReset();
+            a.getController().markNeedsReload();
             rewind = false;
         }
         State s = state();
-        RawAnimation next;
+        AnimationBuilder next;
         double speed = 1;
         if (entityData.get(CLIMBING)) next = CLIMB;
         else if (getPose() == Pose.SWIMMING) next = CRAWL;
@@ -1050,16 +1063,16 @@ public class Dweller extends Monster implements GeoEntity {
             }
         } else next = entityData.get(ALERT) || s == State.LISTEN ? LISTENING : s == State.SNIFF ? SNIFFING : IDLE;
         a.getController().setAnimationSpeed(speed);
-        return a.setAndContinue(next);
+        return play(a, next);
     }
 
     @Override
-    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", 3, this::animate));
+    public void registerControllers(AnimationData data) {
+        data.addAnimationController(new AnimationController<>(this, "body", 3, this::animate));
     }
 
     @Override
-    public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return cache;
+    public AnimationFactory getFactory() {
+        return factory;
     }
 }

@@ -1,5 +1,6 @@
 package com.blinddweller.mine;
 
+import com.blinddweller.Blocks192;
 import com.blinddweller.BlindDweller;
 import com.blinddweller.entity.Dweller;
 import com.blinddweller.noise.Noise;
@@ -26,7 +27,6 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
@@ -49,8 +49,24 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = BlindDweller.ID)
 public final class Mine {
+    @SuppressWarnings("unchecked")
+    private static GameRules.Type<GameRules.BooleanValue> booleanRule(boolean value) {
+        for (java.lang.reflect.Method m : GameRules.BooleanValue.class.getDeclaredMethods()) {
+            if (java.lang.reflect.Modifier.isStatic(m.getModifiers()) && m.getReturnType() == GameRules.Type.class
+                    && m.getParameterCount() == 1 && m.getParameterTypes()[0] == boolean.class) {
+                try {
+                    m.setAccessible(true);
+                    return (GameRules.Type<GameRules.BooleanValue>) m.invoke(null, value);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        }
+        throw new IllegalStateException("no boolean game rule factory");
+    }
+
     public static final GameRules.Key<GameRules.BooleanValue> HUNTS =
-            GameRules.register("dwellerHunts", GameRules.Category.MOBS, GameRules.BooleanValue.create(true));
+            GameRules.register("dwellerHunts", GameRules.Category.MOBS, booleanRule(true));
     public static final String[] EVENTS = {"clicks", "grit", "echo", "scratch", "torch", "breath", "scream", "arrive", "burrow", "stare",
             "follow", "reply", "knock", "lurk", "rockfall", "blackout",
             "freeze", "doors", "seal", "note", "dark"};
@@ -119,7 +135,7 @@ public final class Mine {
                 w.rest -= 20;
                 continue;
             }
-            ServerLevel level = p.serverLevel();
+            ServerLevel level = p.getLevel();
             if (!under(level, p.blockPosition())) {
                 w.under = 0;
                 w.pressure = Math.max(0, w.pressure - 1.5F);
@@ -164,7 +180,7 @@ public final class Mine {
     // ---- at night, under the open sky ----
 
     private static void night(ServerPlayer p, Watch w) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!level.dimensionType().hasSkyLight() || !level.isNight() || !level.canSeeSky(p.blockPosition())) return;
         if (w.nextStare < 0) w.nextStare = 20 * (50 + p.getRandom().nextInt(80));
         if ((w.nextStare -= 20) > 0) return;
@@ -190,7 +206,7 @@ public final class Mine {
 
     /** Somewhere far, within sight, a little to one side of where you face. */
     private static boolean stare(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (coming || anyDweller(level.getServer())) return false;
         RandomSource r = p.getRandom();
         for (int i = 0; i < 300; i++) {
@@ -258,7 +274,7 @@ public final class Mine {
 
     /** It is feeling its way about, a long way off, then nearer. */
     private static boolean clicks(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Vec3 way = around(p, 1).subtract(p.position());
         for (int i = 0; i < 3; i++) {
             Vec3 at = p.position().add(way.x * (24 - i * 7), 1, way.z * (24 - i * 7));
@@ -269,7 +285,7 @@ public final class Mine {
 
     /** Grit sifting from the roof, as if something heavy moved above. */
     private static boolean grit(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         BlockPos roof = p.blockPosition().above();
         for (int i = 0; i < 6 && level.getBlockState(roof).isAir(); i++) roof = roof.above();
         BlockPos from = roof.below();
@@ -285,7 +301,7 @@ public final class Mine {
 
     /** Your own pickaxe, answering out of the dark. */
     private static boolean echo(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Vec3 at = around(p, 12);
         int hits = 3 + p.getRandom().nextInt(3);
         for (int i = 0; i < hits; i++) later(20 + i * 6, () -> sound(level, at, SoundEvents.STONE_HIT, 1.6F, 0.8F));
@@ -296,7 +312,7 @@ public final class Mine {
 
     /** Claws inside the rock, coming closer, then nothing. */
     private static boolean scratch(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Vec3 way = around(p, 1).subtract(p.position());
         for (int i = 0; i < 14; i++) {
             double away = 15 - i * 0.85;
@@ -312,7 +328,7 @@ public final class Mine {
 
     /** One of your torches goes, not the one at your feet. */
     private static boolean torch(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         BlockPos found = null;
         double best = 0;
         for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-12, -4, -12), p.blockPosition().offset(12, 4, 12))) {
@@ -332,7 +348,7 @@ public final class Mine {
     }
 
     private static boolean breath(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Vec3 look = p.getViewVector(1);
         Vec3 behind = p.position().add(-look.x * 5, 1.2, -look.z * 5);
         sound(level, behind, BlindDweller.BREATH.get(), 0.9F, 0.9F);
@@ -341,13 +357,13 @@ public final class Mine {
     }
 
     private static boolean scream(ServerPlayer p) {
-        sound(p.serverLevel(), around(p, 30), BlindDweller.SCREECH.get(), 3.0F, 0.8F);
+        sound(p.getLevel(), around(p, 30), BlindDweller.SCREECH.get(), 3.0F, 0.8F);
         later(50, () -> grit(p));
         return true;
     }
 
     private static boolean still(ServerPlayer p, ServerLevel level) {
-        return p.isAlive() && !p.hasDisconnected() && p.level() == level;
+        return p.isAlive() && !p.hasDisconnected() && p.level == level;
     }
 
     private static Vec3 behind(ServerPlayer p, double away) {
@@ -357,7 +373,7 @@ public final class Mine {
 
     /** Steps behind you that go when you go, and take one step too many when you stop. */
     private static boolean follow(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         Vec3[] last = {p.position()};
         boolean[] walking = {false};
         for (int t = 8; t <= 20 * 16; t += 8) {
@@ -378,7 +394,7 @@ public final class Mine {
 
     /** A pebble comes rolling out of the dark. Somebody else has them too. */
     private static boolean reply(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         BlockPos from = search(p, 6, 10, at -> room(level, at) && seen(p, at));
         if (from == null) return false;
         Vec3 start = Vec3.atCenterOf(from.above());
@@ -395,7 +411,7 @@ public final class Mine {
 
     /** Three knocks from inside the rock. Then it waits to hear whether anyone answers. */
     private static boolean knock(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         BlockPos wall = search(p, 3, 7, at -> rock(level, at));
         if (wall == null) return false;
         Vec3 at = Vec3.atCenterOf(wall);
@@ -421,7 +437,7 @@ public final class Mine {
 
     /** It is standing down the tunnel, not moving. */
     private static boolean lurk(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (coming || anyDweller(level.getServer())) return false;
         Vec3 look = p.getViewVector(1).multiply(1, 0, 1).normalize();
         BlockPos at = search(p, 15, 22, a -> room(level, a) && seen(p, a)
@@ -437,9 +453,9 @@ public final class Mine {
 
     /** The roof gives way a few steps back, the way you came. */
     private static boolean rockfall(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
-        BlockPos middle = BlockPos.containing(behind(p, 4));
+        BlockPos middle = Blocks192.at(behind(p, 4));
         List<BlockPos> loose = new ArrayList<>();
         for (BlockPos column : new BlockPos[]{middle, middle.east(), middle.south(), middle.west(), middle.north()}) {
             if (loose.size() >= 3 || !level.getBlockState(column).isAir()) continue;
@@ -462,7 +478,7 @@ public final class Mine {
 
     /** The torches go out one after another, the far ones first. */
     private static boolean blackout(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
         List<BlockPos> torches = new ArrayList<>();
         for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-14, -4, -14), p.blockPosition().offset(14, 4, 14))) {
@@ -487,7 +503,7 @@ public final class Mine {
 
     /** A heartbeat and one word. Whoever stirs in the next few seconds is heard. */
     private static boolean freeze(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         p.displayClientMessage(net.minecraft.network.chat.Component.translatable("blinddweller.freeze")
                 .withStyle(net.minecraft.ChatFormatting.DARK_RED), true);
         for (int t = 1, gap = 24; t < 20 * 8; t += gap, gap = Math.max(10, gap - 2)) {
@@ -512,7 +528,7 @@ public final class Mine {
 
     /** Wooden doors and trapdoors nearby open, or shut, by themselves. */
     private static boolean doors(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
         List<BlockPos> found = new ArrayList<>();
         for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-12, -4, -12), p.blockPosition().offset(12, 4, 12))) {
@@ -544,10 +560,10 @@ public final class Mine {
 
     /** The narrow way you came by is stopped up with stones. */
     private static boolean seal(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
         for (int away = 5; away <= 9; away++) {
-            BlockPos at = BlockPos.containing(behind(p, away).add(0, -0.8, 0));
+            BlockPos at = Blocks192.at(behind(p, away).add(0, -0.8, 0));
             boolean narrow = wall(level, at.east()) && wall(level, at.west()) || wall(level, at.north()) && wall(level, at.south());
             if (!narrow || !room(level, at) || !wall(level, at.above(2))
                     || !level.getEntities(null, new net.minecraft.world.phys.AABB(at).expandTowards(0, 1, 0)).isEmpty()) continue;
@@ -565,19 +581,20 @@ public final class Mine {
 
     /** A sign stands where there was none a moment ago. */
     private static boolean note(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
-        BlockPos at = BlockPos.containing(behind(p, 3).add(0, -0.8, 0));
+        BlockPos at = Blocks192.at(behind(p, 3).add(0, -0.8, 0));
         if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)) {
             return false;
         }
         float yaw = (float) Math.toDegrees(Math.atan2(p.getZ() - at.getZ() - 0.5, p.getX() - at.getX() - 0.5)) - 90;
         level.setBlock(at, Blocks.OAK_SIGN.defaultBlockState()
-                .setValue(StandingSignBlock.ROTATION, RotationSegment.convertToSegment(yaw)), 3);
+                .setValue(StandingSignBlock.ROTATION, Blocks192.rotation(yaw)), 3);
         if (level.getBlockEntity(at) instanceof SignBlockEntity sign) {
             var words = net.minecraft.network.chat.Component.translatable("blinddweller.note" + p.getRandom().nextInt(5));
-            sign.updateText(text -> text.setMessage(1, words).setColor(net.minecraft.world.item.DyeColor.RED)
-                    .setHasGlowingText(true), true);
+            sign.setMessage(1, words);
+            sign.setColor(net.minecraft.world.item.DyeColor.RED);
+            sign.setHasGlowingText(true);
         }
         sound(level, Vec3.atCenterOf(at), SoundEvents.WOOD_PLACE, 1.0F, 0.7F);
         return true;
@@ -585,7 +602,7 @@ public final class Mine {
 
     /** The light goes out of your eyes; it comes close, breathes, and is gone. */
     private static boolean dark(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 8, 0, false, false));
         Vec3 way = around(p, 1).subtract(p.position());
         for (int i = 0; i < 3; i++) {
@@ -604,9 +621,9 @@ public final class Mine {
 
     /** Sends the one that is already here straight through the rock at this player. */
     private static boolean rushAt(ServerPlayer p) {
-        for (var e : p.serverLevel().getAllEntities()) {
+        for (var e : p.getLevel().getAllEntities()) {
             if (e instanceof Dweller d && d.isAlive() && !d.isWatcher() && !d.isDigging() && d.distanceTo(p) > 5 && d.distanceTo(p) < 28
-                    && under(p.serverLevel(), d.blockPosition())) {
+                    && under(p.getLevel(), d.blockPosition())) {
                 d.hear(p.position(), 10);
                 d.rush();
                 return true;
@@ -617,7 +634,7 @@ public final class Mine {
 
     /** Claws in the rock, very fast, and then it is out of a hole one block wide. */
     private static boolean burrow(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         dropWatchers(level.getServer());
         if (!under(level, p.blockPosition()) || !ForgeEventFactory.getMobGriefingEvent(level, null)) return false;
         if (coming) return false;
@@ -639,7 +656,7 @@ public final class Mine {
             d.setPose(net.minecraft.world.entity.Pose.SWIMMING);
             d.visit();
             level.addFreshEntity(d);
-            if (p.isAlive() && p.level() == level) {
+            if (p.isAlive() && p.level == level) {
                 d.hear(p.position(), 10);
                 d.rush();
             }
@@ -668,7 +685,7 @@ public final class Mine {
     }
 
     private static boolean seen(ServerPlayer p, BlockPos at) {
-        return p.level().clip(new ClipContext(p.getEyePosition(), Vec3.atCenterOf(at.above()), ClipContext.Block.COLLIDER,
+        return p.level.clip(new ClipContext(p.getEyePosition(), Vec3.atCenterOf(at.above()), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
     }
 
@@ -677,7 +694,7 @@ public final class Mine {
         for (int i = 0; i < 1500; i++) {
             BlockPos at = p.blockPosition().offset(r.nextInt(max * 2 + 1) - max, r.nextInt(7) - 3, r.nextInt(max * 2 + 1) - max);
             double away = Math.sqrt(at.distSqr(p.blockPosition()));
-            if (away >= min && away <= max && p.level().isLoaded(at) && good.test(at)) return at;
+            if (away >= min && away <= max && p.level.isLoaded(at) && good.test(at)) return at;
         }
         return null;
     }
@@ -696,7 +713,7 @@ public final class Mine {
      * it starts in a pocket inside the rock and digs the rest of the way.
      */
     private static boolean arrive(ServerPlayer p) {
-        ServerLevel level = p.serverLevel();
+        ServerLevel level = p.getLevel();
         dropWatchers(level.getServer());
         if (coming || exists(level.getServer())) return false;
         boolean grief = ForgeEventFactory.getMobGriefingEvent(level, null);
@@ -738,7 +755,7 @@ public final class Mine {
             d.visit();
             level.addFreshEntity(d);
             sound(level, d.position(), BlindDweller.GROWL.get(), 2.0F, 0.9F);
-            if (p.isAlive() && p.level() == level) d.hear(p.position(), 3); // it turns its head your way
+            if (p.isAlive() && p.level == level) d.hear(p.position(), 3); // it turns its head your way
         });
         return true;
     }

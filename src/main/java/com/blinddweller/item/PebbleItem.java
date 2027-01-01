@@ -18,7 +18,7 @@ import java.util.List;
 /** Thrown quietly: all the noise is made where it comes down. */
 public final class PebbleItem extends Item {
     public PebbleItem() {
-        super(new Properties().stacksTo(16));
+        super(new Properties().stacksTo(16).tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS));
     }
 
     @Override
@@ -28,7 +28,9 @@ public final class PebbleItem extends Item {
         player.getCooldowns().addCooldown(this, 20);
         if (!level.isClientSide) {
             Pebble pebble = new Pebble(level, player);
-            pebble.setItem(stack.copyWithCount(1));
+            ItemStack one = stack.copy();
+            one.setCount(1);
+            pebble.setItem(one);
             pebble.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, 1.3F, 0.5F);
             level.addFreshEntity(pebble);
         }

@@ -2,10 +2,11 @@ package com.blinddweller.client;
 
 import com.blinddweller.BlindDweller;
 import com.blinddweller.item.PageItem;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiComponent;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
@@ -58,7 +59,7 @@ public final class JournalScreen extends Screen {
     @Override
     protected void init() {
         int left = (width - 192) / 2;
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, 196, 200, 20).build());
+        addRenderableWidget(new Button(width / 2 - 100, 196, 200, 20, CommonComponents.GUI_DONE, b -> onClose()));
         forward = addRenderableWidget(new PageButton(left + 116, 159, true, b -> turn(1), true));
         back = addRenderableWidget(new PageButton(left + 43, 159, false, b -> turn(-1), true));
         turn(0);
@@ -86,45 +87,45 @@ public final class JournalScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    public void render(PoseStack g, int mouseX, int mouseY, float partial) {
         renderBackground(g);
         int left = (width - 192) / 2;
-        g.setColor(0.80F, 0.76F, 0.66F, 1);
-        g.blit(BookViewScreen.BOOK_LOCATION, left, 2, 0, 0, 192, 192);
-        g.setColor(1, 1, 1, 1);
+        RenderSystem.setShaderColor(0.80F, 0.76F, 0.66F, 1);
+        Draw.blit(g, BookViewScreen.BOOK_LOCATION, left, 2, 0, 0, 192, 192, 256, 256);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.enableBlend();
-        g.blit(WEAR, left, 2, 0, 0, 192, 192, 192, 192);
+        Draw.blit(g, WEAR, left, 2, 0, 0, 192, 192, 192, 192);
         String number = (page + 1) + " / " + pages();
-        g.drawString(font, number, left + 148 - font.width(number), 18, 0x3A2A18, false);
+        font.draw(g, number, left + 148 - font.width(number), 18, 0x3A2A18);
         ItemStack hovered = null;
         if (page < NOTES) text(g, Component.translatable("blinddweller.book." + page), left + 36, 32);
         else if (page < NOTES + torn) {
             int number_ = page - NOTES + 1;
             Component title = Component.translatable("blinddweller.page.title", number_).withStyle(ChatFormatting.BOLD);
-            g.drawString(font, title, left + 93 - font.width(title) / 2, 31, 0x4A1810, false);
+            font.draw(g, title, left + 93 - font.width(title) / 2, 31, 0x4A1810);
             text(g, Component.translatable("blinddweller.page." + number_), left + 36, 45);
         } else if (torn < PageItem.ALL && page == NOTES + torn) {
             text(g, Component.translatable("blinddweller.page.missing", PageItem.ALL - torn), left + 36, 45);
         } else hovered = craft(g, crafts.get(page - (pages() - crafts.size())), left, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partial);
-        if (hovered != null) g.renderTooltip(font, hovered, mouseX, mouseY);
+        if (hovered != null) renderTooltip(g, hovered, mouseX, mouseY);
     }
 
-    private void text(GuiGraphics g, Component words, int x, int y) {
+    private void text(PoseStack g, Component words, int x, int y) {
         for (var line : font.split(words, 116)) {
-            g.drawString(font, line, x, y, 0x000000, false);
+            font.draw(g, line, x, y, 0x000000);
             y += 9;
         }
     }
 
-    private static void slot(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 18, y + 18, 0xFF4A3C2C);
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF9C8C70);
+    private static void slot(PoseStack g, int x, int y) {
+        GuiComponent.fill(g, x, y, x + 18, y + 18, 0xFF4A3C2C);
+        GuiComponent.fill(g, x + 1, y + 1, x + 17, y + 17, 0xFF9C8C70);
     }
 
-    private ItemStack craft(GuiGraphics g, Craft c, int left, int mouseX, int mouseY) {
+    private ItemStack craft(PoseStack g, Craft c, int left, int mouseX, int mouseY) {
         Component title = c.result.getHoverName().copy().withStyle(ChatFormatting.BOLD);
-        g.drawString(font, title, left + 93 - font.width(title) / 2, 31, 0x4A1810, false);
+        font.draw(g, title, left + 93 - font.width(title) / 2, 31, 0x4A1810);
         int x = left + 36, y = 43;
         ItemStack hovered = null;
         for (int i = 0; i <= 9; i++) {
@@ -132,11 +133,11 @@ public final class JournalScreen extends Screen {
             ItemStack item = i < 9 ? c.grid[i] : c.result;
             slot(g, sx, sy);
             if (item.isEmpty()) continue;
-            g.renderItem(item, sx + 1, sy + 1);
-            g.renderItemDecorations(font, item, sx + 1, sy + 1);
+            itemRenderer.renderAndDecorateItem(item, sx + 1, sy + 1);
+            itemRenderer.renderGuiItemDecorations(font, item, sx + 1, sy + 1);
             if (mouseX >= sx && mouseX < sx + 18 && mouseY >= sy && mouseY < sy + 18) hovered = item;
         }
-        g.drawString(font, "→", x + 68, y + 23, 0x3A2A18, false);
+        font.draw(g, "→", x + 68, y + 23, 0x3A2A18);
         text(g, Component.translatable("blinddweller.book.craft." + c.key), left + 36, 103);
         return hovered;
     }

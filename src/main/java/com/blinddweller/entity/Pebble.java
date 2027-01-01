@@ -30,13 +30,13 @@ public final class Pebble extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult hit) {
         super.onHit(hit);
-        if (level().isClientSide) return;
+        if (level.isClientSide) return;
         Vec3 at = hit.getLocation().subtract(getDeltaMovement().normalize().scale(0.2));
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 2.0F, 1.5F);
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.STONE_PLACE, SoundSource.NEUTRAL, 1.6F, 1.8F);
-        ItemEntity lying = new ItemEntity(level(), at.x, at.y, at.z, getItem().copy(), 0, 0.1, 0);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_HIT, SoundSource.NEUTRAL, 2.0F, 1.5F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.STONE_PLACE, SoundSource.NEUTRAL, 1.6F, 1.8F);
+        ItemEntity lying = new ItemEntity(level, at.x, at.y, at.z, getItem().copy(), 0, 0.1, 0);
         lying.setPickUpDelay(20);
-        level().addFreshEntity(lying);
+        level.addFreshEntity(lying);
         discard();
     }
 }

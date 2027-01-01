@@ -5,13 +5,11 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,7 +20,6 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -53,8 +50,8 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
 
     /** A cave floor, deep and dry, with nothing already built there. */
     private static boolean fits(WorldGenLevel level, BlockPos at) {
-        if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isSolid()) return false;
-        if (level.getBrightness(LightLayer.SKY, at) > 0 || at.getY() > level.getSeaLevel() - 10) return false;
+        if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).getMaterial().isSolid()) return false;
+        if (at.getY() > level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, at.getX(), at.getZ()) - 8 || at.getY() > level.getSeaLevel() - 10) return false;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-R - 1, -2, -R - 1), at.offset(R + 1, 5, R + 1))) {
             BlockState s = level.getBlockState(p);
             if (!s.getFluidState().isEmpty() || s.hasBlockEntity() || s.is(BlockTags.FEATURES_CANNOT_REPLACE)
@@ -163,10 +160,12 @@ public final class Ruins extends Feature<NoneFeatureConfiguration> {
                 (int) (facing.toYRot() / 22.5F)), 2);
         BlockEntity found = level.getBlockEntity(p);
         if (!(found instanceof SignBlockEntity)) return;
-        SignText text = new SignText().setMessage(1, Component.translatable(key + ".1"))
-                .setMessage(2, Component.translatable(key + ".2")).setColor(DyeColor.RED).setHasGlowingText(true);
-        CompoundTag tag = found.saveWithoutMetadata();
-        SignText.DIRECT_CODEC.encodeStart(NbtOps.INSTANCE, text).result().ifPresent(t -> tag.put("front_text", t));
-        found.load(tag);
+        SignBlockEntity sign = (SignBlockEntity) found;
+        CompoundTag tag = sign.saveWithoutMetadata();
+        tag.putString("Text2", Component.Serializer.toJson(Component.translatable(key + ".1")));
+        tag.putString("Text3", Component.Serializer.toJson(Component.translatable(key + ".2")));
+        tag.putString("Color", DyeColor.RED.getName());
+        tag.putBoolean("GlowingText", true);
+        sign.load(tag);
     }
 }

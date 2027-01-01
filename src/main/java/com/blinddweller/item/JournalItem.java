@@ -12,7 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** What somebody managed to write down about it. Right click reads it. */
 public final class JournalItem extends Item {
     public JournalItem() {
-        super(new Properties().stacksTo(1));
+        super(new Properties().stacksTo(1).tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS));
     }
 
     @Override
