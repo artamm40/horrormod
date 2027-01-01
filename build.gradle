@@ -2,9 +2,9 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.78'
 }
-version = '0.58.0'
+version = '0.59.0'
 group = 'com.horrormod'
-base { archivesName = 'horrormod' }
+base { archivesName = 'WhenTheDyingGo-Wendigo-1.21.1-NeoForge' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 neoForge {

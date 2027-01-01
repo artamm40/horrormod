@@ -905,6 +905,23 @@ public class MonsterBase extends Monster implements GeoEntity {
         if (!busy() && !isNoAi()) getNavigation().moveTo(at.x, at.y, at.z, 0.9);
     }
 
+    private long rattled = -1000;
+
+    /** Somebody is talking: an idle one comes to the voice, and one that is hunting them does not lose them. */
+    public void hearVoice(ServerPlayer player, boolean shout) {
+        if (isNoAi() || isDeadOrDying() || shatterTicks > 0) return;
+        if (prey != null) {
+            if (prey == player) lostTicks = 0;
+            return;
+        }
+        if (busy()) return;
+        getNavigation().moveTo(player.getX(), player.getY(), player.getZ(), shout ? 1.2 : 0.8);
+        if (level().getGameTime() - rattled > 100) {
+            rattled = level().getGameTime();
+            playSound(ModSounds.RATTLE.get(), 1.6F, shout ? 1.1F : 0.85F);
+        }
+    }
+
     /** Comes running straight at the player. */
     public void startHunt(ServerPlayer player) {
         temporary = true;
