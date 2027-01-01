@@ -87,28 +87,18 @@ public class DiagShot {
 
 
 
+    private static void made(String where) {
+        server(p -> System.out.println("DIAG natural " + where + " structures " + com.blinddweller.world.Ruins.MADE.get()
+                + " biome " + p.getLevel().getBiome(p.blockPosition()).unwrapKey().map(k -> k.location().toString()).orElse("?")));
+    }
+
     private static void build() {
-        add(10, () -> cmd("gamemode spectator"));
-        add(20, () -> cmd("tp @s 3000 120 3000"));
-        add(100, () -> server(p -> {
-            var biome = p.getLevel().getBiome(p.blockPosition());
-            boolean has = biome.value().getGenerationSettings().features().stream().flatMap(h -> h.stream())
-                    .anyMatch(h -> h.unwrapKey().map(k -> k.location().getNamespace().equals("blinddweller")).orElse(false));
-            var c = p.chunkPosition();
-            System.out.println("DIAG pos " + p.blockPosition() + " biome " + biome.unwrapKey().map(k -> k.location().toString()).orElse("?")
-                    + " hasRuins " + has + " chunk " + (p.getLevel().getChunkSource().getChunkNow(c.x + 4, c.z + 4) != null));
-        }));
-        add(900, () -> server(p -> System.out.println("DIAG natural structures " + com.blinddweller.world.Ruins.MADE.get())));
-        add(5, () -> server(p -> p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSource(new net.minecraft.commands.CommandSource() {
-            public void sendSystemMessage(net.minecraft.network.chat.Component m) { System.out.println("DIAG find: " + m.getString()); }
-            public boolean acceptsSuccess() { return true; }
-            public boolean acceptsFailure() { return true; }
-            public boolean shouldInformAdmins() { return false; }
-        }), "dweller structure find")));
-        add(20, () -> shot("40natural_find"));
-        add(10, () -> cmd("time set 18000"));
-        add(100, () -> server(p -> System.out.println("DIAG daytime " + p.getLevel().getDayTime())));
-        add(5, () -> shot("41night"));
+        add(200, () -> made("spawn"));
+        int[][] spots = {{1000, 1000}, {-2000, 500}, {500, -3000}};
+        for (int[] at : spots) {
+            add(20, () -> cmd("forceload add " + at[0] + " " + at[1] + " " + (at[0] + 240) + " " + (at[1] + 240)));
+            add(600, () -> made(at[0] + "," + at[1]));
+        }
         add(20, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 
