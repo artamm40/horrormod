@@ -96,7 +96,7 @@ public class DiagShot {
     }
 
     private static void build() {
-        add(20, () -> { cmd("gamerule doMobSpawning false"); cmd("gamerule dwellerHunts false"); cmd("time set noon"); cmd("tp @s 0.5 151 0.5 0 5"); });
+        add(20, () -> { cmd("gamemode creative"); cmd("gamerule doMobSpawning false"); cmd("gamerule dwellerHunts false"); cmd("time set noon"); cmd("tp @s 0.5 151 0.5 0 5"); });
         add(40, () -> cmd("fill -10 149 -10 10 149 20 minecraft:smooth_stone"));
         add(20, () -> { cmd("tp @s 0.5 150 0.5 0 5"); cmd("clear @s"); String[] ids = {"locator", "journal", "pebble 8", "page 3"};
             for (int i = 0; i < ids.length; i++) cmd("item replace entity @s hotbar." + i + " with blinddweller:" + ids[i]); cmd("gamemode survival"); });
