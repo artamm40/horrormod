@@ -66,11 +66,6 @@ public class Medicine extends Item {
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) {
-        return kind == Kind.SERUM;
-    }
-
-    @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tip, TooltipFlag flag) {
         tip.add(Component.translatable(getDescriptionId() + ".tip").withStyle(ChatFormatting.GRAY));
     }
