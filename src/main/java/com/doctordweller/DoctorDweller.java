@@ -15,6 +15,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import software.bernie.geckolib.GeckoLib;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Stream;
+
 @Mod(DoctorDweller.ID)
 public class DoctorDweller {
     public static final String ID = "doctordweller";
@@ -28,7 +32,8 @@ public class DoctorDweller {
     public static final RegistryObject<Item> EGG = ITEMS.register("doctor_spawn_egg",
             () -> new ForgeSpawnEggItem(DOCTOR, 0x42444C, 0xB0AA9A, new Item.Properties()));
 
-    public static final RegistryObject<Item> PILLS = ITEMS.register("pills", () -> new Pills(new Item.Properties().stacksTo(16)));
+    public static final List<RegistryObject<Item>> MEDICINES = Stream.of(Medicine.Kind.values())
+            .map(k -> ITEMS.register(k.name().toLowerCase(Locale.ROOT), () -> (Item) new Medicine(k))).toList();
 
     public DoctorDweller() {
         Disease.register();
@@ -39,7 +44,7 @@ public class DoctorDweller {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DOCTOR.get(), Doctor.attributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(EGG);
-            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(PILLS);
+            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) MEDICINES.forEach(e::accept);
         });
     }
 }

@@ -2,6 +2,14 @@
   "entity.doctordweller.doctor": "Двеллер-доктор",
   "item.doctordweller.doctor_spawn_egg": "Яйцо призыва двеллера-доктора",
   "item.doctordweller.pills": "Таблетки",
-  "item.doctordweller.pills.tip": "Снижают болезнь на четверть",
-  "msg.doctordweller.disease": "Болезнь: %s%%"
+  "item.doctordweller.pills.tip": "Снижают болезнь на 25%",
+  "msg.doctordweller.disease": "Болезнь: %s%%",
+  "item.doctordweller.tincture": "Травяная настойка",
+  "item.doctordweller.tincture.tip": "Снижает болезнь на 10%",
+  "item.doctordweller.syringe": "Укол",
+  "item.doctordweller.syringe.tip": "-50% болезни, но слабость и замедление на 20 с",
+  "item.doctordweller.serum": "Сыворотка",
+  "item.doctordweller.serum.tip": "Лечит полностью и останавливает болезнь на 5 минут",
+  "msg.doctordweller.immune": "Болезнь остановлена на 5 минут",
+  "msg.doctordweller.immune_over": "Действие сыворотки закончилось"
 }

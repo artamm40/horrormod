@@ -48,9 +48,11 @@ public class DiagShot {
         var s = Minecraft.getInstance().getSingleplayerServer();
         s.execute(() -> {
             ServerPlayer p = s.getPlayerList().getPlayers().get(0);
-            System.out.println("DIAGV " + tag + " server=" + Disease.get(p) + " client=" + Disease.shown
-                    + " pills=" + p.getInventory().countItem(DoctorDweller.PILLS.get())
-                    + " recipe=" + s.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("doctordweller:pills")).isPresent());
+            StringBuilder recipes = new StringBuilder(), held = new StringBuilder();
+            for (String n : new String[]{"tincture", "pills", "syringe", "serum"})
+                recipes.append(s.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("doctordweller:" + n)).isPresent() ? 1 : 0);
+            System.out.println("DIAGV " + tag + " server=" + Disease.get(p) + " client=" + Disease.shown + " recipes=" + recipes
+                    + " hand=" + p.getMainHandItem() + " effects=" + p.getActiveEffectsMap().keySet().stream().map(e -> e.getDescriptionId()).toList());
         });
     }
 
@@ -59,47 +61,36 @@ public class DiagShot {
         mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 
+    private static void dose(String name, int percent) {
+        add(5, () -> cmd("disease " + percent));
+        add(5, () -> cmd("item replace entity @s weapon.mainhand with doctordweller:" + name + " 3"));
+        add(60, () -> log(name + "_before"));
+        add(5, DiagShot::swallow);
+        add(15, () -> { log(name + "_after"); shot(name); });
+    }
+
     private static void build() {
         add(10, () -> cmd("gamerule doMobSpawning false"));
-        add(10, () -> cmd("gamerule doDaylightCycle false"));
-        add(10, () -> cmd("time set noon"));
         add(10, () -> cmd("gamemode creative"));
         add(60, () -> cmd("tp @s 0.5 151 0.5"));
         add(100, () -> cmd("fill -6 149 -6 6 149 6 minecraft:stone_bricks"));
+        add(20, () -> cmd("time set noon"));
         add(20, () -> cmd("tp @s 0.5 150 0.5 0 20"));
-        add(40, () -> log("creative_start"));
         add(10, () -> cmd("gamemode survival"));
-        add(10, () -> cmd("disease 0"));
-        add(40, () -> shot("a0"));
-        add(5, () -> log("zero"));
-        add(200, () -> log("after10s"));
-        add(10, () -> cmd("disease 25"));
-        add(30, () -> shot("a25"));
-        add(5, () -> cmd("disease 60"));
-        add(30, () -> shot("a60"));
-        add(5, () -> cmd("disease 100"));
-        add(30, () -> shot("a100"));
-        add(5, () -> cmd("item replace entity @s weapon.mainhand with doctordweller:pills 5"));
-        add(20, () -> shot("b_name"));
-        add(20, () -> log("before_pill"));
-        add(5, DiagShot::swallow);
-        add(30, () -> { log("after_pill"); shot("c_pill"); });
-        add(5, DiagShot::swallow);
-        add(5, DiagShot::swallow);
-        add(60, () -> log("double_click"));
-        add(5, () -> cmd("item replace entity @s armor.chest with minecraft:iron_chestplate"));
-        add(5, () -> cmd("xp set @s 27 levels"));
-        add(5, () -> cmd("fill -1 150 -1 1 152 1 minecraft:water"));
-        add(80, () -> shot("d_water"));
-        add(5, () -> cmd("fill -1 150 -1 1 152 1 minecraft:air"));
-        add(20, () -> cmd("disease 0"));
-        add(10, DiagShot::swallow);
-        add(40, () -> log("healthy_pill"));
-        add(5, () -> cmd("disease 80"));
-        add(20, () -> cmd("spawnpoint @s 0 150 0"));
-        add(20, () -> cmd("kill @s"));
-        add(40, () -> Minecraft.getInstance().player.respawn());
-        add(60, () -> { log("respawned"); shot("e_respawn"); });
+        dose("tincture", 80);
+        dose("pills", 80);
+        dose("syringe", 80);
+        add(5, () -> cmd("effect clear @s"));
+        dose("serum", 80);
+        add(200, () -> log("immune_start"));
+        add(5, () -> log("immune_after10s"));
+        add(5, () -> cmd("disease 30"));
+        add(100, () -> log("command_clears_immunity"));
+        add(5, () -> cmd("item replace entity @s hotbar.0 with doctordweller:tincture 4"));
+        add(5, () -> cmd("item replace entity @s hotbar.1 with doctordweller:pills 4"));
+        add(5, () -> cmd("item replace entity @s hotbar.2 with doctordweller:syringe 4"));
+        add(5, () -> cmd("item replace entity @s hotbar.3 with doctordweller:serum 4"));
+        add(60, () -> shot("hotbar"));
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 
