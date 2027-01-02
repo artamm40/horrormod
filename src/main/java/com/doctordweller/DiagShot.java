@@ -54,6 +54,7 @@ public class DiagShot {
         add(20, () -> cmd("gamemode spectator"));
         add(20, () -> cmd("summon doctordweller:doctor 0.5 150 0.5 {NoAI:1b,Rotation:[0f,0f]}"));
         add(20, () -> Minecraft.getInstance().options.hideGui = true);
+        view("0close", "midnight", "0.5 151.2 2.6 180 4");
         view("1front", "noon", "0.5 150.2 5 180 0");
         view("2quarter", "noon", "3.6 150.2 3.4 133 0");
         view("3side", "noon", "5 150.2 0.5 90 0");
