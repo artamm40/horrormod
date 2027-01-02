@@ -11,5 +11,11 @@
   "item.doctordweller.serum": "Serum",
   "item.doctordweller.serum.tip": "Cures completely and stops the disease for 5 minutes",
   "msg.doctordweller.immune": "The disease is stopped for 5 minutes",
-  "msg.doctordweller.immune_over": "The serum has worn off"
+  "msg.doctordweller.immune_over": "The serum has worn off",
+  "msg.doctordweller.stage1": "A chill runs through you",
+  "msg.doctordweller.stage2": "Someone is following your trail",
+  "msg.doctordweller.stage3": "The doctor has decided you need treatment",
+  "msg.doctordweller.stage4": "It is time to operate",
+  "msg.doctordweller.better": "You feel better",
+  "msg.doctordweller.nospot": "No room for the doctor here"
 }
