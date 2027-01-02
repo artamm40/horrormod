@@ -28,7 +28,10 @@ public class DoctorDweller {
     public static final RegistryObject<Item> EGG = ITEMS.register("doctor_spawn_egg",
             () -> new ForgeSpawnEggItem(DOCTOR, 0x42444C, 0xB0AA9A, new Item.Properties()));
 
+    public static final RegistryObject<Item> PILLS = ITEMS.register("pills", () -> new Pills(new Item.Properties().stacksTo(16)));
+
     public DoctorDweller() {
+        Disease.register();
         GeckoLib.initialize();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -36,6 +39,7 @@ public class DoctorDweller {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(DOCTOR.get(), Doctor.attributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(EGG);
+            if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(PILLS);
         });
     }
 }
