@@ -78,7 +78,7 @@ public class DiagShot {
         var all = com.horrormod.entity.MonsterBase.all(server);
         StringBuilder s = new StringBuilder("DIAG " + test + " t=" + serverTicks + " speaking="
                 + com.horrormod.fear.Noise.speaking(p) + " loud=" + com.horrormod.fear.Noise.loudness(p) + " n=" + all.size());
-        for (var m : all) s.append(String.format(" [dist=%.1f z=%.1f hunting=%b busy=%b]", m.distanceTo(p), m.getZ(), m.hunting(), m.busy()));
+        for (var m : all) s.append(String.format(" [id=%d x=%.1f z=%.1f dist=%.1f hunting=%b busy=%b shadow=%b]", m.getId(), m.getX(), m.getZ(), m.distanceTo(p), m.hunting(), m.busy(), m.shadowing()));
         System.out.println(s);
     }
 
@@ -104,11 +104,9 @@ public class DiagShot {
         step("forceload add -48 -48 48 48", 4000);
         step("fill -40 149 -40 40 149 40 minecraft:stone", 2000);
         step("fill -12 150 9 12 156 9 minecraft:stone", 1000);
-        scene("silent", 0, "survival", 6000, true);
-        scene("talk", 5, "survival", 6000, true);
-        scene("shout", 10, "survival", 6000, true);
-        scene("creative", 10, "creative", 6000, true);
-        scene("night", 10, "survival", 18000, false);
+        scene("shout1", 10, "survival", 6000, true);
+        scene("shout2", 10, "survival", 6000, true);
+        scene("shout3", 10, "survival", 6000, true);
         add(1000, () -> {
             test = "";
             System.out.println("DIAGDONE");
