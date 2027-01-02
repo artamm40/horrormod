@@ -70,6 +70,7 @@ public class DiagShot {
     }
 
     private static void build() {
+        String[] names = {"tincture", "pills", "syringe", "serum"};
         add(10, () -> cmd("gamerule doMobSpawning false"));
         add(10, () -> cmd("gamemode creative"));
         add(60, () -> cmd("tp @s 0.5 151 0.5"));
@@ -77,20 +78,24 @@ public class DiagShot {
         add(20, () -> cmd("time set noon"));
         add(20, () -> cmd("tp @s 0.5 150 0.5 0 20"));
         add(10, () -> cmd("gamemode survival"));
-        dose("tincture", 80);
-        dose("pills", 80);
-        dose("syringe", 80);
-        add(5, () -> cmd("effect clear @s"));
-        dose("serum", 80);
-        add(200, () -> log("immune_start"));
-        add(5, () -> log("immune_after10s"));
-        add(5, () -> cmd("disease 30"));
-        add(100, () -> log("command_clears_immunity"));
-        add(5, () -> cmd("item replace entity @s hotbar.0 with doctordweller:tincture 4"));
-        add(5, () -> cmd("item replace entity @s hotbar.1 with doctordweller:pills 4"));
-        add(5, () -> cmd("item replace entity @s hotbar.2 with doctordweller:syringe 4"));
-        add(5, () -> cmd("item replace entity @s hotbar.3 with doctordweller:serum 4"));
-        add(60, () -> shot("hotbar"));
+        for (int i = 0; i < 4; i++) {
+            final int slot = i;
+            add(5, () -> cmd("item replace entity @s hotbar." + slot + " with doctordweller:" + names[slot] + " 1"));
+        }
+        for (int i = 0; i < 4; i++) {
+            final int slot = i;
+            add(40, () -> Minecraft.getInstance().player.getInventory().selected = slot);
+            add(5, () -> shot("hand_" + names[slot]));
+        }
+        add(10, () -> Minecraft.getInstance().setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(Minecraft.getInstance().player)));
+        add(5, () -> cmd("clear @s"));
+        add(10, () -> cmd("gamemode creative"));
+        add(20, () -> cmd("tp @s 0.5 150 -2.2 0 28"));
+        for (int i = 0; i < 4; i++) {
+            final int n = i;
+            add(5, () -> cmd("summon item " + (1.7 - n * .8) + " 150.2 0.5 {Item:{id:\"doctordweller:" + names[n] + "\",Count:1b},PickupDelay:32767}"));
+        }
+        add(60, () -> shot("ground"));
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 

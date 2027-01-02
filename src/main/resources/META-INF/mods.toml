@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="doctordweller"
-version="0.3.0"
+version="0.4.0"
 displayName="Doctor Dweller"
 description="Model test."
 [[dependencies.doctordweller]]
