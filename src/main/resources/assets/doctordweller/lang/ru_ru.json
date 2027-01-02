@@ -11,5 +11,11 @@
   "item.doctordweller.serum": "Сыворотка",
   "item.doctordweller.serum.tip": "Лечит полностью и останавливает болезнь на 5 минут",
   "msg.doctordweller.immune": "Болезнь остановлена на 5 минут",
-  "msg.doctordweller.immune_over": "Действие сыворотки закончилось"
+  "msg.doctordweller.immune_over": "Действие сыворотки закончилось",
+  "msg.doctordweller.stage1": "Тебя знобит...",
+  "msg.doctordweller.stage2": "Кто-то идёт по твоим следам",
+  "msg.doctordweller.stage3": "Доктор решил, что тебе нужно лечение",
+  "msg.doctordweller.stage4": "Пора на операцию",
+  "msg.doctordweller.better": "Тебе стало легче",
+  "msg.doctordweller.nospot": "Доктору здесь негде встать"
 }

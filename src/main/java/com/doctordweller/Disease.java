@@ -60,6 +60,10 @@ public class Disease {
         data(player).putInt(IMMUNE, ticks);
     }
 
+    public static boolean isProtected(Player player) {
+        return data(player).getInt(IMMUNE) > 0;
+    }
+
     private static void sync(ServerPlayer player) {
         NET.sendTo(new Sync(get(player)), player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
