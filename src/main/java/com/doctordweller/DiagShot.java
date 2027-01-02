@@ -44,26 +44,62 @@ public class DiagShot {
         add(10, () -> shot(name));
     }
 
+    private static void log(String tag) {
+        var s = Minecraft.getInstance().getSingleplayerServer();
+        s.execute(() -> {
+            ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+            System.out.println("DIAGV " + tag + " server=" + Disease.get(p) + " client=" + Disease.shown
+                    + " pills=" + p.getInventory().countItem(DoctorDweller.PILLS.get())
+                    + " recipe=" + s.getRecipeManager().byKey(new net.minecraft.resources.ResourceLocation("doctordweller:pills")).isPresent());
+        });
+    }
+
+    private static void swallow() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
     private static void build() {
         add(10, () -> cmd("gamerule doMobSpawning false"));
         add(10, () -> cmd("gamerule doDaylightCycle false"));
+        add(10, () -> cmd("time set noon"));
         add(10, () -> cmd("gamemode creative"));
         add(60, () -> cmd("tp @s 0.5 151 0.5"));
-        add(100, () -> cmd("forceload add -32 -32 32 32"));
-        add(20, () -> cmd("fill -10 149 -10 10 149 10 minecraft:stone_bricks"));
-        add(20, () -> cmd("gamemode spectator"));
-        add(20, () -> cmd("summon doctordweller:doctor 0.5 150 0.5 {NoAI:1b,Rotation:[0f,0f]}"));
-        add(20, () -> Minecraft.getInstance().options.hideGui = true);
-        view("0close", "midnight", "0.5 151.2 2.6 180 4");
-        view("1front", "noon", "0.5 150.2 5 180 0");
-        view("2quarter", "noon", "3.6 150.2 3.4 133 0");
-        view("3side", "noon", "5 150.2 0.5 90 0");
-        view("4back", "noon", "-2.5 150.2 -4 -34 0");
-        view("5night", "midnight", "1.6 150.4 3.4 155 -4");
-        add(20, () -> cmd("kill @e[type=doctordweller:doctor]"));
-        add(20, () -> cmd("summon doctordweller:doctor 0.5 150 0.5 {Rotation:[0f,0f]}"));
-        add(10, () -> cmd("gamemode creative"));
-        view("6looks", "noon", "3 150 3.5 140 -8");
+        add(100, () -> cmd("fill -6 149 -6 6 149 6 minecraft:stone_bricks"));
+        add(20, () -> cmd("tp @s 0.5 150 0.5 0 20"));
+        add(40, () -> log("creative_start"));
+        add(10, () -> cmd("gamemode survival"));
+        add(10, () -> cmd("disease 0"));
+        add(40, () -> shot("a0"));
+        add(5, () -> log("zero"));
+        add(200, () -> log("after10s"));
+        add(10, () -> cmd("disease 25"));
+        add(30, () -> shot("a25"));
+        add(5, () -> cmd("disease 60"));
+        add(30, () -> shot("a60"));
+        add(5, () -> cmd("disease 100"));
+        add(30, () -> shot("a100"));
+        add(5, () -> cmd("item replace entity @s weapon.mainhand with doctordweller:pills 5"));
+        add(20, () -> shot("b_name"));
+        add(20, () -> log("before_pill"));
+        add(5, DiagShot::swallow);
+        add(30, () -> { log("after_pill"); shot("c_pill"); });
+        add(5, DiagShot::swallow);
+        add(5, DiagShot::swallow);
+        add(60, () -> log("double_click"));
+        add(5, () -> cmd("item replace entity @s armor.chest with minecraft:iron_chestplate"));
+        add(5, () -> cmd("xp set @s 27 levels"));
+        add(5, () -> cmd("fill -1 150 -1 1 152 1 minecraft:water"));
+        add(80, () -> shot("d_water"));
+        add(5, () -> cmd("fill -1 150 -1 1 152 1 minecraft:air"));
+        add(20, () -> cmd("disease 0"));
+        add(10, DiagShot::swallow);
+        add(40, () -> log("healthy_pill"));
+        add(5, () -> cmd("disease 80"));
+        add(20, () -> cmd("spawnpoint @s 0 150 0"));
+        add(20, () -> cmd("kill @s"));
+        add(40, () -> Minecraft.getInstance().player.respawn());
+        add(60, () -> { log("respawned"); shot("e_respawn"); });
         add(40, () -> { System.out.println("DIAGDONE"); Minecraft.getInstance().stop(); });
     }
 
@@ -91,7 +127,7 @@ public class DiagShot {
             return;
         }
         if (mc.player == null) return;
-        if (mc.screen != null) mc.setScreen(null);
+        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen)) mc.setScreen(null);
         if (!built) { built = true; build(); wait = 100; return; }
         if (at < script.size()) {
             Step s = script.get(at++);

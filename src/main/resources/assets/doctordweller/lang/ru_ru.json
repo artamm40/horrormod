@@ -1,1 +1,7 @@
-{"entity.doctordweller.doctor":"Двеллер-доктор","item.doctordweller.doctor_spawn_egg":"Яйцо призыва двеллера-доктора"}
+{
+  "entity.doctordweller.doctor": "Двеллер-доктор",
+  "item.doctordweller.doctor_spawn_egg": "Яйцо призыва двеллера-доктора",
+  "item.doctordweller.pills": "Таблетки",
+  "item.doctordweller.pills.tip": "Снижают болезнь на четверть",
+  "msg.doctordweller.disease": "Болезнь: %s%%"
+}

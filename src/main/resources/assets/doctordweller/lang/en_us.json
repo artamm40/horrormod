@@ -1,1 +1,7 @@
-{"entity.doctordweller.doctor":"Doctor Dweller","item.doctordweller.doctor_spawn_egg":"Doctor Dweller Spawn Egg"}
+{
+  "entity.doctordweller.doctor": "Doctor Dweller",
+  "item.doctordweller.doctor_spawn_egg": "Doctor Dweller Spawn Egg",
+  "item.doctordweller.pills": "Pills",
+  "item.doctordweller.pills.tip": "Lowers the disease by a quarter",
+  "msg.doctordweller.disease": "Disease: %s%%"
+}
