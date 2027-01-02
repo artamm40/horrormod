@@ -2,6 +2,14 @@
   "entity.doctordweller.doctor": "Doctor Dweller",
   "item.doctordweller.doctor_spawn_egg": "Doctor Dweller Spawn Egg",
   "item.doctordweller.pills": "Pills",
-  "item.doctordweller.pills.tip": "Lowers the disease by a quarter",
-  "msg.doctordweller.disease": "Disease: %s%%"
+  "item.doctordweller.pills.tip": "Lowers the disease by 25%",
+  "msg.doctordweller.disease": "Disease: %s%%",
+  "item.doctordweller.tincture": "Herbal Tincture",
+  "item.doctordweller.tincture.tip": "Lowers the disease by 10%",
+  "item.doctordweller.syringe": "Injection",
+  "item.doctordweller.syringe.tip": "-50% disease, but weakness and slowness for 20 s",
+  "item.doctordweller.serum": "Serum",
+  "item.doctordweller.serum.tip": "Cures completely and stops the disease for 5 minutes",
+  "msg.doctordweller.immune": "The disease is stopped for 5 minutes",
+  "msg.doctordweller.immune_over": "The serum has worn off"
 }

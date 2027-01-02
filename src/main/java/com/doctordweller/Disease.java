@@ -22,6 +22,7 @@ public class Disease {
     /** From healthy to fully sick: one hour of survival play. */
     public static final int MAX = 20 * 60 * 60;
     private static final String KEY = "doctordweller_disease";
+    private static final String IMMUNE = "doctordweller_immune";
 
     private static final SimpleChannel NET = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(DoctorDweller.ID, "main"), () -> "1", "1"::equals, "1"::equals);
@@ -54,6 +55,11 @@ public class Disease {
         sync(player);
     }
 
+    /** Keeps the disease from growing for this many ticks of survival play. */
+    public static void protect(ServerPlayer player, int ticks) {
+        data(player).putInt(IMMUNE, ticks);
+    }
+
     private static void sync(ServerPlayer player) {
         NET.sendTo(new Sync(get(player)), player.connection.connection, NetworkDirection.PLAY_TO_CLIENT);
     }
@@ -63,7 +69,13 @@ public class Disease {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (player.isCreative() || player.isSpectator() || !player.isAlive()) return;
         int value = get(player);
-        if (value < MAX) data(player).putInt(KEY, value + 1);
+        int immune = data(player).getInt(IMMUNE);
+        if (immune > 0) {
+            data(player).putInt(IMMUNE, immune - 1);
+            if (immune == 1) player.displayClientMessage(Component.translatable("msg.doctordweller.immune_over"), true);
+        } else if (value < MAX) {
+            data(player).putInt(KEY, value + 1);
+        }
         if (player.tickCount % 20 == 0) sync(player);
     }
 
@@ -85,7 +97,10 @@ public class Disease {
     /** A new life starts healthy; coming back from the End keeps what you had. */
     @SubscribeEvent
     public static void clone(PlayerEvent.Clone event) {
-        if (event.isWasDeath()) data(event.getEntity()).putInt(KEY, 0);
+        if (event.isWasDeath()) {
+            data(event.getEntity()).putInt(KEY, 0);
+            data(event.getEntity()).putInt(IMMUNE, 0);
+        }
     }
 
     /** /disease <0-100>, for testing; needs cheats. */
@@ -95,6 +110,7 @@ public class Disease {
                 .then(Commands.argument("percent", IntegerArgumentType.integer(0, 100)).executes(ctx -> {
                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                     int percent = IntegerArgumentType.getInteger(ctx, "percent");
+                    protect(p, 0);
                     set(p, MAX / 100 * percent);
                     ctx.getSource().sendSuccess(() -> Component.translatable("msg.doctordweller.disease", percent), false);
                     return 1;
