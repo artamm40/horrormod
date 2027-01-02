@@ -37,7 +37,7 @@ public class Flask {
         graphics.blit(EMPTY, x, y, 0, 0, W, H, W, H);
 
         float fill = Math.min(1F, Disease.shown / (float) Disease.MAX);
-        int rows = (int) Math.ceil(fill * (BOTTOM - TOP));
+        int rows = Math.round(fill * (BOTTOM - TOP));
         if (rows > 0) {
             int from = BOTTOM - rows;
             graphics.blit(LIQUID, x, y + from, 0, from, W, rows, W, H);
@@ -53,6 +53,7 @@ public class Flask {
                 graphics.fill(x + 6, y + BOTTOM - 1 - up, x + 7, y + BOTTOM - up, 0xB0F0D0FF);
             }
         }
+        RenderSystem.enableBlend();   // the fills above switch it off
         graphics.blit(SHINE, x, y, 0, 0, W, H, W, H);
         RenderSystem.disableBlend();
         // keep the name of the held item from being written across the stopper
