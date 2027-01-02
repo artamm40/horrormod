@@ -25,7 +25,7 @@ public class Pills extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         int value = level.isClientSide ? Disease.shown : Disease.get(player);
-        if (value <= 0) return InteractionResultHolder.pass(stack);   // healthy: do not waste one
+        if (value < Disease.MAX / 100) return InteractionResultHolder.pass(stack);   // under 1%: do not waste one
         if (player instanceof ServerPlayer server) {
             Disease.set(server, value - Disease.MAX / 4);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.8F, 1.3F);
